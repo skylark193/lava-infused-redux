@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/). Release entries are creat
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-30
+## [0.1.0] - 2026-12-30
 
 ### Added
 - Clean NeoForge mod scaffold: Minecraft 26.1.2, NeoForge 26.1.2.130, Java 25, ModDevGradle 2.0.151.
@@ -24,5 +24,5 @@ adheres to [Semantic Versioning](https://semver.org/). Release entries are creat
 - All example code and template assets from the NeoForge MDK (example block/item/creative tab,
   example config entries, template license file, and template README).
 
-[Unreleased]: https://github.com/skylark193/lava-infused-redux/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/skylark193/lava-infused-redux/releases/tag/v1.0.0
+[Unreleased]: https://github.com/skylark193/lava-infused-redux/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.1.0
