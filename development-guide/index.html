@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://skylark193.github.io/lava-infused-redux/development-guide/">
       
       
-        <link rel="prev" href="../getting-started/">
+        <link rel="prev" href="../content/">
       
       
         <link rel="next" href="../repository-workflow/">
@@ -313,6 +313,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../content/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Content Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -413,6 +440,17 @@
     <span class="md-ellipsis">
       
         Data generation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lava-vein-texture-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lava-vein texture tool
       
     </span>
   </a>
@@ -601,6 +639,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#lava-vein-texture-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lava-vein texture tool
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mixins" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -649,16 +698,20 @@
 ├── gradle.properties                 # MC/NeoForge versions + mod metadata (id, name, version...)
 ├── mkdocs.yml                        # Documentation site configuration (MkDocs Material)
 ├── docs/                             # Documentation sources (auto-deployed to GitHub Pages)
+├── tools/lavavein/                   # Reusable animated lava-vein texture generator (Python)
 ├── .github/workflows/                # CI: build, release, docs deployment
 └── src/
     ├── main/
     │   ├── java/com/skylark193/lava_infused_redux/
-    │   │   ├── LavaInfusedRedux.java          # @Mod entrypoint (common)
+    │   │   ├── LavaInfusedRedux.java          # @Mod entrypoint (common); blocks/items/tab registration
     │   │   ├── LavaInfusedReduxClient.java    # client-only entrypoint (@Mod dist = CLIENT)
-    │   │   └── Config.java                    # ModConfigSpec definition
+    │   │   ├── Config.java                    # ModConfigSpec definition (retrogen toggles)
+    │   │   ├── datagen/                       # data providers (models, loot, recipes, tags, lang, worldgen JSON)
+    │   │   └── worldgen/                      # ore feature constants + retrogen handler/saved data
     │   ├── resources/
     │   │   ├── lava_infused_redux.mixins.json # mixin configuration (currently empty)
-    │   │   └── assets/lava_infused_redux/lang/en_us.json
+    │   │   ├── assets/lava_infused_redux/textures/block/  # generated animated lava-vein textures (+ .mcmeta)
+    │   │   └── data/lava_infused_redux/neoforge/biome_modifier/  # ore injection biome modifier
     │   └── templates/META-INF/neoforge.mods.toml  # mod metadata, placeholders filled at build time
     └── generated/resources/          # output of ./gradlew runData (checked in)
 </code></pre></div>
@@ -695,8 +748,27 @@ blocks, also add translations to <code>en_us.json</code> (<code>block.lava_infus
 <div class="highlight"><pre><span></span><code>./gradlew<span class="w"> </span>runData
 </code></pre></div>
 <p>Output lands in <code>src/generated/resources/</code>, which is committed and merged into the JAR
-automatically. Data providers are typically placed in <code>com.skylark193.lava_infused_redux.datagen</code>
-and hooked up via <code>GatherDataEvent</code>.</p>
+automatically. Data providers live in <code>com.skylark193.lava_infused_redux.datagen</code> and are
+hooked up in <code>ModDataGenerators</code>. The single <code>runData</code> task fires <code>GatherDataEvent.Client</code>
+(a mod-bus event, so it is wired from the mod constructor with <code>modEventBus.addListener(...)</code>),
+so <strong>all</strong> providers — assets and datapack entries alike — are registered there. Datapack
+registry objects (worldgen configured/placed features) go through
+<code>event.createDatapackRegistryObjects(...)</code> first so later providers can see them.</p>
+<h2 id="lava-vein-texture-tool">Lava-vein texture tool<a class="headerlink" href="#lava-vein-texture-tool" title="Permanent link">&para;</a></h2>
+<p>Block textures with flowing lava veins are produced by a reusable Pillow script, not painted
+by hand:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv-tools
+.venv-tools/Scripts/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>tools/requirements.txt<span class="w">   </span><span class="c1"># Windows; bin/pip elsewhere</span>
+.venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/generate_lavavein.py<span class="w"> </span>--all<span class="w"> </span>--verify
+</code></pre></div>
+<p>It blends procedural animated veins into vanilla base textures (read from the patched
+Minecraft jar) and writes 6-frame vertical strip PNGs plus <code>.mcmeta</code> into
+<code>src/main/resources/assets/lava_infused_redux/textures/block/</code>. Veins are computed on a
+torus, so they wrap seamlessly across block borders; the flow offset completes exactly one
+tile per animation loop, so the loop is seamless too. <code>--verify</code> prints a report checking
+vein coverage, seam continuity, animation contrast, and loop continuity — keep it clean.
+Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
+<code>tools/README.md</code> for the full CLI.</p>
 <h2 id="mixins">Mixins<a class="headerlink" href="#mixins" title="Permanent link">&para;</a></h2>
 <p>The mixin config (<code>lava_infused_redux.mixins.json</code>) is wired up and empty. Mixin classes go in
 <code>com.skylark193.lava_infused_redux.mixin</code>. Use MixinExtras (bundled with NeoForge) rather than
@@ -744,7 +816,7 @@ coremods.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../getting-started/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Getting Started">
+          <a href="../content/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Content Guide">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -754,7 +826,7 @@ coremods.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Getting Started
+                Content Guide
               </div>
             </div>
           </a>
