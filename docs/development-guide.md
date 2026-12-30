@@ -8,16 +8,20 @@ lava-infused-redux/
 ├── gradle.properties                 # MC/NeoForge versions + mod metadata (id, name, version...)
 ├── mkdocs.yml                        # Documentation site configuration (MkDocs Material)
 ├── docs/                             # Documentation sources (auto-deployed to GitHub Pages)
+├── tools/lavavein/                   # Reusable animated lava-vein texture generator (Python)
 ├── .github/workflows/                # CI: build, release, docs deployment
 └── src/
     ├── main/
     │   ├── java/com/skylark193/lava_infused_redux/
-    │   │   ├── LavaInfusedRedux.java          # @Mod entrypoint (common)
+    │   │   ├── LavaInfusedRedux.java          # @Mod entrypoint (common); blocks/items/tab registration
     │   │   ├── LavaInfusedReduxClient.java    # client-only entrypoint (@Mod dist = CLIENT)
-    │   │   └── Config.java                    # ModConfigSpec definition
+    │   │   ├── Config.java                    # ModConfigSpec definition (retrogen toggles)
+    │   │   ├── datagen/                       # data providers (models, loot, recipes, tags, lang, worldgen JSON)
+    │   │   └── worldgen/                      # ore feature constants + retrogen handler/saved data
     │   ├── resources/
     │   │   ├── lava_infused_redux.mixins.json # mixin configuration (currently empty)
-    │   │   └── assets/lava_infused_redux/lang/en_us.json
+    │   │   ├── assets/lava_infused_redux/textures/block/  # generated animated lava-vein textures (+ .mcmeta)
+    │   │   └── data/lava_infused_redux/neoforge/biome_modifier/  # ore injection biome modifier
     │   └── templates/META-INF/neoforge.mods.toml  # mod metadata, placeholders filled at build time
     └── generated/resources/          # output of ./gradlew runData (checked in)
 ```
@@ -63,8 +67,32 @@ Prefer data generators over hand-written JSON. Run:
 ```
 
 Output lands in `src/generated/resources/`, which is committed and merged into the JAR
-automatically. Data providers are typically placed in `com.skylark193.lava_infused_redux.datagen`
-and hooked up via `GatherDataEvent`.
+automatically. Data providers live in `com.skylark193.lava_infused_redux.datagen` and are
+hooked up in `ModDataGenerators`. The single `runData` task fires `GatherDataEvent.Client`
+(a mod-bus event, so it is wired from the mod constructor with `modEventBus.addListener(...)`),
+so **all** providers — assets and datapack entries alike — are registered there. Datapack
+registry objects (worldgen configured/placed features) go through
+`event.createDatapackRegistryObjects(...)` first so later providers can see them.
+
+## Lava-vein texture tool
+
+Block textures with flowing lava veins are produced by a reusable Pillow script, not painted
+by hand:
+
+```bash
+python -m venv .venv-tools
+.venv-tools/Scripts/pip install -r tools/requirements.txt   # Windows; bin/pip elsewhere
+.venv-tools/Scripts/python -I tools/lavavein/generate_lavavein.py --all --verify
+```
+
+It blends procedural animated veins into vanilla base textures (read from the patched
+Minecraft jar) and writes 6-frame vertical strip PNGs plus `.mcmeta` into
+`src/main/resources/assets/lava_infused_redux/textures/block/`. Veins are computed on a
+torus, so they wrap seamlessly across block borders; the flow offset completes exactly one
+tile per animation loop, so the loop is seamless too. `--verify` prints a report checking
+vein coverage, seam continuity, animation contrast, and loop continuity — keep it clean.
+Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
+`tools/README.md` for the full CLI.
 
 ## Mixins
 

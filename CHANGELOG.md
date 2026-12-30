@@ -8,6 +8,25 @@ adheres to [Semantic Versioning](https://semver.org/). Release entries are creat
 
 ## [Unreleased]
 
+### Added
+- Lava-Infused block family: Lava-Infused Stone, Cobblestone, Deepslate, and Cobbled Deepslate —
+  vanilla-counterpart copies that emit light level 4, require at least a stone pickaxe, drop like
+  the vanilla stone/deepslate family (Silk Touch keeps the stone-tier block), and smelt from their
+  cobbled variants. All four appear in a new Lava Infused Redux creative tab.
+- Animated flowing lava-vein textures for all four blocks (6-frame strips with `.mcmeta`, seamless
+  across block borders and through the animation loop).
+- Overworld worldgen: Lava-Infused Stone veins (4/chunk, y −60..72) replace stone only; Lava-Infused
+  Deepslate veins (3/chunk, y −59..8) replace deepslate only; injected via a `neoforge:add_features`
+  biome modifier.
+- Opt-in retroactive generation for existing overworld chunks, each chunk processed at most once
+  per vein type, gated by three common-config toggles that all default to `false`:
+  `retroactiveGeneration` (master), `retroactiveStoneGeneration`, `retroactiveDeepslateGeneration`.
+- Data generation for all mod content: blockstates, models, client item definitions, loot tables,
+  smelting recipes (with recipe-unlock advancements), block tags, the language file, and the
+  worldgen configured/placed feature datapack JSON.
+- Reusable lava-vein texture generator (`tools/lavavein/generate_lavavein.py`) with presets and a
+  built-in validation report (coverage, seam continuity, animation contrast, loop continuity).
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

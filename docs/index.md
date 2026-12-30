@@ -2,8 +2,10 @@
 
 **A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.**
 
-Lava Infused Redux is a [NeoForge](https://neoforged.net/) mod, currently in early development
-on a clean, freshly scaffolded mod template (no leftover example code).
+Lava Infused Redux is a [NeoForge](https://neoforged.net/) mod, currently in early development.
+It adds lava-infused variants of stone and deepslate with slowly flowing animated lava veins,
+overworld ore veins (with opt-in retroactive generation for old worlds), smelting recipes, and
+a dedicated creative tab.
 
 | | |
 |---|---|
@@ -22,6 +24,7 @@ on a clean, freshly scaffolded mod template (no leftover example code).
 ## Start here
 
 - New to the project? Read the [Getting Started](getting-started.md) guide to set up a development environment.
+- Curious what the mod adds? The [Content Guide](content.md) covers blocks, worldgen, and the retrogen config.
 - Working on the mod? The [Development Guide](development-guide.md) explains the project layout and NeoForge patterns in use.
 - Shipping a version? The [Release Process](release-process.md) describes how tags turn into downloadable JARs — automatically.
 - Note: this project is developed with AI assistance — see the [AI Disclosure](ai-disclosure.md).
