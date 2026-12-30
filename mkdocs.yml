@@ -1,0 +1,59 @@
+site_name: Lava Infused Redux
+site_description: Documentation for Lava Infused Redux, a NeoForge Minecraft mod all about lava.
+site_author: skylark193
+site_url: https://skylark193.github.io/lava-infused-redux/
+repo_url: https://github.com/skylark193/lava-infused-redux
+repo_name: skylark193/lava-infused-redux
+copyright: Copyright &copy; 2026 skylark193 &mdash; MIT License
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - content.code.copy
+    - content.code.annotate
+  palette:
+    # Light mode (default), with a toggle to dark mode
+    - scheme: default
+      primary: deep-orange
+      accent: orange
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    # Dark mode
+    - scheme: slate
+      primary: deep-orange
+      accent: orange
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+
+extra_css: []
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Development Guide: development-guide.md
+  - Repository Workflow: repository-workflow.md
+  - Release Process: release-process.md
+  - AI Disclosure: ai-disclosure.md
+
+plugins:
+  - search

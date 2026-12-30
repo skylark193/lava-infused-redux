@@ -1,0 +1,51 @@
+# Lava Infused Redux
+
+[![Build](https://github.com/skylark193/lava-infused-redux/actions/workflows/build.yml/badge.svg)](https://github.com/skylark193/lava-infused-redux/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/skylark193/lava-infused-redux?label=release)](https://github.com/skylark193/lava-infused-redux/releases/latest)
+[![Docs](https://github.com/skylark193/lava-infused-redux/actions/workflows/docs.yml/badge.svg)](https://skylark193.github.io/lava-infused-redux/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
+
+**Status:** early development — built on the clean [NeoForge](https://neoforged.net/) MDK.
+
+| | |
+|---|---|
+| Minecraft | 26.1.2 |
+| Mod loader | NeoForge 26.1.2.130 |
+| Java | 25 |
+| Mod ID | `lava_infused_redux` |
+| License | [MIT](LICENSE) |
+
+## Documentation
+
+Full documentation (development setup, project guide, release process) lives in the
+[docs site](https://skylark193.github.io/lava-infused-redux/), built from [`docs/`](docs/)
+with MkDocs Material and deployed automatically on every change.
+
+## Quick start (developers)
+
+```bash
+git clone https://github.com/skylark193/lava-infused-redux.git
+cd lava-infused-redux
+./gradlew build
+```
+
+Requires JDK 25 (the Gradle toolchain provisions it automatically if your IDE/CI supports it).
+Import the project into IntelliJ IDEA or Eclipse for run configurations (`runClient`, `runServer`, `runData`, `runGameTestServer`).
+
+## Repository model
+
+- **Trunk-based development** on `main` with standardized [Conventional Commits](https://www.conventionalcommits.org/).
+- Releases are **tag-driven**: pushing a `vX.Y.Z` tag builds the mod and publishes a GitHub Release with the downloadable JAR.
+- Documentation deploys automatically from `main`.
+
+See [docs/repository-workflow.md](docs/repository-workflow.md) for the full automation guide.
+
+## AI disclosure
+
+This project is developed with substantial AI assistance — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
+
+## License
+
+Released under the [MIT License](LICENSE).
