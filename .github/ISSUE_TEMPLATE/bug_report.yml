@@ -1,0 +1,43 @@
+name: Bug Report
+description: Report something that is not working as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping make Lava Infused Redux less explosive than intended.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you did, what happened, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: mc-version
+    attributes:
+      label: Minecraft & NeoForge version
+      placeholder: "e.g. Minecraft 26.1.2 / NeoForge 26.1.2.130"
+    validations:
+      required: true
+  - type: input
+    id: mod-version
+    attributes:
+      label: Lava Infused Redux version
+      description: Shown in the Mods screen / on the release page (e.g. 1.0.0).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Game log / crash report
+      description: Paste a link (e.g. mclo.gs) or the relevant log excerpt. Not required for render-only issues.

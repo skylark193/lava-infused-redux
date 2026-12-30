@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://skylark193.github.io/lava-infused-redux/
+    about: Player and developer documentation for Lava Infused Redux.
+  - name: NeoForge community support
+    url: https://discord.neoforged.net/
+    about: General NeoForge/modding questions (not specific to this mod).
