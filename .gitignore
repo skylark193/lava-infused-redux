@@ -41,3 +41,7 @@ repo/
 
 ### MkDocs ###
 site/
+
+### Python tooling (texture generator) ###
+.venv-tools/
+__pycache__/

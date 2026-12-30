@@ -1,0 +1,2 @@
+# Tooling dependencies (not a runtime or documentation dependency)
+Pillow>=10

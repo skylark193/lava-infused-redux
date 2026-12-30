@@ -50,6 +50,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - Content Guide: content.md
   - Development Guide: development-guide.md
   - Repository Workflow: repository-workflow.md
   - Release Process: release-process.md

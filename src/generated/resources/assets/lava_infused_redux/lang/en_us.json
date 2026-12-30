@@ -1,0 +1,13 @@
+{
+  "block.lava_infused_redux.lava_infused_cobbled_deepslate": "Lava-Infused Cobbled Deepslate",
+  "block.lava_infused_redux.lava_infused_cobblestone": "Lava-Infused Cobblestone",
+  "block.lava_infused_redux.lava_infused_deepslate": "Lava-Infused Deepslate",
+  "block.lava_infused_redux.lava_infused_stone": "Lava-Infused Stone",
+  "itemGroup.lava_infused_redux": "Lava Infused Redux",
+  "lava_infused_redux.configuration.retroactiveDeepslateGeneration": "Retroactive Deepslate Generation",
+  "lava_infused_redux.configuration.retroactiveGeneration": "Retroactive Generation",
+  "lava_infused_redux.configuration.retroactiveStoneGeneration": "Retroactive Stone Generation",
+  "lava_infused_redux.configuration.section.lava_infused_redux.common.toml": "Lava Infused Redux Configs",
+  "lava_infused_redux.configuration.section.lava_infused_redux.common.toml.title": "Lava Infused Redux Configs",
+  "lava_infused_redux.configuration.title": "Lava Infused Redux Configs"
+}

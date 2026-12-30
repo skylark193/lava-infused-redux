@@ -9,6 +9,19 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
 
 **Status:** early development — built on the clean [NeoForge](https://neoforged.net/) MDK.
 
+## Features (current)
+
+- **Lava-Infused stone family** — Stone, Cobblestone, Deepslate, and Cobbled Deepslate variants of
+  the vanilla blocks, glowing with light level 4, covered in slowly flowing animated lava veins.
+  Stone-tier mining, vanilla-style drops, and smelting recipes; all in their own creative tab.
+- **Overworld worldgen** — granite-like lava-vein ore deposits that only replace stone (or
+  deepslate), plus opt-in **retroactive generation** for existing chunks via config toggles
+  (all off by default).
+- **Procedural texture pipeline** — the animated vein textures are generated and validated by a
+  reusable tool in [`tools/lavavein/`](tools/README.md).
+
+See the [Content Guide](https://skylark193.github.io/lava-infused-redux/content/) for details.
+
 | | |
 |---|---|
 | Minecraft | 26.1.2 |

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "lava_infused_redux:block/lava_infused_cobbled_deepslate"
+  }
+}
