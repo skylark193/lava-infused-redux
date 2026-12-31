@@ -494,6 +494,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dusts and recipe injection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#save-survival-across-mod-churn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Save survival across mod churn
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -725,6 +742,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dusts and recipe injection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#save-survival-across-mod-churn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Save survival across mod churn
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -842,7 +876,7 @@ by hand:</p>
 <p>It blends procedural animated veins into vanilla base textures (read from the patched
 Minecraft jar) and writes 48-frame vertical strip PNGs plus <code>.mcmeta</code> into
 <code>src/main/resources/assets/lava_infused_redux/textures/block/</code>. The <code>.mcmeta</code> files run
-48 frames at 6 ticks each (same 288-tick loop as before) with <code>interpolate: false</code>:
+48 frames at 12 ticks each (576-tick / ~29 s loop) with <code>interpolate: false</code>:
 hard-cut frames, because cross-fading between steps read as blur. At 48 frames the flow
 advances 1/3 of a pixel per step — small and frequent enough that the smooth vein
 distance-field reads as continuous flow rather than pixel jumps. Veins are computed on a
@@ -886,7 +920,7 @@ auto-registered dusts (see below); visually inspect the PNGs after regenerating.
   by then, while the item registry is still unfrozen). Existing dusts named
   <code>&lt;material&gt;_dust</code>/<code>dust_&lt;material&gt;</code> are reused; missing ones are registered directly via
   <code>Registry.register</code> — never mutate the registry while iterating its key set. Datagen
-  models/tints/tags/lang all read <code>DustItems.dusts()</code>.</li>
+  models/tints/tags/lang all read <code>DustItems.ourDustIds()</code>.</li>
 <li><code>dust/DustRecipeJsons</code> listens for <code>ModifyRecipeJsonsEvent</code> (game bus, fired from
   <code>RecipeManager#prepare</code> on every datapack recipe reload) and injects JSON into
   <code>getRecipeJsons()</code>: a <code>lava_infused_redux:crushing</code> recipe per detected raw-ore item and
@@ -905,6 +939,17 @@ auto-registered dusts (see below); visually inspect the PNGs after regenerating.
 by construction — no filtering of other recipe types needed. Tint colours for the generic
 dust icon live in <code>LavaReduxModels.DUST_TINTS</code>; a material missing from the table falls
 back to light gray until datagen is re-run with a curated entry.</p>
+<h3 id="save-survival-across-mod-churn">Save survival across mod churn<a class="headerlink" href="#save-survival-across-mod-churn" title="Permanent link">&para;</a></h3>
+<p>There is no save-side remap hook in modern NeoForge (the old <code>MissingMappingsEvent</code> is
+gone): when a registry id disappears, saved stacks referencing it decode to air.
+<code>DustItems</code> therefore <strong>never unregisters a dust once it has existed</strong> — every material we
+registered is remembered in <code>config/lava_infused_redux/dust_history.txt</code>. If a later mod
+install starts providing its own dust for such a material, the external dust becomes
+canonical (crushing/smelt recipes use it) while ours stays registered as a <em>legacy</em> item,
+and <code>DustRecipeJsons</code> injects shapeless 1:1 conversion recipes in both directions plus a
+concrete-id smelting recipe for the legacy dust. Nothing this mod can do about <em>other</em>
+mods' dust ids vanishing when that mod is removed — users should convert away before
+uninstalling.</p>
 <h2 id="mixins">Mixins<a class="headerlink" href="#mixins" title="Permanent link">&para;</a></h2>
 <p>The mixin config (<code>lava_infused_redux.mixins.json</code>) is wired up and empty. Mixin classes go in
 <code>com.skylark193.lava_infused_redux.mixin</code>. Use MixinExtras (bundled with NeoForge) rather than
