@@ -86,14 +86,16 @@ python -m venv .venv-tools
 ```
 
 It blends procedural animated veins into vanilla base textures (read from the patched
-Minecraft jar) and writes 16-frame vertical strip PNGs plus `.mcmeta` into
+Minecraft jar) and writes 48-frame vertical strip PNGs plus `.mcmeta` into
 `src/main/resources/assets/lava_infused_redux/textures/block/`. The `.mcmeta` files run
-16 frames at 18 ticks each (same 288-tick loop as before) with `interpolate: false`:
-hard-cut frames, because cross-fading between steps read as blur. Veins are computed on a
+48 frames at 6 ticks each (same 288-tick loop as before) with `interpolate: false`:
+hard-cut frames, because cross-fading between steps read as blur. At 48 frames the flow
+advances 1/3 of a pixel per step — small and frequent enough that the smooth vein
+distance-field reads as continuous flow rather than pixel jumps. Veins are computed on a
 torus, so they wrap seamlessly across block borders; the flow offset completes exactly one
-tile (16 frames × 1 px) per animation loop, so the loop is seamless too. `--verify` prints
-a report checking vein coverage, seam continuity, animation contrast, and loop continuity —
-keep it clean.
+tile (48 frames × 1/3 px) per animation loop, so the loop is seamless too. `--verify`
+prints a report checking vein coverage, seam continuity, animation contrast, and loop
+continuity — keep it clean.
 Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
 `tools/README.md` for the full CLI.
 
@@ -124,9 +126,9 @@ The four crusher tier textures (and the generic dust icon) come from a companion
 
 Textures are named after the block ids (`lava_crusher[_tier]_{side,top,top_idle,bottom}`).
 The base seeds veins from Lava-Infused Stone, the iron/gold/diamond tiers from their metal
-blocks (thinner veins per tier). Every tier gets **two tops**: a 24-frame animated one
-(`_top`, 4 ticks/frame — a dark blender pit with a metal rim and a 3-blade impeller
-rotating 15° per frame over a magma glow) and a static 16×16 `_top_idle` frame. The
+blocks (thinner veins per tier). Every tier gets **two tops**: a 48-frame animated one
+(`_top`, 2 ticks/frame — a dark blender pit with a metal rim and a 3-blade impeller
+rotating 7.5° per frame over a magma glow) and a static 16×16 `_top_idle` frame. The
 generated blockstate dispatches on the block's `running` boolean property — the block
 entity flips it while it is actually crushing, so the blender only spins when the machine
 is working. The side strip gets the tier's veins, and the bottom reuses the side. The

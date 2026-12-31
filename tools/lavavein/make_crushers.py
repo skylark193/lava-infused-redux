@@ -7,8 +7,8 @@ Produces (named after the block ids) for all four crusher tiers:
 - side: the lava-vein pipeline over the tier's base texture (stone for the base tier,
   iron/gold/diamond blocks for the upgrades), same vein character as the furnace tiers.
 - top (running): an animated vein strip with a rotating blender impeller composited on
-  top: a dark circular pit with a metal rim and three metal blades turning 15 degrees
-  per frame (24 frames = full loop at 4 ticks/frame), magma glow bleeding out from
+  top: a dark circular pit with a metal rim and three metal blades turning 7.5 degrees
+  per frame (48 frames = full loop at 2 ticks/frame), magma glow bleeding out from
   under the rim. Shown only while the crusher is actually processing (blockstate
   running=true).
 - top_idle: the same face at rotation 0 as a single static frame (running=false), so
@@ -100,11 +100,11 @@ BLADE_LIT = (130, 124, 130) # blade edge catching light
 GLOW = (232, 140, 55)       # magma glow under the blades
 HUB = (12, 12, 14)          # central hub
 
-# The running top spins on a finer step than the side veins: 24 frames at 15 degrees,
-# 4 ticks each (96t ~4.8 s per revolution). The vein phase advances at the side-strip
-# rate scaled onto those 24 frames, so veins and blades loop seamlessly together.
-BLENDER_FRAMES = 24
-BLENDER_FRAME_TIME = 4
+# The running top spins on a fine step: 48 frames at 7.5 degrees, 2 ticks each
+# (96t ~4.8 s per revolution). The vein phase advances at the side-strip rate scaled
+# onto those 48 frames, so veins and blades loop seamlessly together.
+BLENDER_FRAMES = 48
+BLENDER_FRAME_TIME = 2
 
 def blender_frame(vein_frame, frame_idx):
     """Composite the rotating impeller onto one vein frame of the top texture."""
