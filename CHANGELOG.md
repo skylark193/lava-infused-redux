@@ -32,6 +32,10 @@ summary — keep `Unreleased` current and fold it into a version section when co
   item icons mask the veins to each item's shape).
 
 ### Fixed
+- Machine info fly-outs now show the **Lava-Infused Coal bonus stats**: the fly-out speed,
+  items-left value and the bonus line were re-derived on the client from block-entity
+  state that never receives the server's derived values, so they stuck at the base values
+  no matter what fuel burned. The machine menus now cache the synced values on the client.
 - **Placing a Lava-Infused furnace no longer crashes the game.** The bonus output slot was
   appended to vanilla's inventory list, which in 26.1 is fixed-size (`NonNullList.withSize`
   is backed by `Arrays.asList`), so constructing a furnace block entity — placing one, or

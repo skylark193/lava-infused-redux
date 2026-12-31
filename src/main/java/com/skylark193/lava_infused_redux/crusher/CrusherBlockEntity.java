@@ -98,10 +98,9 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
 
         @Override
         public void set(final int dataId, final int value) {
-            // The menu's data slots round-trip changed values through set() into THIS
-            // (client-side) block entity — that is how the GUI and fly-out see live
-            // values, exactly like the furnaces. Indices 2-5 are server-derived and
-            // recomputed here from the synced timers instead of being written back.
+            // Kept for the ContainerData contract: the menus read/sync through
+            // SyncedContainerData views (which cache on the client), so these writes
+            // are effectively unused; indices 3-6 stay server-derived.
             switch (dataId) {
                 case DATA_LIT_TIME -> CrusherBlockEntity.this.litTimeRemaining = value;
                 case DATA_LIT_TOTAL -> CrusherBlockEntity.this.litTotalTime = value;

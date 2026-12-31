@@ -2,8 +2,12 @@ package com.skylark193.lava_infused_redux.gametest;
 
 import java.util.List;
 
+import com.mojang.serialization.MapCodec;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.crusher.CrusherBlockEntity;
+import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,35 +19,41 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import com.mojang.serialization.MapCodec;
 
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /**
- * In-world game tests for machine placement — the class of bug that shipped in v0.7.0:
- * the furnace block entity grew its inventory in the constructor via {@code list.add()},
- * which throws on a fixed-size 26.1 {@code NonNullList} and crashed the game the moment
- * a furnace was placed. Headless build/gametest runs never constructed a furnace BE, so
- * nothing else caught it. Run with {@code ./gradlew runGameTestServer}.
+ * In-world game tests for machine placement and menu wiring — the class of bug that
+ * shipped in v0.7.0: the furnace block entity grew its inventory in the constructor via
+ * {@code list.add()}, which throws on a fixed-size 26.1 {@code NonNullList} and crashed
+ * the game the moment a furnace was placed. Headless build/gametest runs never
+ * constructed a machine block entity, so nothing else caught it.
+ * Run with {@code ./gradlew runGameTestServer}.
  */
 public final class ModGameTests {
     private ModGameTests() {
     }
 
     public static void register(final RegisterGameTestsEvent event) {
+        final Holder<TestEnvironmentDefinition<?>> batch = event.registerEnvironment(
+                LavaInfusedRedux.id("empty_batch"), new TestEnvironmentDefinition.AllOf(List.of()));
         event.registerTest(LavaInfusedRedux.id("furnace_bonus_slot"),
-                new FurnaceBonusSlotTest(new TestData<>(
-                        event.registerEnvironment(LavaInfusedRedux.id("empty_batch"),
-                                new TestEnvironmentDefinition.AllOf(List.of())),
+                new FurnaceBonusSlotTest(new TestData<>(batch,
                         // vanilla's bundled empty template: a plain 3x3 air platform
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("crusher_placement"),
+                new CrusherPlacementTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
     }
 
-    private static final class FurnaceBonusSlotTest extends GameTestInstance {
+    private static final class FurnaceBonusSlotTest extends BaseCodeTest {
         FurnaceBonusSlotTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
             super(info);
         }
@@ -66,16 +76,57 @@ public final class ModGameTests {
             helper.assertTrue(containsSlot(furnace.getSlotsForFace(Direction.DOWN),
                             LavaFurnaceBlockEntity.SLOT_BONUS),
                     "the bonus slot should be extractable through the bottom face");
+            // building the server-side menu exercises the three-slot proxy, the bonus slot
+            // and the synced data views — a path no headless check covered before
+            final AbstractContainerMenu menu =
+                    new LavaFurnaceMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), furnace);
+            helper.assertTrue(menu.slots.size() == 40,
+                    "furnace menu should expose 3 machine + 36 player + 1 bonus slots");
             helper.succeed();
         }
+    }
 
-        private static boolean containsSlot(final int[] slots, final int slot) {
-            for (final int candidate : slots) {
-                if (candidate == slot) {
-                    return true;
-                }
+    private static final class CrusherPlacementTest extends BaseCodeTest {
+        CrusherPlacementTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final BlockPos pos = new BlockPos(1, 1, 0);
+            helper.setBlock(pos, LavaInfusedRedux.LAVA_CRUSHER.get().defaultBlockState());
+
+            final BlockEntity blockEntity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+            if (!(blockEntity instanceof CrusherBlockEntity crusher)) {
+                helper.fail("placing a lava-infused crusher should create its block entity", pos);
+                return;
             }
-            return false;
+            helper.assertTrue(crusher.getContainerSize() == CrusherBlockEntity.SLOT_BONUS + 1,
+                    "crusher should carry its four slots (input/fuel/output/bonus)");
+            helper.assertTrue(!crusher.canPlaceItemThroughFace(CrusherBlockEntity.SLOT_BONUS,
+                            new ItemStack(Items.COAL), Direction.DOWN),
+                    "the bonus slot must never accept inserted items");
+            final AbstractContainerMenu menu = new CrusherMenu(0,
+                    helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), crusher);
+            helper.assertTrue(menu.slots.size() == 40,
+                    "crusher menu should expose 4 machine + 36 player slots");
+            helper.succeed();
+        }
+    }
+
+    private static boolean containsSlot(final int[] slots, final int slot) {
+        for (final int candidate : slots) {
+            if (candidate == slot) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Shared descriptor for our code-only instances; see {@link BaseCodeTest}. */
+    private abstract static class BaseCodeTest extends GameTestInstance {
+        BaseCodeTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
         }
 
         @Override

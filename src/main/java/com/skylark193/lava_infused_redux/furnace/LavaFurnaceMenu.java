@@ -1,6 +1,7 @@
 package com.skylark193.lava_infused_redux.furnace;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.machine.SyncedContainerData;
 
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,7 +21,10 @@ import net.minecraft.world.item.crafting.RecipeType;
  * slots (indices 4-6: speed percent, items-left-to-burn, bonus-fuel flag) that drive the
  * info fly-out. Vanilla's constructor validates exactly four data slots, so the block
  * entity's seven-value {@link ContainerData} is presented as a four-value core view plus a
- * three-value tail view registered through {@code addDataSlots}.
+ * three-value tail view registered through {@code addDataSlots}. Both views are
+ * {@link SyncedContainerData}s: on the client they cache the values the server syncs, so
+ * derived stats (effective speed with the Lava-Infused Coal bonus, items left, bonus flag)
+ * show the truth instead of being recomputed from client block-entity state.
  */
 public final class LavaFurnaceMenu extends AbstractFurnaceMenu {
     /** Menu slot index of the bonus output: after super's 3 machine + 36 player slots. */
@@ -46,20 +50,27 @@ public final class LavaFurnaceMenu extends AbstractFurnaceMenu {
 
     public LavaFurnaceMenu(final int containerId, final Inventory inventory,
                            final LavaFurnaceBlockEntity blockEntity) {
-        this(containerId, inventory, blockEntity.getTier(), blockEntity);
+        // the core data view must be the SAME object super registers and our getters read,
+        // so build it before delegating (chained-constructor trick)
+        this(containerId, inventory, blockEntity.getTier(), blockEntity,
+                new SyncedContainerData(blockEntity.getFurnaceData(), 0, 4,
+                        inventory.player.level().isClientSide()));
     }
 
     private LavaFurnaceMenu(final int containerId, final Inventory inventory, final LavaFurnaceTier tier,
-                            final LavaFurnaceBlockEntity blockEntity) {
+                            final LavaFurnaceBlockEntity blockEntity, final SyncedContainerData coreData) {
         // vanilla's constructor asserts a 3-slot container, but our block entity carries the
         // fourth (bonus) slot — hand it a three-slot proxy over slots 0-2 instead; the bonus
-        // slot below is attached to the real block entity
+        // slot below is attached to the real block entity. The synced views cache values on
+        // the client so server-derived stats (bonus speed, items left, bonus flag) survive
+        // the trip instead of being recomputed from client block-entity state.
         super(LavaInfusedRedux.menuTypeFor(tier), RecipeType.SMELTING,
                 RecipePropertySet.FURNACE_INPUT, RecipeBookType.FURNACE,
-                containerId, inventory, coreContainer(blockEntity), coreView(blockEntity.getFurnaceData()));
+                containerId, inventory, coreContainer(blockEntity), coreData);
         this.tier = tier;
-        this.coreData = coreView(blockEntity.getFurnaceData());
-        this.extendedData = tailView(blockEntity.getFurnaceData());
+        this.coreData = coreData;
+        this.extendedData = new SyncedContainerData(blockEntity.getFurnaceData(), 4, 3,
+                inventory.player.level().isClientSide());
         addBonusSlot(blockEntity);
         this.addDataSlots(this.extendedData);
     }
@@ -190,41 +201,4 @@ public final class LavaFurnaceMenu extends AbstractFurnaceMenu {
         return super.quickMoveStack(player, slotIndex);
     }
 
-    private static ContainerData coreView(final ContainerData full) {
-        return new ContainerData() {
-            @Override
-            public int get(final int index) {
-                return full.get(index);
-            }
-
-            @Override
-            public void set(final int index, final int value) {
-                full.set(index, value);
-            }
-
-            @Override
-            public int getCount() {
-                return 4;
-            }
-        };
-    }
-
-    private static ContainerData tailView(final ContainerData full) {
-        return new ContainerData() {
-            @Override
-            public int get(final int index) {
-                return full.get(index + 4);
-            }
-
-            @Override
-            public void set(final int index, final int value) {
-                full.set(index + 4, value);
-            }
-
-            @Override
-            public int getCount() {
-                return 3;
-            }
-        };
-    }
 }
