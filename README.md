@@ -50,7 +50,8 @@ Import the project into IntelliJ IDEA or Eclipse for run configurations (`runCli
 ## Repository model
 
 - **Trunk-based development** on `main` with standardized [Conventional Commits](https://www.conventionalcommits.org/).
-- Releases are **tag-driven**: pushing a `vX.Y.Z` tag builds the mod and publishes a GitHub Release with the downloadable JAR.
+- Releases are **automatic on merge**: every push to `main` derives the next version from the
+  Conventional Commits merged since the last tag and publishes a GitHub Release with the downloadable JAR.
 - Documentation deploys automatically from `main`.
 
 See [docs/repository-workflow.md](docs/repository-workflow.md) for the full automation guide.
