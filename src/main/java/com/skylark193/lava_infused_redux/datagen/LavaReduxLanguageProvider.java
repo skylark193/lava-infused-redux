@@ -32,12 +32,12 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         // furnace GUI stats fly-out
         add("lava_infused_redux.gui.furnace.info", "Toggle furnace stats");
         add("lava_infused_redux.gui.furnace.stats", "Furnace Stats");
-        add("lava_infused_redux.gui.furnace.speed", "Smelting speed: %s%%");
-        add("lava_infused_redux.gui.furnace.items_left", "Items left to smelt: %s");
-        add("lava_infused_redux.gui.furnace.fuel_time", "Fuel remaining: %ss");
-        add("lava_infused_redux.gui.furnace.cook_time", "Time per item: %ss");
-        add("lava_infused_redux.gui.furnace.fuel_adjustment.on", "Fuel adjusted to speed (same items per fuel)");
-        add("lava_infused_redux.gui.furnace.fuel_adjustment.off", "Fuel not adjusted (faster tiers gain output)");
+        add("lava_infused_redux.gui.furnace.speed", "Speed: %s%%");
+        add("lava_infused_redux.gui.furnace.items_left", "Items left: %s");
+        add("lava_infused_redux.gui.furnace.fuel_time", "Fuel left: %ss");
+        add("lava_infused_redux.gui.furnace.cook_time", "Time/item: %ss");
+        add("lava_infused_redux.gui.furnace.fuel_adjustment.on", "Fuel: balanced");
+        add("lava_infused_redux.gui.furnace.fuel_adjustment.off", "Fuel: speed bonus");
 
         // Jade tooltip
         add("lava_infused_redux.jade.speed", "Smelting speed: %s%%");

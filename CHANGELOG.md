@@ -39,6 +39,9 @@ summary — keep `Unreleased` current and fold it into a version section when co
   the container screen, and its opaque background covered the fly-out while the exclusion
   areas only reflowed the grid. The fly-out now paints after JEI (registered with the
   screen, drawing over the area JEI reserves for it).
+- Stats fly-out lines overflowed the panel; labels are shortened (`Speed`, `Items left`,
+  `Fuel left`, `Time/item`, `Fuel: balanced` / `Fuel: speed bonus`) and the panel is a bit
+  wider, so every line fits at worst-case values.
 
 ## [0.2.4] - 2026-12-31
 
