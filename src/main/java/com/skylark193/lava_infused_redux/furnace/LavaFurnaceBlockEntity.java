@@ -55,6 +55,9 @@ public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
     /** Fourth container slot (the vanilla furnace uses 0-2); bonus output only. */
     public static final int SLOT_BONUS = 3;
 
+    /** Total container slots: the vanilla three plus {@link #SLOT_BONUS}. */
+    public static final int CONTAINER_SIZE = SLOT_BONUS + 1;
+
     /** Cooking totals are tracked ×100 so integer speed percentages divide evenly. */
     public static final int TICK_SCALE = 100;
 
@@ -124,8 +127,12 @@ public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
                                   final BlockState state, final LavaFurnaceTier tier) {
         super(type, pos, state, RecipeType.SMELTING);
         this.tier = tier;
-        // the vanilla furnace backs slots 0-2 with its own list; append the bonus slot to it
-        this.items.add(ItemStack.EMPTY);
+        // The vanilla list backing slots 0-2 is fixed-size (NonNullList.withSize uses
+        // Arrays.asList in 26.1 — add() throws UnsupportedOperationException and crashed
+        // placement), so grow it the way vanilla's own loadAdditional resizes: replace it
+        // with a withSize list that includes the bonus slot. getContainerSize() follows
+        // items.size(), and load re-creates withSize(getContainerSize()) from here on.
+        this.items = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
     }
 
     public LavaFurnaceTier getTier() {
