@@ -112,7 +112,8 @@ public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
                 case DATA_LIT_DURATION -> LavaFurnaceBlockEntity.this.litTotalTime = value;
                 case DATA_COOKING_PROGRESS -> LavaFurnaceBlockEntity.this.cookingTimer = value;
                 case DATA_COOKING_TOTAL_TIME -> LavaFurnaceBlockEntity.this.cookingTotalTime = value;
-                // 4/5/6 are server-derived and never written back
+                // 4/5/6 are server-derived: the menus sync them via SyncedContainerData
+                // caches on the client, so they are never written back into the block entity
                 default -> {}
             }
         }

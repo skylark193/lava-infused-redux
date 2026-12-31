@@ -1,6 +1,7 @@
 package com.skylark193.lava_infused_redux.crusher;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.machine.SyncedContainerData;
 
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -56,8 +57,11 @@ public final class CrusherMenu extends AbstractContainerMenu {
         this.tier = blockEntity.getTier();
         this.crusher = blockEntity;
         this.blockEntity = blockEntity;
-        this.data = blockEntity.getData();
-        checkContainerDataCount(this.data, CrusherBlockEntity.DATA_COUNT);
+        checkContainerDataCount(blockEntity.getData(), CrusherBlockEntity.DATA_COUNT);
+        // the view caches the server's synced values on the client: speed/items-left/bonus
+        // are server-derived and can't be recomputed from client block-entity state
+        this.data = new SyncedContainerData(blockEntity.getData(), 0, CrusherBlockEntity.DATA_COUNT,
+                inventory.player.level().isClientSide());
         this.level = inventory.player.level();
         addCrusherContent(inventory);
     }
