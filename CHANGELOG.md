@@ -10,10 +10,14 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Changed
-- Block textures redesigned: each block shows a randomized number (3–5) of thin (≈1 px) lava
-  veins placed at random and running the entire width or height of the block — both vertical
-  and horizontal cracks, each flowing along its own axis at a constant (non-pulsing) slow rate.
-  Layouts differ per block type and stay perfectly tileable across neighbouring blocks.
+- Block textures redesigned: each block shows a single master magma vein threading through the
+  rock with a few thinner branch offshoots, in dark magma tones instead of bright yellow.
+  Master path, orientation, and branch count are randomized per block type; the vein crosses
+  the block so it continues into neighbouring blocks, and each texture stays perfectly tileable
+  with copies of itself.
+- Vein animation is now one very long, slow, smooth ~14.4 s loop (12 frames @ 24 ticks) with a
+  glow current creeping along the channel, so the magma visibly flows through the vein and
+  across block borders as it moves.
 
 ## [0.2.0] - 2026-12-30
 
