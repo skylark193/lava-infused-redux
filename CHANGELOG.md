@@ -35,6 +35,10 @@ summary — keep `Unreleased` current and fold it into a version section when co
   lit/unlit variants.
 - Lava-Infused stone-family items rendered as flat 2D icons; they now render as 3D blocks
   like normal block items.
+- The furnace stats fly-out never appeared with JEI installed: JEI paints its panel after
+  the container screen, and its opaque background covered the fly-out while the exclusion
+  areas only reflowed the grid. The fly-out now paints after JEI (registered with the
+  screen, drawing over the area JEI reserves for it).
 
 ## [0.2.4] - 2026-12-31
 
