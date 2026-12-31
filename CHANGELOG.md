@@ -44,6 +44,12 @@ summary — keep `Unreleased` current and fold it into a version section when co
   Jade tooltips show speed, items left to burn, and remaining fuel time.
 
 ### Fixed
+- Creating or loading a world crashed during resource reload: the dust recipe injector
+  resolved tag contents inside `ModifyRecipeJsonsEvent`, where tags are lazy proxies that
+  bind only after recipes are prepared ("Trying to access unbound tag 'c:ingots/...'").
+  All tag access is now `isBound()`-guarded with concrete item-id fallbacks, each detected
+  raw-ore item gets its own crushing recipe, and the ingot target also resolves via
+  `<material>_ingot` item ids when the convention tag can't be read.
 - Furnace side/top/front textures were missing in-game (model texture names didn't match the
   generated texture files).
 - All furnace tiers shared the vanilla front; each tier now gets its own veined face with

@@ -138,11 +138,19 @@ The automatic raw-ore dust system spans two classes and only works as a pair:
   `Registry.register` — never mutate the registry while iterating its key set. Datagen
   models/tints/tags/lang all read `DustItems.dusts()`.
 - `dust/DustRecipeJsons` listens for `ModifyRecipeJsonsEvent` (game bus, fired from
-  `RecipeManager#prepare` on every datapack recipe reload — `#c:` tags and other mods'
-  content are fully loaded there) and injects JSON into `getRecipeJsons()`: a
-  `lava_infused_redux:crushing` recipe per material and a vanilla smelting dust → ingot
-  recipe when none smelts that dust yet. Prefer tag-form ingredients
-  (`#c:raw_materials/...`, `#c:dusts/...`, `#c:ingots/...`) so cross-mod items participate.
+  `RecipeManager#prepare` on every datapack recipe reload) and injects JSON into
+  `getRecipeJsons()`: a `lava_infused_redux:crushing` recipe per detected raw-ore item and
+  a vanilla smelting dust → ingot recipe when none smelts that dust yet.
+
+  ⚠ **26.1 lazy-tag trap:** at this hook the item-registry lookup hands out
+  `HolderSet.Named` proxies that are *present but unbound* — `get(TagKey)` returns a
+  present `Optional` for any tag key, and touching its contents (`stream()`, `size()`, …)
+  throws `IllegalStateException: Trying to access unbound tag …` and fails the whole
+  resource reload. Never resolve tag contents here; guard every read with
+  `HolderSet.Named#isBound()` and fall back to concrete item ids (`<material>_ingot`
+  searches go through `BuiltInRegistries.ITEM`, whose *elements* are always bound).
+  Injecting a `#tag` **string** into recipe JSON is still fine — vanilla resolves those
+  lazily, after tags bind.
 
 The crusher only ever queries `LavaInfusedRedux.CRUSHING`, so it accepts crushing recipes
 by construction — no filtering of other recipe types needed. Tint colours for the generic

@@ -44,8 +44,8 @@ public final class DustItems {
 
     /** material name -> dust item id (existing cross-mod dust or ours), natural order. */
     private static final Map<String, Identifier> DUSTS = new TreeMap<>();
-    /** material name -> the raw-ore item id that triggered the registration. */
-    private static final Map<String, Identifier> RAW_ORES = new TreeMap<>();
+    /** material name -> every raw-ore item detected for it, across all namespaces. */
+    private static final Map<String, java.util.List<Identifier>> RAW_ORES = new TreeMap<>();
     /** the dust items we registered ourselves (reused cross-mod dusts are not in here). */
     private static final Map<String, Item> OUR_ITEMS = new TreeMap<>();
 
@@ -68,7 +68,7 @@ public final class DustItems {
 
         // census first, registrations second: mutating the item registry while iterating
         // its key set would blow up with a ConcurrentModificationException
-        final Map<String, Identifier> rawOres = new TreeMap<>();
+        final Map<String, java.util.List<Identifier>> rawOres = new TreeMap<>();
         final Map<String, Identifier> reusedDusts = new TreeMap<>();
         final java.util.List<String> missingDustMaterials = new java.util.ArrayList<>();
         for (final Identifier itemId : items.keySet()) {
@@ -85,7 +85,7 @@ public final class DustItems {
             } else {
                 reusedDusts.put(material, dust);
             }
-            rawOres.put(material, itemId);
+            rawOres.computeIfAbsent(material, m -> new java.util.ArrayList<>()).add(itemId);
         }
 
         for (final var entry : reusedDusts.entrySet()) {
@@ -98,7 +98,8 @@ public final class DustItems {
             DUSTS.put(material, ours);
             OUR_ITEMS.put(material, registered);
         }
-        RAW_ORES.putAll(rawOres);
+        rawOres.forEach((material, ids) ->
+                RAW_ORES.put(material, java.util.List.copyOf(ids)));
     }
 
     /** An already-registered dust from any namespace, or null. */
@@ -117,8 +118,8 @@ public final class DustItems {
         return DUSTS;
     }
 
-    /** material -> the raw-ore item id it was detected from. */
-    public static Map<String, Identifier> rawOres() {
+    /** material -> every detected raw-ore item id for it (all namespaces). */
+    public static Map<String, java.util.List<Identifier>> rawOres() {
         return RAW_ORES;
     }
 
