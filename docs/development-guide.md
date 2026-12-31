@@ -86,11 +86,14 @@ python -m venv .venv-tools
 ```
 
 It blends procedural animated veins into vanilla base textures (read from the patched
-Minecraft jar) and writes 12-frame vertical strip PNGs plus `.mcmeta` into
-`src/main/resources/assets/lava_infused_redux/textures/block/`. Veins are computed on a
+Minecraft jar) and writes 16-frame vertical strip PNGs plus `.mcmeta` into
+`src/main/resources/assets/lava_infused_redux/textures/block/`. The `.mcmeta` files run
+16 frames at 18 ticks each (same 288-tick loop as before) with `interpolate: false`:
+hard-cut frames, because cross-fading between steps read as blur. Veins are computed on a
 torus, so they wrap seamlessly across block borders; the flow offset completes exactly one
-tile per animation loop, so the loop is seamless too. `--verify` prints a report checking
-vein coverage, seam continuity, animation contrast, and loop continuity — keep it clean.
+tile (16 frames × 1 px) per animation loop, so the loop is seamless too. `--verify` prints
+a report checking vein coverage, seam continuity, animation contrast, and loop continuity —
+keep it clean.
 Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
 `tools/README.md` for the full CLI.
 
@@ -119,13 +122,16 @@ The four crusher tier textures (and the generic dust icon) come from a companion
 .venv-tools/Scripts/python -I tools/lavavein/make_crushers.py --verify
 ```
 
-Textures are named after the block ids (`lava_crusher[_tier]_{side,top,bottom}`). The base
-seeds veins from Lava-Infused Stone, the iron/gold/diamond tiers from their metal blocks
-(thinner veins per tier). Every tier gets a 12-frame animated top: a dark blender pit with
-a metal rim and a 3-blade impeller rotating 30° per frame over a magma glow; the side strip
-gets the tier's veins, and the bottom reuses the side. It also writes the grayscale
-`textures/item/dust.png` powder-mound icon used by auto-registered dusts (see below);
-visually inspect the PNGs after regenerating.
+Textures are named after the block ids (`lava_crusher[_tier]_{side,top,top_idle,bottom}`).
+The base seeds veins from Lava-Infused Stone, the iron/gold/diamond tiers from their metal
+blocks (thinner veins per tier). Every tier gets **two tops**: a 24-frame animated one
+(`_top`, 4 ticks/frame — a dark blender pit with a metal rim and a 3-blade impeller
+rotating 15° per frame over a magma glow) and a static 16×16 `_top_idle` frame. The
+generated blockstate dispatches on the block's `running` boolean property — the block
+entity flips it while it is actually crushing, so the blender only spins when the machine
+is working. The side strip gets the tier's veins, and the bottom reuses the side. The
+script also writes the grayscale `textures/item/dust.png` powder-mound icon used by
+auto-registered dusts (see below); visually inspect the PNGs after regenerating.
 
 ## Dusts and recipe injection
 

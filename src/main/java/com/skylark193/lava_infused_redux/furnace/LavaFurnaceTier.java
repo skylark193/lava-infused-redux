@@ -24,6 +24,11 @@ public enum LavaFurnaceTier {
         return blockName;
     }
 
+    /** GUI-title key suffix: {@code furnace}, {@code furnace_iron}, ... */
+    public String containerKey() {
+        return blockName.replace("lava_infused_", "");
+    }
+
     /** Default smelting speed used until the config overrides it. */
     public int defaultSpeedPercent() {
         return defaultSpeedPercent;

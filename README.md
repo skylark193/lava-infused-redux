@@ -19,7 +19,8 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
   scales with speed by default), an in-GUI stats fly-out, and optional **JEI** recipe/fuel
   integration and **Jade** tooltips.
 - **Tiered Lava-Infused Crushers** — automatic raw-ore → 2× dust machines (150/175/200/225%
-  speeds) with animated blender tops, hopper I/O, and a progress-arrow GUI.
+  speeds) with a furnace-style fuel GUI and stats fly-out, a blender top that spins only
+  while processing, hopper I/O, and optional **Jade** tooltips.
 - **Automatic raw-ore dust system** — raw ores from every loaded mod are detected; existing
   cross-mod dusts are reused, missing ones get tinted generic dust items; crushing and
   dust → ingot smelting recipes are injected using `#c:` convention tags.

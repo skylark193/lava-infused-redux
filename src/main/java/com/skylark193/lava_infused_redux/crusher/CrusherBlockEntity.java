@@ -6,8 +6,9 @@ import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.WorldlyContainer;
@@ -16,59 +17,83 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 
 /**
- * A tiered Lava-Infused Crusher: one raw-ore input slot (fed from above by hoppers), one
- * output slot (extracted from below). It runs the mod's injected {@link CrushingRecipe}s —
- * raw ore in, 2x dust out — at the tier's configured speed. Unlike the furnaces it needs
- * no fuel: its cost is time.
+ * A tiered Lava-Infused Crusher: raw-ore input slot (fed from above by hoppers), fuel slot
+ * (fed from the sides, any furnace fuel works) and a dust output slot (extracted from
+ * below). It runs the mod's injected {@link CrushingRecipe}s — raw ore in, 2x dust out —
+ * at the tier's configured speed, consuming fuel like the furnaces do: the burn timer only
+ * runs while there is something to crush onto, and with
+ * {@code adjustCrusherFuelToSpeed} (default) every tier crushes the same number of items
+ * per fuel item. While the machine is actually processing, the block's
+ * {@link CrusherBlock#RUNNING} property is true, which swaps the blender top texture from
+ * the spinning animation to a static face.
  */
 public final class CrusherBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
     /** Base ticks per crush at 100% speed; totals are tracked x100 like the furnaces. */
     public static final int BASE_CRUSH_TICKS = 100;
     public static final int TICK_SCALE = 100;
+    /** Progress decay per tick while unlit, mirroring the furnaces' cool-down. */
+    private static final int CRUSH_COOL_SPEED = 2;
 
     public static final int SLOT_INPUT = 0;
-    public static final int SLOT_OUTPUT = 1;
+    public static final int SLOT_FUEL = 1;
+    public static final int SLOT_OUTPUT = 2;
 
-    // synced to the GUI: 0=progress, 1=total, 2=speed percent
-    public static final int DATA_PROGRESS = 0;
-    public static final int DATA_TOTAL = 1;
-    public static final int DATA_SPEED = 2;
+    // Synced data, index-identical to the furnaces so both GUIs read fuel/progress the
+    // same way: 0=lit time remaining, 1=lit total, 2=progress, 3=total, 4=speed percent,
+    // 5=items left on current fuel.
+    public static final int DATA_LIT_TIME = 0;
+    public static final int DATA_LIT_TOTAL = 1;
+    public static final int DATA_PROGRESS = 2;
+    public static final int DATA_TOTAL = 3;
+    public static final int DATA_SPEED = 4;
+    public static final int DATA_ITEMS_LEFT = 5;
+    public static final int DATA_COUNT = 6;
 
     private final CrusherTier tier;
-    private final NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
+    private final NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
     private final RecipeManager.CachedCheck<SingleRecipeInput, CrushingRecipe> quickCheck =
             RecipeManager.createCheck(LavaInfusedRedux.CRUSHING.get());
 
     private int crushTimer;
+    private int litTimeRemaining;
+    private int litTotalTime;
 
     private final ContainerData dataAccess = new ContainerData() {
         @Override
         public int get(final int dataId) {
             return switch (dataId) {
+                case DATA_LIT_TIME -> CrusherBlockEntity.this.litTimeRemaining;
+                case DATA_LIT_TOTAL -> Math.min(CrusherBlockEntity.this.litTotalTime, Short.MAX_VALUE);
                 case DATA_PROGRESS -> CrusherBlockEntity.this.crushTimer;
                 case DATA_TOTAL -> totalCrushTicks();
                 case DATA_SPEED -> getSpeedPercent();
+                case DATA_ITEMS_LEFT -> itemsLeftToCrush();
                 default -> 0;
             };
         }
 
         @Override
         public void set(final int dataId, final int value) {
-            // all read-only from the client's perspective
+            // all server-derived; the client never writes them back
         }
 
         @Override
         public int getCount() {
-            return 3;
+            return DATA_COUNT;
         }
     };
 
@@ -91,6 +116,19 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
         return BASE_CRUSH_TICKS * TICK_SCALE;
     }
 
+    /** Number of whole items the remaining fuel can finish at the current speed. */
+    public int itemsLeftToCrush() {
+        if (litTimeRemaining <= 0) {
+            return 0;
+        }
+        return (int) ((long) litTimeRemaining * getSpeedPercent() / totalCrushTicks());
+    }
+
+    /** True when the stack can burn in a crusher (any vanilla-furnace fuel works). */
+    public static boolean isFuel(final Level level, final ItemStack stack) {
+        return !stack.isEmpty() && stack.getBurnTime(RecipeType.SMELTING, level.fuelValues()) > 0;
+    }
+
     public ContainerData getData() {
         return dataAccess;
     }
@@ -99,7 +137,7 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
 
     @Override
     public Component getDisplayName() {
-        return this.getBlockState().getBlock().getName();
+        return Component.translatable("lava_infused_redux.container." + tier.containerKey());
     }
 
     @Override
@@ -112,51 +150,89 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
 
     public static void serverTick(final ServerLevel level, final BlockPos pos, final BlockState state,
                                   final CrusherBlockEntity entity) {
-        final ItemStack input = entity.items.get(SLOT_INPUT);
-        if (input.isEmpty()) {
-            if (entity.crushTimer != 0) {
-                entity.crushTimer = 0;
-                setChanged(level, pos, state);
-            }
-            return;
+        boolean changed = false;
+        boolean isLit;
+        if (entity.litTimeRemaining > 0) {
+            entity.litTimeRemaining--;
+            isLit = entity.litTimeRemaining > 0;
+        } else {
+            isLit = false;
         }
 
-        final CrushingRecipe recipe = entity.quickCheck
-                .getRecipeFor(new SingleRecipeInput(input), level)
-                .map(holder -> holder.value())
-                .orElse(null);
-        if (recipe == null) {
-            if (entity.crushTimer != 0) {
-                entity.crushTimer = 0;
-                setChanged(level, pos, state);
-            }
-            return;
-        }
+        final NonNullList<ItemStack> items = entity.items;
+        final ItemStack fuel = items.get(SLOT_FUEL);
+        final ItemStack input = items.get(SLOT_INPUT);
+        final boolean hasFuel = !fuel.isEmpty();
 
-        final ItemStack result = recipe.result().create();
-        final ItemStack output = entity.items.get(SLOT_OUTPUT);
-        final boolean canOutput = output.isEmpty()
-                || (ItemStack.isSameItemSameComponents(output, result)
-                        && output.getCount() + result.getCount() <= output.getMaxStackSize());
-        if (!canOutput) {
-            if (entity.crushTimer != 0) {
-                entity.crushTimer = 0;
-                setChanged(level, pos, state);
-            }
-            return;
-        }
-
-        entity.crushTimer += entity.getSpeedPercent();
-        if (entity.crushTimer >= totalCrushTicks()) {
-            entity.crushTimer = 0;
-            input.shrink(1);
-            if (output.isEmpty()) {
-                entity.items.set(SLOT_OUTPUT, result);
+        boolean running = false;
+        if (isLit || (hasFuel && !input.isEmpty())) {
+            final CrushingRecipe recipe = input.isEmpty() ? null
+                    : entity.quickCheck.getRecipeFor(new SingleRecipeInput(input), level)
+                            .map(holder -> holder.value()).orElse(null);
+            if (recipe != null) {
+                final ItemStack result = recipe.result().create();
+                if (!result.isEmpty() && canOutput(items, result)) {
+                    if (!isLit) {
+                        // No fuel is consumed until there is something to crush onto,
+                        // so an idle crusher wastes nothing (same rule as the furnaces).
+                        final int newLitTime = entity.getBurnDuration(level.fuelValues(), fuel);
+                        entity.litTimeRemaining = newLitTime;
+                        entity.litTotalTime = newLitTime;
+                        if (newLitTime > 0) {
+                            consumeFuel(items, fuel);
+                            isLit = true;
+                            changed = true;
+                        }
+                    }
+                    if (isLit) {
+                        running = true;
+                        entity.crushTimer += entity.getSpeedPercent();
+                        if (entity.crushTimer >= totalCrushTicks()) {
+                            entity.crushTimer = 0;
+                            input.shrink(1);
+                            final ItemStack output = items.get(SLOT_OUTPUT);
+                            if (output.isEmpty()) {
+                                items.set(SLOT_OUTPUT, result);
+                            } else {
+                                output.grow(result.getCount());
+                            }
+                            changed = true;
+                        }
+                    } else {
+                        entity.crushTimer = 0;
+                    }
+                } else {
+                    entity.crushTimer = 0;
+                }
             } else {
-                output.grow(result.getCount());
+                entity.crushTimer = 0;
             }
+        } else if (entity.crushTimer > 0) {
+            // partial progress decays while unlit, like the furnaces
+            entity.crushTimer = Mth.clamp(entity.crushTimer - CRUSH_COOL_SPEED * TICK_SCALE,
+                    0, totalCrushTicks());
         }
-        setChanged(level, pos, state);
+
+        if (state.getValue(CrusherBlock.RUNNING) != running) {
+            changed = true;
+            level.setBlock(pos, state.setValue(CrusherBlock.RUNNING, running), 3);
+        }
+        if (changed) {
+            setChanged(level, pos, state);
+        }
+    }
+
+    /**
+     * Fuel burn time for this crusher: vanilla furnace fuel values, divided by the speed
+     * factor while {@code adjustCrusherFuelToSpeed} is enabled so every tier crushes the
+     * same number of items per fuel item.
+     */
+    private int getBurnDuration(final FuelValues fuelValues, final ItemStack stack) {
+        int duration = stack.getBurnTime(RecipeType.SMELTING, fuelValues);
+        if (duration > 0 && Config.ADJUST_CRUSHER_FUEL_TO_SPEED.get()) {
+            duration = Math.max(1, (int) Math.ceil(duration * (double) TICK_SCALE / getSpeedPercent()));
+        }
+        return duration;
     }
 
     // ------------------------------------------------------------------ persistence
@@ -165,6 +241,8 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
     protected void saveAdditional(final ValueOutput output) {
         super.saveAdditional(output);
         output.putInt("lava_crush_timer", this.crushTimer);
+        output.putInt("lava_lit_time_remaining", this.litTimeRemaining);
+        output.putInt("lava_lit_time_total", this.litTotalTime);
         ContainerHelper.saveAllItems(output, this.items);
     }
 
@@ -172,6 +250,8 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
     protected void loadAdditional(final ValueInput input) {
         super.loadAdditional(input);
         this.crushTimer = input.getIntOr("lava_crush_timer", 0);
+        this.litTimeRemaining = input.getIntOr("lava_lit_time_remaining", 0);
+        this.litTotalTime = input.getIntOr("lava_lit_time_total", 0);
         this.items.clear();
         ContainerHelper.loadAllItems(input, this.items);
     }
@@ -231,16 +311,55 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
 
     @Override
     public int[] getSlotsForFace(final Direction side) {
-        return side == Direction.UP ? new int[]{SLOT_INPUT} : side == Direction.DOWN ? new int[]{SLOT_OUTPUT} : new int[0];
+        // vanilla furnace face mapping: ore in from above, fuel from the sides, dust out below
+        if (side == Direction.DOWN) {
+            return new int[]{SLOT_OUTPUT};
+        }
+        return side == Direction.UP ? new int[]{SLOT_INPUT} : new int[]{SLOT_FUEL};
     }
 
     @Override
-    public boolean canPlaceItemThroughFace(final int slot, final ItemStack stack, final Direction side) {
-        return slot == SLOT_INPUT && side == Direction.UP;
+    public boolean canPlaceItemThroughFace(final int slot, final ItemStack stack, final @Nullable Direction side) {
+        if (slot == SLOT_INPUT) {
+            return side == Direction.UP;
+        }
+        return slot == SLOT_FUEL && side != null && side.getAxis().isHorizontal()
+                && this.level != null && isFuel(this.level, stack);
     }
 
     @Override
     public boolean canTakeItemThroughFace(final int slot, final ItemStack stack, final Direction side) {
         return slot == SLOT_OUTPUT && side == Direction.DOWN;
+    }
+
+    // ------------------------------------------------------------------ item movement helpers
+
+    private static boolean canOutput(final NonNullList<ItemStack> items, final ItemStack result) {
+        final ItemStack output = items.get(SLOT_OUTPUT);
+        if (output.isEmpty()) {
+            return true;
+        }
+        if (!ItemStack.isSameItemSameComponents(output, result)) {
+            return false;
+        }
+        return output.getCount() + result.getCount() <= output.getMaxStackSize();
+    }
+
+    private static void consumeFuel(final NonNullList<ItemStack> items, final ItemStack fuel) {
+        final ItemStackTemplate remainder = fuel.getCraftingRemainder();
+        fuel.shrink(1);
+        if (fuel.isEmpty()) {
+            items.set(SLOT_FUEL, remainder != null ? remainder.create() : ItemStack.EMPTY);
+        }
+    }
+
+    // ------------------------------------------------------------------ Jade tooltip support
+
+    /** Snapshot of the live stats Jade shows when looking at one of the crushers. */
+    public record CrusherStats(int speedPercent, int litTimeRemaining, int itemsLeft) {
+    }
+
+    public CrusherStats jadeStats() {
+        return new CrusherStats(getSpeedPercent(), litTimeRemaining, itemsLeftToCrush());
     }
 }

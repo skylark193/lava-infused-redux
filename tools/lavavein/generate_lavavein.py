@@ -37,11 +37,14 @@ except ImportError:  # pragma: no cover
     sys.exit("Pillow is required: pip install -r tools/requirements.txt")
 
 SIZE = 16
-FRAMES = 12
-# Exactly one tile-width of flow per full loop keeps the animation loop seamless.
+FRAMES = 16
+# Exactly one tile-width of flow per full loop keeps the animation loop seamless;
+# 16 frames puts every step on an integer pixel and doubles the step rate over the
+# old 12-frame strips.
 FLOW_PER_FRAME = SIZE / FRAMES
-# 12 frames @ 24 ticks -> 288 ticks (~14.4 s) loop: a very long, slow, smooth magma crawl
-FRAME_TIME = 24
+# 16 frames @ 18 ticks -> 288 ticks (~14.4 s) loop: same crawl speed as before, but
+# with hard-cut frames (mcmeta interpolate=false) — no cross-fade blur between steps.
+FRAME_TIME = 18
 
 def fract(x):
     return x - math.floor(x)
@@ -224,7 +227,8 @@ def render_frame(veins, base_px, preset, frame, item_mask):
     return out
 
 def frames_to_image(frames, alpha_opaque):
-    img = Image.new("RGBA", (SIZE, SIZE * FRAMES))
+    # sized off the frame list itself (the crusher blender strip runs at its own frame count)
+    img = Image.new("RGBA", (SIZE, SIZE * len(frames)))
     for f, px in enumerate(frames):
         for py in range(SIZE):
             for px_ in range(SIZE):
@@ -249,10 +253,13 @@ def write_png_strip(img, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)
 
-def write_mcmeta(path):
+def write_mcmeta(path, frame_time=FRAME_TIME):
     import json
+    # interpolate=false: consecutive frames are hard-cut. Cross-fading (interpolate=true)
+    # smeared each step into the next and read as blur — the veins are distance-field
+    # renders, so stepping straight to the next frame flows cleanly.
     with open(path + ".mcmeta", "w", encoding="utf-8") as f:
-        json.dump({"animation": {"interpolate": True, "frametime": FRAME_TIME}}, f, indent=2)
+        json.dump({"animation": {"interpolate": False, "frametime": frame_time}}, f, indent=2)
         f.write("\n")
 
 # ---------------------------------------------------------------- verify

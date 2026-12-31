@@ -24,6 +24,11 @@ public enum CrusherTier {
         return blockName;
     }
 
+    /** GUI-title key suffix: {@code crusher}, {@code crusher_iron}, ... */
+    public String containerKey() {
+        return blockName.replace("lava_", "");
+    }
+
     /** Default smelting-equivalent crushing speed, as a percentage of the base rate. */
     public int defaultSpeedPercent() {
         return defaultSpeedPercent;

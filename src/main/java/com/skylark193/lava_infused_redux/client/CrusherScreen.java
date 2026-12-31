@@ -1,104 +1,134 @@
 package com.skylark193.lava_infused_redux.client;
 
+import com.skylark193.lava_infused_redux.Config;
 import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.common.NeoForge;
+import org.jspecify.annotations.Nullable;
 
 /**
- * GUI for all four Lava-Infused Crusher tiers. There is no GUI texture — the panel, slot
- * recesses and arrow are drawn with flat fills — and the "arrow" doubles as the progress
- * bar: it lights up left-to-right in magma orange as an item is crushed (the block entity
- * syncs its timer every tick, so the client needs no animation of its own).
+ * GUI for all four crusher tiers, drawn with the exact vanilla furnace look (same panel
+ * texture, same flame/burn-arrow sprites, same slot layout) so every machine in the mod
+ * reads as one family. The tier's GUI title (e.g. "Iron Crusher") replaces the old
+ * "Lava-Infused ..." block name, and like the furnaces it carries an "i" button in the
+ * top-right corner toggling a stats fly-out on the right-hand side (speed, items left on
+ * the current fuel, remaining fuel time and time-per-item), painted above JEI via the
+ * shared fly-out renderer.
  */
 public final class CrusherScreen extends AbstractContainerScreen<CrusherMenu> {
-    private static final int PANEL_BG = 0xFFC6C6C6;
-    private static final int PANEL_BORDER = 0xFF2B2B2B;
-    private static final int RECESS_BG = 0xFF8B8B8B;
-    private static final int RECESS_SHADOW = 0xFF373737;
-    private static final int RECESS_HIGHLIGHT = 0xFFDBDBDB;
-    private static final int ARROW_IDLE = 0xFF6B6B6B;
-    private static final int ARROW_LIT = 0xFFE88C37;
+    private static final Identifier LIT_PROGRESS_SPRITE = Identifier.withDefaultNamespace("container/furnace/lit_progress");
+    private static final Identifier BURN_PROGRESS_SPRITE = Identifier.withDefaultNamespace("container/furnace/burn_progress");
+    private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/furnace.png");
 
-    // arrow art (relative to GUI top-left); input 56,35 output 116,35
-    private static final int ARROW_TAIL_X = 80, ARROW_TAIL_Y = 42, ARROW_TAIL_W = 19, ARROW_TAIL_H = 3;
-    private static final int ARROW_FULL_W = 25; // tail + head, used to scale the lit overlay
+    // fly-out geometry, matching LavaFurnaceScreen
+    public static final int FLYOUT_GAP = 4;
+    public static final int FLYOUT_WIDTH = 112;
+
+    private boolean statsOpen;
+    private @Nullable LavaReduxFlyoutRenderer flyoutRenderer;
 
     public CrusherScreen(final CrusherMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title, 176, 166);
     }
 
     @Override
-    public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX,
-                                final int mouseY, final float partialTick) {
-        drawPanel(graphics);
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
-    }
-
-    /** Panel and slot recesses, drawn in absolute screen coordinates before the translate. */
-    private void drawPanel(final GuiGraphicsExtractor graphics) {
-        final int x = this.leftPos;
-        final int y = this.topPos;
-        graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, PANEL_BORDER);
-        graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, PANEL_BG);
-        drawRecess(graphics, x + 56, y + 35);
-        drawRecess(graphics, x + 116, y + 35);
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                drawRecess(graphics, x + 8 + col * 18, y + 84 + row * 18);
-            }
+    public void init() {
+        super.init();
+        // center the tier title, like vanilla centers the furnace GUI title
+        this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
+        this.addRenderableWidget(Button.builder(Component.literal("i"), button -> this.statsOpen = !this.statsOpen)
+                .bounds(this.leftPos + this.imageWidth - 16, this.topPos + 5, 12, 12)
+                .tooltip(Tooltip.create(Component.translatable("lava_infused_redux.gui.crusher.info")))
+                .build());
+        // Register lazily on screen open so the listener runs after JEI's and paints the
+        // fly-out above its panel (see LavaReduxFlyoutRenderer's javadoc pattern).
+        if (this.flyoutRenderer == null) {
+            this.flyoutRenderer = new LavaReduxFlyoutRenderer();
+            NeoForge.EVENT_BUS.register(this.flyoutRenderer);
         }
-        for (int col = 0; col < 9; col++) {
-            drawRecess(graphics, x + 8 + col * 18, y + 142);
-        }
-    }
-
-    /** Furnace-style recessed slot: dark frame, gray floor, shadow top/left, highlight bottom/right. */
-    private static void drawRecess(final GuiGraphicsExtractor graphics, final int slotX, final int slotY) {
-        graphics.fill(slotX - 1, slotY - 1, slotX + 19, slotY + 19, RECESS_SHADOW);
-        graphics.fill(slotX, slotY, slotX + 18, slotY + 18, RECESS_BG);
-        graphics.fill(slotX, slotY, slotX + 18, slotY + 1, RECESS_SHADOW);
-        graphics.fill(slotX, slotY, slotX + 1, slotY + 18, RECESS_SHADOW);
-        graphics.fill(slotX, slotY + 17, slotX + 18, slotY + 18, RECESS_HIGHLIGHT);
-        graphics.fill(slotX + 17, slotY, slotX + 18, slotY + 18, RECESS_HIGHLIGHT);
     }
 
     @Override
-    protected void extractLabels(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
-        drawArrow(graphics);
-
-        graphics.text(this.font,
-                Component.translatable("lava_infused_redux.gui.crusher.speed", this.menu.getSpeedPercent()),
-                (this.imageWidth - this.font.width(Component.translatable(
-                        "lava_infused_redux.gui.crusher.speed", this.menu.getSpeedPercent()))) / 2,
-                60, 0xFF4C4C4C);
+    public void removed() {
+        super.removed();
+        if (this.flyoutRenderer != null) {
+            NeoForge.EVENT_BUS.unregister(this.flyoutRenderer);
+            this.flyoutRenderer = null;
+        }
     }
 
-    /** Gray arrow shape, lit portion painted magma orange according to the synced timer. */
-    private void drawArrow(final GuiGraphicsExtractor graphics) {
-        graphics.fill(ARROW_TAIL_X, ARROW_TAIL_Y, ARROW_TAIL_X + ARROW_TAIL_W, ARROW_TAIL_Y + ARROW_TAIL_H, ARROW_IDLE);
-        graphics.fill(ARROW_TAIL_X + 19, ARROW_TAIL_Y - 2, ARROW_TAIL_X + 21, ARROW_TAIL_Y + 5, ARROW_IDLE);
-        graphics.fill(ARROW_TAIL_X + 21, ARROW_TAIL_Y - 1, ARROW_TAIL_X + 23, ARROW_TAIL_Y + 4, ARROW_IDLE);
-        graphics.fill(ARROW_TAIL_X + 23, ARROW_TAIL_Y, ARROW_TAIL_X + 25, ARROW_TAIL_Y + 3, ARROW_IDLE);
+    @Override
+    public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY,
+                                  final float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        // the vanilla furnace panel: slot recesses, static arrow art, inventory section
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos,
+                0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 
-        final int total = Math.max(1, this.menu.getTotal());
-        final int lit = (int) (ARROW_FULL_W * Math.min(1.0, this.menu.getProgress() / (double) total));
-        if (lit > 0) {
-            final int litRight = ARROW_TAIL_X + Math.min(lit, 19);
-            graphics.fill(ARROW_TAIL_X, ARROW_TAIL_Y, litRight, ARROW_TAIL_Y + ARROW_TAIL_H, ARROW_LIT);
-            if (lit > 19) {
-                final int headRight = Math.min(ARROW_TAIL_X + lit, ARROW_TAIL_X + 25);
-                graphics.fill(ARROW_TAIL_X + 19, ARROW_TAIL_Y - 2, Math.min(headRight, ARROW_TAIL_X + 21), ARROW_TAIL_Y + 5, ARROW_LIT);
-                if (lit > 21) {
-                    graphics.fill(ARROW_TAIL_X + 21, ARROW_TAIL_Y - 1, Math.min(headRight, ARROW_TAIL_X + 23), ARROW_TAIL_Y + 4, ARROW_LIT);
-                }
-                if (lit > 23) {
-                    graphics.fill(ARROW_TAIL_X + 23, ARROW_TAIL_Y, headRight, ARROW_TAIL_Y + 3, ARROW_LIT);
-                }
-            }
+        // flame over the fuel slot (fuel burn), exactly like vanilla's furnace screen
+        if (this.menu.isLit()) {
+            final int litProgressHeight = Mth.ceil(this.menu.getLitProgress() * 13.0F) + 1;
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LIT_PROGRESS_SPRITE,
+                    14, 14, 0, 14 - litProgressHeight,
+                    this.leftPos + 56, this.topPos + 36 + 14 - litProgressHeight, 14, litProgressHeight);
         }
+
+        // progress arrow between the slots: crush progress instead of cook progress
+        final int burnProgressWidth = Mth.ceil(this.menu.getBurnProgress() * 24.0F);
+        if (burnProgressWidth > 0) {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BURN_PROGRESS_SPRITE,
+                    24, 16, 0, 0, this.leftPos + 79, this.topPos + 34, burnProgressWidth, 16);
+        }
+    }
+
+    void extractStatsFlyout(final GuiGraphicsExtractor graphics) {
+        final int x = this.leftPos + this.imageWidth + FLYOUT_GAP;
+        final int y = this.topPos;
+        final int width = FLYOUT_WIDTH;
+        final int height = this.imageHeight;
+        graphics.fill(x, y, x + width, y + height, 0xF0141012);
+        graphics.fill(x, y, x + width, y + 1, 0xFF7A5230);
+        graphics.fill(x, y + height - 1, x + width, y + height, 0xFF7A5230);
+        graphics.fill(x, y, x + 1, y + height, 0xFF7A5230);
+        graphics.fill(x + width - 1, y, x + width, y + height, 0xFF7A5230);
+
+        final CrusherMenu menu = this.menu;
+        final int textX = x + 8;
+        int textY = y + 9;
+        final int titleColor = 0xFFFFB84C;
+        final int lineColor = 0xFFE0DCD6;
+
+        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.stats"), textX, textY, titleColor);
+        textY += 14;
+        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.speed", menu.getSpeedPercent()),
+                textX, textY, lineColor);
+        textY += 12;
+        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.items_left", menu.getItemsLeft()),
+                textX, textY, lineColor);
+        textY += 12;
+        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.fuel_time", menu.getFuelSeconds()),
+                textX, textY, lineColor);
+        textY += 12;
+        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.crush_time",
+                        String.format("%.1f", menu.getCrushSeconds())),
+                textX, textY, lineColor);
+        textY += 12;
+        graphics.text(this.font, Component.translatable(Config.ADJUST_CRUSHER_FUEL_TO_SPEED.get()
+                        ? "lava_infused_redux.gui.crusher.fuel_adjustment.on"
+                        : "lava_infused_redux.gui.crusher.fuel_adjustment.off"),
+                textX, textY, 0xFFA8A29C);
+    }
+
+    public boolean isStatsOpen() {
+        return statsOpen;
     }
 }

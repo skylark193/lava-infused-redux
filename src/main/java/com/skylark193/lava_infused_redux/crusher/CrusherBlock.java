@@ -17,15 +17,20 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A tiered Lava-Infused Crusher block. Not directional (the blender is always on top);
- * right-clicking opens the crushing GUI, hoppers push raw ore in from above and pull dust
- * out below, and only the mod's crushing recipes are ever consumed.
+ * right-clicking opens the crushing GUI, hoppers push raw ore in from above (fuel from the
+ * sides, dust out below), and only the mod's crushing recipes are ever consumed.
  */
 public class CrusherBlock extends Block implements EntityBlock {
+    /** True while the crusher is actually processing; drives the spinning vs static top. */
+    public static final BooleanProperty RUNNING = BooleanProperty.create("running");
+
     // Structure/loot re-instantiation reconstructs the base tier, mirroring the furnace codec.
     private static final MapCodec<CrusherBlock> CODEC =
             simpleCodec(props -> new CrusherBlock(CrusherTier.BASE, props));
@@ -44,6 +49,11 @@ public class CrusherBlock extends Block implements EntityBlock {
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(RUNNING);
     }
 
     @Override

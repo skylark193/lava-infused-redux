@@ -276,9 +276,14 @@ public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
 
     // ------------------------------------------------------------------ menu
 
+    /**
+     * GUI title for this tier: vanilla's static "Furnace" would show on every tier, so
+     * each furnace names itself (Furnace / Iron Furnace / Golden Furnace / Diamond
+     * Furnace). The block/item name keeps the "Lava-Infused" prefix.
+     */
     @Override
     protected Component getDefaultName() {
-        return Component.translatable("container.furnace");
+        return Component.translatable("lava_infused_redux.container." + tier.containerKey());
     }
 
     @Override

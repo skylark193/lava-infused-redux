@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "running=false": {
+      "model": "lava_infused_redux:block/lava_crusher_iron_idle"
+    },
+    "running=true": {
       "model": "lava_infused_redux:block/lava_crusher_iron"
     }
   }

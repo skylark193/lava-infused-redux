@@ -6,9 +6,13 @@ Produces (named after the block ids) for all four crusher tiers:
 
 - side: the lava-vein pipeline over the tier's base texture (stone for the base tier,
   iron/gold/diamond blocks for the upgrades), same vein character as the furnace tiers.
-- top: the same animated vein strip, with a rotating blender impeller composited on top:
-  a dark circular pit with a metal rim and three metal blades turning 30 degrees per
-  frame (12 frames = full loop), magma glow bleeding out from under the rim.
+- top (running): an animated vein strip with a rotating blender impeller composited on
+  top: a dark circular pit with a metal rim and three metal blades turning 15 degrees
+  per frame (24 frames = full loop at 4 ticks/frame), magma glow bleeding out from
+  under the rim. Shown only while the crusher is actually processing (blockstate
+  running=true).
+- top_idle: the same face at rotation 0 as a single static frame (running=false), so
+  the blender only spins when the machine is working.
 - bottom: a copy of the side strip (plain bottom, like the furnace tiers reuse top).
 
 Also generates the shared, tintable dust item icon (grayscale powder mound; the in-game
@@ -81,7 +85,7 @@ def generate_veined(jar, base_name, seed, out_path, do_verify, width=1.2, branch
         print("   verify:", rep)
         if not all(rep["checks"].values()):
             print(f"   WARNING: validation issues for {out_path}", file=sys.stderr)
-    return frames
+    return veins, base, preset
 
 # ---------------------------------------------------------------- blender top
 
@@ -96,9 +100,15 @@ BLADE_LIT = (130, 124, 130) # blade edge catching light
 GLOW = (232, 140, 55)       # magma glow under the blades
 HUB = (12, 12, 14)          # central hub
 
+# The running top spins on a finer step than the side veins: 24 frames at 15 degrees,
+# 4 ticks each (96t ~4.8 s per revolution). The vein phase advances at the side-strip
+# rate scaled onto those 24 frames, so veins and blades loop seamlessly together.
+BLENDER_FRAMES = 24
+BLENDER_FRAME_TIME = 4
+
 def blender_frame(vein_frame, frame_idx):
     """Composite the rotating impeller onto one vein frame of the top texture."""
-    rot = math.radians(30 * frame_idx)
+    rot = math.radians(360.0 * frame_idx / BLENDER_FRAMES)
     cx = cy = (SIZE - 1) / 2.0
     out = []
     for py in range(SIZE):
@@ -138,11 +148,20 @@ def blender_frame(vein_frame, frame_idx):
             out.append([max(0, min(255, v)) for v in col] + [255])
     return out
 
-def overlay_blender(vein_frames, out_path):
+def overlay_blender(veins, base, preset, out_path):
+    """Animated running top: 24 impeller frames over vein phases at the side-strip rate."""
+    vein_frames = [render_frame(veins, base, preset, f * FRAMES / BLENDER_FRAMES, None)
+                   for f in range(BLENDER_FRAMES)]
     frames = [blender_frame(f, i) for i, f in enumerate(vein_frames)]
     write_png_strip(frames_to_image(frames, alpha_opaque=True), out_path)
-    write_mcmeta(out_path)
-    print(f"generated {out_path} (blender top, {FRAMES} frames)")
+    write_mcmeta(out_path, BLENDER_FRAME_TIME)
+    print(f"generated {out_path} (blender top, {BLENDER_FRAMES} frames @ {BLENDER_FRAME_TIME}t)")
+
+def write_idle_top(veins, base, preset, out_path):
+    """Static idle top: rotation-0 impeller over vein frame 0, single 16x16 frame."""
+    frame = blender_frame(render_frame(veins, base, preset, 0, None), 0)
+    write_png_strip(frames_to_image([frame], alpha_opaque=True), out_path)
+    print(f"generated {out_path} (idle top, static)")
 
 # ---------------------------------------------------------------- dust icon
 
@@ -185,9 +204,10 @@ def main(argv=None):
     for t in TIERS:
         stem = block_texture_name(t["tier"])
         side_path = f"{OUT_DIR}/{stem}_side.png"
-        side_frames = generate_veined(args.jar, t["side"], t["seed"], side_path, args.verify,
-                                      t["width"], t["branches"])
-        overlay_blender(side_frames, f"{OUT_DIR}/{stem}_top.png")
+        veins, base, preset = generate_veined(args.jar, t["side"], t["seed"], side_path, args.verify,
+                                              t["width"], t["branches"])
+        overlay_blender(veins, base, preset, f"{OUT_DIR}/{stem}_top.png")
+        write_idle_top(veins, base, preset, f"{OUT_DIR}/{stem}_top_idle.png")
         # reuse the side strip for the bottom face
         src = open(side_path, "rb").read()
         with open(f"{OUT_DIR}/{stem}_bottom.png", "wb") as f:
