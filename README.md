@@ -21,12 +21,20 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
 - **Tiered Lava-Infused Crushers** — automatic raw-ore → 2× dust machines (150/175/200/225%
   speeds) with a furnace-style fuel GUI and stats fly-out, a blender top that spins only
   while processing, hopper I/O, and optional **Jade** tooltips.
+- **Lava-Infused materials** — Coal, Redstone, Lapis Lazuli and Diamond each as ore, item and
+  storage block, glowing and veined copies of the vanilla versions. 25% of the vanilla
+  overworld veins for those materials are replaced by the Lava-Infused ores (identical
+  distribution), and all condense/crush/smelting recipes mirror vanilla's numbers.
+- **Bonus fuel** — Lava-Infused Coal burns 16 items (instead of 12) in mod machines, runs
+  them +25% faster while burning, and gives each finished recipe a 10% chance of a second
+  output into a dedicated bonus slot (both output slots must have room to start).
 - **Automatic raw-ore dust system** — raw ores from every loaded mod are detected; existing
   cross-mod dusts are reused, missing ones get tinted generic dust items; crushing and
   dust → ingot smelting recipes are injected using `#c:` convention tags.
 - **Overworld worldgen** — granite-like lava-vein ore deposits that only replace stone (or
-  deepslate), plus opt-in **retroactive generation** for existing chunks via config toggles
-  (all off by default).
+  deepslate), 25% lava-infusion of the vanilla coal/redstone/lapis/diamond veins, plus
+  opt-in **retroactive generation** for existing chunks via config toggles (all off by
+  default).
 - **Procedural texture pipeline** — the animated vein textures (blocks and furnace tiers)
   are generated and validated by reusable tools in [`tools/lavavein/`](tools/README.md).
 

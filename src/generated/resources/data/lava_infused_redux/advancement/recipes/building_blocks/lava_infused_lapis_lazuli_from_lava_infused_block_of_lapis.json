@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_lava_infused_block_of_lapis": {
+      "conditions": {
+        "items": [
+          {
+            "items": "lava_infused_redux:lava_infused_block_of_lapis"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "lava_infused_redux:lava_infused_lapis_lazuli_from_lava_infused_block_of_lapis"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_lava_infused_block_of_lapis"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "lava_infused_redux:lava_infused_lapis_lazuli_from_lava_infused_block_of_lapis"
+    ]
+  }
+}

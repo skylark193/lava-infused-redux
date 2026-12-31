@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.worldgen.LavaVeinWorldgen;
+import com.skylark193.lava_infused_redux.worldgen.OreVeinReplacement;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
@@ -32,9 +33,25 @@ public final class ModDataGenerators {
     private static void onGatherData(final GatherDataEvent.Client event) {
         // Register datapack registry objects first so the lookup provider carries the
         // generated worldgen entries for the rest of the run.
+        // OreVeinReplacement reads vanilla vein values (placements, ore configs) from the
+        // pre-patch vanilla registries: inside a RegistrySetBuilder bootstrap the parent
+        // entries are unbound holder stubs, so context.lookup cannot dereference them.
+        // The event's own lookup provider is the completed vanilla+builtin data — joining
+        // it at bootstrap time is safe (it is already resolved when bootstraps run).
+        final CompletableFuture<HolderLookup.Provider> vanilla = event.getLookupProvider();
         event.createDatapackRegistryObjects(new RegistrySetBuilder()
-                .add(Registries.CONFIGURED_FEATURE, LavaVeinWorldgen::bootstrapConfigured)
-                .add(Registries.PLACED_FEATURE, LavaVeinWorldgen::bootstrapPlaced));
+                .add(Registries.CONFIGURED_FEATURE, ctx -> {
+                    final HolderLookup.Provider vanillaRegistries = vanilla.join();
+                    LavaVeinWorldgen.bootstrapConfigured(ctx);
+                    OreVeinReplacement.bootstrapConfigured(ctx,
+                            vanillaRegistries.lookupOrThrow(Registries.PLACED_FEATURE),
+                            vanillaRegistries.lookupOrThrow(Registries.CONFIGURED_FEATURE));
+                })
+                .add(Registries.PLACED_FEATURE, ctx -> {
+                    LavaVeinWorldgen.bootstrapPlaced(ctx);
+                    OreVeinReplacement.bootstrapPlaced(ctx,
+                            vanilla.join().lookupOrThrow(Registries.PLACED_FEATURE));
+                }));
 
         final PackOutput output = event.getGenerator().getPackOutput();
         final CompletableFuture<HolderLookup.Provider> lookup = event.getLookupProvider();

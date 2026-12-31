@@ -3,6 +3,7 @@ package com.skylark193.lava_infused_redux.datagen;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.dust.DustItems;
+import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
@@ -37,6 +38,16 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("block.lava_infused_redux.lava_crusher_gold", "Golden Lava-Infused Crusher");
         add("block.lava_infused_redux.lava_crusher_diamond", "Diamond Lava-Infused Crusher");
 
+        // Lava-Infused materials: names mirror the vanilla counterparts' display names
+        // ("Lapis Lazuli Ore" but "Block of Lapis") with the Lava-Infused prefix added
+        for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+            add(LavaInfusedRedux.oreBlockFor(material).get(), "Lava-Infused " + material.displayName() + " Ore");
+            add(LavaInfusedRedux.itemFor(material).get(), "Lava-Infused " + material.displayName());
+            add(LavaInfusedRedux.storageBlockFor(material).get(),
+                    "Lava-Infused Block of " + (material == LavaInfusedMaterial.LAPIS
+                            ? "Lapis" : material.displayName()));
+        }
+
         // dust items registered for auto-detected raw ores — including legacy dusts kept
         // alive for old saves (reused cross-mod dusts carry their own translations);
         // "<Material> Dust" from the detected material name
@@ -63,6 +74,10 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.gui.crusher.crush_time", "Time/item: %ss");
         add("lava_infused_redux.gui.crusher.fuel_adjustment.on", "Fuel: balanced");
         add("lava_infused_redux.gui.crusher.fuel_adjustment.off", "Fuel: speed bonus");
+
+        // shared bonus-fuel line shown in both machine fly-outs and Jade tooltips
+        add("lava_infused_redux.gui.fuel_bonus", "Lava Coal: +%s%% speed, bonus output");
+        add("lava_infused_redux.jade.fuel_bonus", "Burning Lava-Infused Coal (+25%, bonus output)");
 
         // furnace GUI stats fly-out
         add("lava_infused_redux.gui.furnace.info", "Toggle furnace stats");

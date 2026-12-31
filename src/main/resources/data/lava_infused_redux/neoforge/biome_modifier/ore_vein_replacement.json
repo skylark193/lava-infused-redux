@@ -1,0 +1,17 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "lava_infused_redux:ore_coal_upper",
+    "lava_infused_redux:ore_coal_lower",
+    "lava_infused_redux:ore_redstone",
+    "lava_infused_redux:ore_redstone_lower",
+    "lava_infused_redux:ore_lapis",
+    "lava_infused_redux:ore_lapis_buried",
+    "lava_infused_redux:ore_diamond",
+    "lava_infused_redux:ore_diamond_buried",
+    "lava_infused_redux:ore_diamond_large",
+    "lava_infused_redux:ore_diamond_medium"
+  ],
+  "step": "underground_ores"
+}

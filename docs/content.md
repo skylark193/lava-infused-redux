@@ -4,8 +4,10 @@ What the mod currently adds, and how it behaves in-world.
 
 ## Blocks
 
-All four blocks are exact copies of their vanilla counterparts (same hardness, tool, and
-drop family) with one addition: they **emit light level 4** from their lava veins.
+The four stone-family blocks are exact copies of their vanilla counterparts (same hardness,
+tool, and drop family) with one addition: they **emit light level 4** from their lava veins.
+(The [Lava-Infused material ores and storage blocks](#lava-infused-materials) work the same
+way.)
 
 | Block | Behavior |
 |---|---|
@@ -27,6 +29,33 @@ drop family) with one addition: they **emit light level 4** from their lava vein
   glow current creeping along the channels, visibly flowing into adjacent blocks. Every
   texture tiles seamlessly with its own copies; see the
   [texture tool](development-guide.md#lava-vein-texture-tool).
+
+## Lava-Infused materials
+
+Four materials — **Coal, Redstone, Lapis Lazuli and Diamond** — get the full Lava-Infused
+treatment: an ore block, a material item, and a storage block, each an exact copy of its
+vanilla counterpart (same hardness, tool tier and drop behaviour) that glows with light
+level 4 and carries the animated magma veins.
+
+| Material | Ore → item | Storage block |
+|---|---|---|
+| Coal | Lava-Infused Coal Ore → Lava-Infused Coal | Lava-Infused Block of Coal |
+| Redstone | Lava-Infused Redstone Ore → Lava-Infused Redstone | Lava-Infused Block of Redstone |
+| Lapis Lazuli | Lava-Infused Lapis Lazuli Ore → Lava-Infused Lapis Lazuli | Lava-Infused Block of Lapis |
+| Diamond | Lava-Infused Diamond Ore → Lava-Infused Diamond | Lava-Infused Block of Diamond |
+
+- **Worldgen:** these ores do **not** add new veins — instead **25% of the vanilla veins**
+  of each material in the overworld are replaced with the Lava-Infused version (see
+  [world generation](#world-generation)). Mining a Lava-Infused ore drops the Lava-Infused
+  item with exactly the vanilla drop counts/bonuses (silk keeps the ore; Fortune applies;
+  lapis drops 4–9, redstone 4–5), and the tool tier matches vanilla (lapis needs stone,
+  redstone and diamond need iron).
+- **Recipes:** condense 9 items → storage block (shaped 3×3), unpack block → 9 items
+  (shapeless), smelt ore → 1 item (vanilla XP values), and **crush ore block → 3 items**
+  in a Crusher — more total yield per vein than smelting, at the cost of the furnace XP.
+- **Fuel:** Lava-Infused Coal burns 12 items in vanilla furnaces (2400 ticks, via the
+  NeoForge fuel data map) and gets a bonus inside this mod's machines — see
+  [bonus fuel](#bonus-fuel).
 
 ## Furnaces
 
@@ -50,7 +79,8 @@ comparator output, recipe book, light-when-lit, drop-contents) that smelts faste
   textures are copied.
 - **GUI:** an "i" button in the top-right opens a stats fly-out on the right side of the GUI:
   current speed, items still smeltable on the current fuel, remaining fuel time, time per
-  item, and whether fuel adjustment is on.
+  item, whether fuel adjustment is on, and the [bonus fuel](#bonus-fuel) line while it is
+  active. A fourth slot next to the result holds bonus outputs.
 - **Mining:** a pickaxe; always drops itself.
 
 ## Crushers
@@ -69,10 +99,12 @@ number of items per fuel.
 | Diamond Lava-Infused Crusher | 225% | Ring of Diamond Blocks around the Golden crusher |
 
 - **Interface:** laid out exactly like the furnace GUI (same panel, same flame and
-  progress arrows): raw ore top-left, fuel bottom-left, dust out the right slot. Hoppers
-  push ore in from above, fuel from the sides, and pull dust out below. An "i" button in
+  progress arrows): raw ore top-left, fuel bottom-left, dust out the right slot, and a
+  bonus output slot beside it. Hoppers push ore in from above, fuel from the sides, and
+  pull dust out below (bonus slot first). An "i" button in
   the top-right opens the same stats fly-out as the furnaces: current speed, items left on
-  the current fuel, remaining fuel time, time per item, and the fuel-adjustment state.
+  the current fuel, remaining fuel time, time per item, the fuel-adjustment state, and the
+  [bonus fuel](#bonus-fuel) line while it is active.
   The GUI title shows the tier (Crusher / Iron Crusher / Golden Crusher / Diamond
   Crusher). Idle progress decays; no fuel is consumed while there is nothing to crush.
 - **Accepted inputs:** only the mod's `lava_infused_redux:crushing` recipes — by construction
@@ -113,6 +145,24 @@ Raw-ore dust coverage is **automatic** and cross-mod:
     is built; a dust from a mod installed later still works and shows with the default
     light-gray tint until textures are regenerated.
 
+## Bonus fuel
+
+**Lava-Infused Coal** is a special fuel inside this mod's machines (furnaces and crushers):
+
+- It burns **16 items' worth** (3200 ticks) instead of the standard 12 (2400 ticks) that
+  vanilla furnaces — and this mod's own JEI fuel lists — see. With fuel-to-speed
+  adjustment on (the default), items-per-fuel stays constant across tiers either way.
+- While a fuel cycle burns it, the machine runs **+25% faster** than its configured tier
+  speed (e.g. a 150% crusher runs at 175%).
+- Each finished recipe has a **10% chance** of producing its output a second time into the
+  machine's **bonus output slot** — the fourth slot beside the normal output.
+- A recipe (or fuel cycle) only starts when **both** output slots have room, so bonus
+  results are never voided. Hoppers pull the bonus slot before the normal one.
+- The bonus applies per fuel cycle: it turns on when Lava-Infused Coal ignites and off
+  when that fuel burns out. Vanilla furnaces get only the standard 2400-tick burn — the
+  bonus is this mod's machines recognizing the fuel. The stats fly-out and Jade show a
+  bonus-fuel line while it is active.
+
 ## Configuration
 
 Common config `config/lava_infused_redux-common.toml`. Furnace and crusher options apply
@@ -144,7 +194,8 @@ values.
   stats fly-out while it is open.
 - **Jade** (optional): looking at any furnace shows its smelting speed and — while lit — the
   items its current fuel can still finish and the remaining burn time; looking at any
-  crusher does the same for crushing.
+  crusher does the same for crushing. Both add a line while Lava-Infused Coal bonus fuel is
+  active.
 
 ## World generation
 
@@ -159,6 +210,19 @@ they only ever replace their own base block:
 Implementation: data-driven `minecraft:ore` configured/placed features (datagenned JSON under
 `worldgen/`), injected into every overworld biome through a NeoForge biome modifier
 (`neoforge:add_features`, step `underground_ores`).
+
+### Ore vein replacement (materials)
+
+The four Lava-Infused material ores generate **inside the vanilla vein distribution**:
+every vanilla coal/redstone/lapis/diamond vein attempt has a **25% chance** to place the
+Lava-Infused ore instead — same positions, sizes and random stream, so overall ore density
+is unchanged; only the block swaps for a quarter of veins.
+
+Mechanically: the ten vanilla overworld placed features for those materials are removed
+(`neoforge:remove_features`) and re-added under the mod's namespace with identical
+placement lists, sitting on a vanilla `minecraft:random_selector` configured feature that
+picks between the vanilla vein (default) and an identical Lava-Infused ore vein (25%). No
+custom feature code and no changes to vanilla's ore rates.
 
 ## Retroactive generation
 

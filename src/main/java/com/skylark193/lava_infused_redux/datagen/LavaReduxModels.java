@@ -90,6 +90,7 @@ public final class LavaReduxModels extends ModelProvider {
             blockModels.createTrivialBlock(block.value(), TexturedModel.CUBE);
         }
         generateDustItemModels(itemModels);
+        generateMaterialItemModels(itemModels);
         // no explicit item models for any block item: like vanilla's furnace, each item
         // resolves to its block model and renders as a 3D cube in inventories
         // deliberately not calling super: the default implementation runs vanilla's own
@@ -139,6 +140,21 @@ public final class LavaReduxModels extends ModelProvider {
                 .with(BlockModelGenerators.createBooleanModelDispatch(CrusherBlock.RUNNING,
                         BlockModelGenerators.plainVariant(runningModel),
                         BlockModelGenerators.plainVariant(idleModel))));
+    }
+
+    private static void generateMaterialItemModels(final ItemModelGenerators itemModels) {
+        // the four Lava-Infused material items: flat icons from their animated vein textures
+        // (tools/lavavein/generate_lavavein.py, --item mode)
+        for (final com.skylark193.lava_infused_redux.material.LavaInfusedMaterial material
+                : com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.values()) {
+            final Identifier model = ModelTemplates.FLAT_ITEM.create(
+                    LavaInfusedRedux.id("item/" + material.itemId()),
+                    new TextureMapping().put(TextureSlot.LAYER0,
+                            new Material(LavaInfusedRedux.id("item/" + material.itemId()))),
+                    itemModels.modelOutput);
+            itemModels.itemModelOutput.accept(LavaInfusedRedux.itemFor(material).get(),
+                    ItemModelUtils.plainModel(model));
+        }
     }
 
     private static void generateDustItemModels(final ItemModelGenerators itemModels) {

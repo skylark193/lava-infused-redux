@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "i": "lava_infused_redux:lava_infused_lapis_lazuli"
+  },
+  "pattern": [
+    "iii",
+    "iii",
+    "iii"
+  ],
+  "result": {
+    "id": "lava_infused_redux:lava_infused_block_of_lapis"
+  }
+}

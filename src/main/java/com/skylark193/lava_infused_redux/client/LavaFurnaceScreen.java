@@ -118,6 +118,12 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
                         ? "lava_infused_redux.gui.furnace.fuel_adjustment.on"
                         : "lava_infused_redux.gui.furnace.fuel_adjustment.off"),
                 textX, textY, 0xFFA8A29C);
+        if (menu.isBonusFuelActive()) {
+            textY += 12;
+            graphics.text(this.font, Component.translatable("lava_infused_redux.gui.fuel_bonus",
+                            com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT),
+                    textX, textY, 0xFFFFB84C);
+        }
     }
 
     private static boolean fuelAdjustmentEnabled() {

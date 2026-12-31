@@ -3,6 +3,9 @@ package com.skylark193.lava_infused_redux.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.crusher.CrusherTier;
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -39,17 +42,31 @@ public final class LavaReduxBlockTags extends IntrinsicHolderTagsProvider<Block>
 
         // furnaces: pickaxe-minable, and like the vanilla furnace require the correct
         // tool to drop — never lost without a pickaxe
-        for (final com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier tier
-                : com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier.values()) {
+        for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
             this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.blockFor(tier).get());
             this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.blockFor(tier).get());
         }
 
         // crushers: same tool behaviour as the furnaces (stone pickaxe minimum)
-        for (final com.skylark193.lava_infused_redux.crusher.CrusherTier tier
-                : com.skylark193.lava_infused_redux.crusher.CrusherTier.values()) {
+        for (final CrusherTier tier : CrusherTier.values()) {
             this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.crusherBlockFor(tier).get());
             this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.crusherBlockFor(tier).get());
         }
+
+        // Lava-Infused ores/storage: pickaxe-minable, with the same tier requirements as
+        // their vanilla counterparts (vanilla derives incorrect_for_* from these). Coal
+        // (ore and block) and the redstone block stay any-pickaxe, exactly like vanilla.
+        for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+            this.tag(BlockTags.MINEABLE_WITH_PICKAXE)
+                    .add(LavaInfusedRedux.oreBlockFor(material).get(),
+                            LavaInfusedRedux.storageBlockFor(material).get());
+        }
+        this.tag(BlockTags.NEEDS_STONE_TOOL)
+                .add(LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.LAPIS).get(),
+                        LavaInfusedRedux.storageBlockFor(LavaInfusedMaterial.LAPIS).get());
+        this.tag(BlockTags.NEEDS_IRON_TOOL)
+                .add(LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.REDSTONE).get(),
+                        LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.DIAMOND).get(),
+                        LavaInfusedRedux.storageBlockFor(LavaInfusedMaterial.DIAMOND).get());
     }
 }

@@ -17,15 +17,20 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Menu shared by every crusher tier, laid out exactly like the vanilla furnace (and the
- * Lava-Infused furnaces): raw-ore input above, fuel below, dust output right. Fuel slots
- * accept any furnace fuel (plus the empty-bucket quirk). Six synced data values drive the
- * GUI burn/progress bars and the info fly-out, index-identical to
- * {@link CrusherBlockEntity}'s data.
+ * Lava-Infused furnaces): raw-ore input above, fuel below, dust output right, plus a bonus
+ * output slot beside it that only Lava-Infused Coal fuel fills. Fuel slots accept any furnace
+ * fuel (plus the empty-bucket quirk). Seven synced data values drive the GUI burn/progress
+ * bars and the info fly-out, index-identical to {@link CrusherBlockEntity}'s data.
  */
 public final class CrusherMenu extends AbstractContainerMenu {
     public static final int INPUT_SLOT = 0;
     public static final int FUEL_SLOT = 1;
     public static final int OUTPUT_SLOT = 2;
+    public static final int BONUS_SLOT = 3;
+    /** Index of the first player-inventory slot (machine slots are 0..3). */
+    private static final int PLAYER_SLOT_START = 4;
+    /** Exclusive end of the player-inventory slot range (36 slots). */
+    private static final int PLAYER_SLOT_END = PLAYER_SLOT_START + 36;
 
     private final CrusherTier tier;
     private final Container crusher;
@@ -38,7 +43,7 @@ public final class CrusherMenu extends AbstractContainerMenu {
     public CrusherMenu(final int containerId, final Inventory inventory, final CrusherTier tier) {
         super(LavaInfusedRedux.crusherMenuTypeFor(tier), containerId);
         this.tier = tier;
-        this.crusher = new SimpleContainer(3);
+        this.crusher = new SimpleContainer(4);
         this.blockEntity = null;
         this.data = new SimpleContainerData(CrusherBlockEntity.DATA_COUNT);
         this.level = inventory.player.level();
@@ -71,6 +76,13 @@ public final class CrusherMenu extends AbstractContainerMenu {
             }
         });
         this.addSlot(new Slot(this.crusher, CrusherBlockEntity.SLOT_OUTPUT, 116, 35) {
+            @Override
+            public boolean mayPlace(final ItemStack stack) {
+                return false;
+            }
+        });
+        // bonus output: filled only by the Lava-Infused Coal double-output roll
+        this.addSlot(new Slot(this.crusher, CrusherBlockEntity.SLOT_BONUS, 138, 35) {
             @Override
             public boolean mayPlace(final ItemStack stack) {
                 return false;
@@ -128,6 +140,11 @@ public final class CrusherMenu extends AbstractContainerMenu {
         return data.get(CrusherBlockEntity.DATA_LIT_TIME) > 0;
     }
 
+    /** True while the current fuel is Lava-Infused Coal (speed + bonus-output cycle). */
+    public boolean isBonusFuelActive() {
+        return data.get(CrusherBlockEntity.DATA_FUEL_BONUS) != 0;
+    }
+
     /** Fuel burn progress 0..1 for the GUI's burn arrow (lit time / last total). */
     public float getLitProgress() {
         int litDuration = data.get(CrusherBlockEntity.DATA_LIT_TOTAL);
@@ -161,9 +178,9 @@ public final class CrusherMenu extends AbstractContainerMenu {
         if (slot.hasItem()) {
             final ItemStack slotStack = slot.getItem();
             final ItemStack copy = slotStack.copy();
-            if (index == OUTPUT_SLOT) {
-                // output slot -> player inventory
-                if (!this.moveItemStackTo(slotStack, 3, 39, true)) {
+            if (index == OUTPUT_SLOT || index == BONUS_SLOT) {
+                // output slots -> player inventory
+                if (!this.moveItemStackTo(slotStack, PLAYER_SLOT_START, PLAYER_SLOT_END, true)) {
                     return original;
                 }
             } else if (index != INPUT_SLOT && index != FUEL_SLOT) {
@@ -176,7 +193,7 @@ public final class CrusherMenu extends AbstractContainerMenu {
                 } else if (!this.moveItemStackTo(slotStack, INPUT_SLOT, INPUT_SLOT + 1, false)) {
                     return original;
                 }
-            } else if (!this.moveItemStackTo(slotStack, 3, 39, false)) {
+            } else if (!this.moveItemStackTo(slotStack, PLAYER_SLOT_START, PLAYER_SLOT_END, false)) {
                 return original;
             }
             if (slotStack.isEmpty()) {

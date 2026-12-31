@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.3,
+  "ingredient": "lava_infused_redux:lava_infused_redstone_ore",
+  "result": {
+    "id": "lava_infused_redux:lava_infused_redstone"
+  }
+}

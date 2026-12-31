@@ -2,22 +2,34 @@ package com.skylark193.lava_infused_redux.datagen;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
+import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.RecipeUnlockAdvancementBuilder;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Smelting recipes mirroring vanilla stone crafting:
- * Lava-Infused Cobblestone -> Lava-Infused Stone and
- * Lava-Infused Cobbled Deepslate -> Lava-Infused Deepslate.
+ * Recipes for everything the mod registers: the furnace/crusher ring crafts, smelting
+ * recipes mirroring vanilla stone crafting (Lava-Infused Cobblestone -> Lava-Infused
+ * Stone and Lava-Infused Cobbled Deepslate -> Lava-Infused Deepslate), and for each
+ * Lava-Infused material the condense/expand pair (vanilla 3x3/shapeless copy), ore
+ * smelting (mirroring vanilla experience values), and the crusher ore -> 3x item recipe.
  */
 public final class LavaReduxRecipeProvider extends RecipeProvider {
     public LavaReduxRecipeProvider(final HolderLookup.Provider registries, final RecipeOutput output) {
@@ -28,6 +40,7 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
     protected void buildRecipes() {
         buildFurnaceRecipes();
         buildCrusherRecipes();
+        buildMaterialRecipes();
 
         SimpleCookingRecipeBuilder.smelting(
                         Ingredient.of(LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get()),
@@ -44,6 +57,51 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_lava_infused_cobbled_deepslate",
                         this.has(LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get()))
                 .save(this.output);
+    }
+
+    /**
+     * Per material (coal/redstone/lapis/diamond), mirroring the vanilla counterparts:
+     * 9 items -> storage block (shaped 3x3), storage block -> 9 items (shapeless),
+     * ore -> 1 item (smelting, vanilla XP), and crushing: ore block -> 3 items.
+     */
+    private void buildMaterialRecipes() {
+        for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+            final Block ore = LavaInfusedRedux.oreBlockFor(material).get();
+            final Block storage = LavaInfusedRedux.storageBlockFor(material).get();
+            final Item item = LavaInfusedRedux.itemFor(material).get();
+            final Item oreItem = LavaInfusedRedux.oreItemFor(material).get();
+
+            ShapedRecipeBuilder.shaped(this.items, RecipeCategory.BUILDING_BLOCKS, storage)
+                    .pattern("iii")
+                    .pattern("iii")
+                    .pattern("iii")
+                    .define('i', item)
+                    .unlockedBy("has_" + material.itemId(), this.has(item))
+                    .save(this.output);
+
+            // explicit ids: the result-item default would collide between the shapeless
+            // unpack and the smelting recipe (both default to "<material item>")
+            ShapelessRecipeBuilder.shapeless(this.items, RecipeCategory.BUILDING_BLOCKS, item, 9)
+                    .requires(LavaInfusedRedux.storageItemFor(material).get())
+                    .unlockedBy("has_" + material.storageId(), this.has(LavaInfusedRedux.storageItemFor(material).get()))
+                    .save(this.output, recipeKey(material.itemId() + "_from_" + material.storageId()));
+
+            SimpleCookingRecipeBuilder.smelting(
+                            Ingredient.of(ore),
+                            RecipeCategory.MISC, CookingBookCategory.MISC,
+                            item, material.smeltExperience(), 200)
+                    .unlockedBy("has_" + material.oreId(), this.has(oreItem))
+                    .save(this.output, recipeKey(material.itemId() + "_from_smelting_" + material.oreId()));
+
+            // crusher-only recipe: the ore block crushes into 3 items (more total yield
+            // than smelting the same vein, at the cost of furnace XP)
+            final ResourceKey<Recipe<?>> crushingId = recipeKey("crushing/" + material.oreId());
+            final RecipeUnlockAdvancementBuilder unlock = new RecipeUnlockAdvancementBuilder();
+            unlock.unlockedBy("has_" + material.oreId(), this.has(oreItem));
+            this.output.accept(crushingId,
+                    new CrushingRecipe(Ingredient.of(ore), new ItemStackTemplate(item, 3)),
+                    unlock.build(this.output, crushingId, RecipeCategory.MISC));
+        }
     }
 
     /**
@@ -108,6 +166,11 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
                 .define('c', LavaInfusedRedux.crusherBlockFor(previous).get())
                 .unlockedBy("has_crusher", this.has(LavaInfusedRedux.crusherBlockFor(previous).get()))
                 .save(this.output);
+    }
+
+    /** Recipe registry key in this mod's namespace. */
+    private static ResourceKey<Recipe<?>> recipeKey(final String path) {
+        return ResourceKey.create(Registries.RECIPE, LavaInfusedRedux.id(path));
     }
 
     private void buildUpgrade(final LavaFurnaceTier tier, final net.minecraft.world.level.block.Block tierBlock) {
