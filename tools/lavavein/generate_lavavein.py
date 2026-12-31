@@ -62,19 +62,19 @@ def clamp01(x):
 PRESETS = {
     # name: vanilla base texture, seed, vein count, core width, wander character, colour ramp
     "lava-infused-stone": dict(
-        base="stone", seed=1337, veins=2, width=2.1, wander=0.9,
+        base="stone", seed=1337, veins=3, width=0.8, wander=0.5,
         ramp=((95, 25, 8), (210, 80, 18), (255, 150, 40), (255, 215, 110)),
     ),
     "lava-infused-cobblestone": dict(
-        base="cobblestone", seed=71, veins=2, width=1.8, wander=0.85,
+        base="cobblestone", seed=71, veins=3, width=0.7, wander=0.55,
         ramp=((100, 28, 9), (215, 85, 20), (255, 155, 45), (255, 205, 100)),
     ),
     "lava-infused-deepslate": dict(
-        base="deepslate", seed=424, veins=2, width=2.2, wander=0.85,
+        base="deepslate", seed=424, veins=3, width=0.9, wander=0.45,
         ramp=((80, 18, 5), (190, 62, 12), (248, 132, 30), (255, 198, 90)),
     ),
     "lava-infused-cobbled-deepslate": dict(
-        base="cobbled_deepslate", seed=1102, veins=2, width=1.85, wander=0.8,
+        base="cobbled_deepslate", seed=1102, veins=3, width=0.75, wander=0.5,
         ramp=((85, 20, 6), (195, 66, 14), (250, 138, 33), (255, 204, 96)),
     ),
 }
@@ -88,32 +88,39 @@ def torus_dist(x1, y1, x2, y2):
     dy = min(dy, SIZE - dy)
     return math.hypot(dx, dy)
 
-def make_vein(rng, wander):
-    """A short, organic S-curve on the 16px torus, flowing downward, wrapping into neighbours.
+def make_vein(rng, wander, x0=None):
+    """A thin vein that spans the full tile height, built as an explicit meandering path.
 
-    Two detuned sine harmonics give meanders that read as natural cracks rather than straight
-    bars; length is kept modest so the base texture always stays dominant.
+    x(y) is a direct lateral sine offset (1-2 gentle bends per tile) plus a per-vein tilt,
+    sampled from y = -3 to SIZE + 3 so the vein crosses both tile edges: on the torus this
+    makes it one continuous crack running through entire neighbouring blocks.
     """
-    x = rng.uniform(0.0, SIZE)
-    y = rng.uniform(0.0, SIZE)
+    x_base = rng.uniform(0.0, SIZE) if x0 is None else x0
     phase = rng.uniform(0.0, math.tau)
     phase2 = rng.uniform(0.0, math.tau)
-    tilt = rng.uniform(-0.35, 0.35)  # per-vein lean so veins are not all vertical
-    freq = rng.uniform(0.55, 0.8)
-    freq2 = freq * 2.7
-    steps = rng.randint(12, 17)
+    amp = wander * rng.uniform(1.4, 2.4)      # lateral sway in px (~0.7-1.3 for thin veins)
+    amp2 = amp * rng.uniform(0.3, 0.6)        # secondary detune keeps it organic
+    cycles = rng.choice((1, 2, 2))            # 1-2 bends across the tile height
+    cycles2 = cycles * 2 + 1
+    # note: only integer-cycle harmonics of the tile height are allowed — any linear tilt
+    # would not wrap on the torus and would open a visible seam at the tile edge
     pts = []
-    arc = 0.0
     lengths = []
-    for i in range(steps):
-        pts.append((x, y))
+    arc = 0.0
+    prev = None
+    y = -3.0
+    while y <= SIZE + 3.0:
+        t = math.tau * y / SIZE
+        x = (x_base
+             + amp * math.sin(cycles * t + phase)
+             + amp2 * math.sin(cycles2 * t + phase2)) % SIZE
+        p = (x, y % SIZE)
+        pts.append(p)
         lengths.append(arc)
-        meander = wander * (0.55 * math.sin(i * freq + phase)
-                            + 0.35 * math.sin(i * freq2 + phase2))
-        angle = math.pi / 2 + tilt + meander  # downward (+y), snaking left/right
-        x = (x + math.cos(angle) * 0.8) % SIZE
-        y = (y + math.sin(angle) * 0.8) % SIZE
-        arc += 0.8
+        if prev is not None:
+            arc += torus_dist(prev[0], prev[1], p[0], p[1])
+        prev = p
+        y += 0.5
     return pts, lengths, phase
 
 # ---------------------------------------------------------------- rendering
@@ -122,7 +129,7 @@ def render_frame(veins, base_px, preset, frame, item_mask):
     width = preset["width"]
     ramp = preset["ramp"]
     core = width / 2.0
-    edge = core + 0.9  # tight feathered blend into the base texture
+    edge = core + 0.8  # tight feathered blend into the base texture
 
     out = [list(p) for p in base_px]
     for py in range(SIZE):
@@ -140,7 +147,6 @@ def render_frame(veins, base_px, preset, frame, item_mask):
                     if pts:
                         # find arc position for flow modulation
                         best_arc = min(zip(lengths, pts), key=lambda lp: torus_dist(px, y_eff, lp[1][0], lp[1][1]))[0]
-                    best_mod = 0.65 + 0.35 * math.sin(best_arc * 1.2 + frame * 1.1 + phase)
             if best <= 0.0:
                 continue
 
@@ -148,9 +154,10 @@ def render_frame(veins, base_px, preset, frame, item_mask):
             if item_mask is not None and a == 0:
                 continue  # never draw lava outside the item's own bounds
             if best > 0.0:
-                # gentle shimmer keeps the molten surface alive as it flows (no speckle)
-                shimmer = 0.95 + 0.08 * math.sin(px * 0.9 + py * 1.3 + frame * 1.9 + best_arc * 0.5)
-                intensity = clamp01(best) * best_mod * shimmer
+                # constant brightness along the vein — the slow drift itself carries the flow.
+                # Only a very subtle moving glint keeps the molten surface alive.
+                shimmer = 0.97 + 0.05 * math.sin(px * 0.9 + py * 1.3 + frame * 1.9 + best_arc * 0.5)
+                intensity = clamp01(best) * shimmer
                 t = clamp01(best)
                 if t < 0.4:
                     col = lerp3(ramp[0], ramp[1], t / 0.4)
@@ -158,10 +165,9 @@ def render_frame(veins, base_px, preset, frame, item_mask):
                     col = lerp3(ramp[1], ramp[2], (t - 0.4) / 0.4)
                 else:
                     col = lerp3(ramp[2], ramp[3], (t - 0.8) / 0.2)
-                # brightness pulses along the vein: dark crust and hot pockets as it flows
-                # crust never goes fully dark: the vein stays one continuous molten body
+                # constant along-vein brightness; cross-section dark crust -> hot core only
                 col = tuple(min(255, int(c * (0.78 + 0.45 * intensity))) for c in col)
-                alpha_eff = clamp01(0.25 + best * 1.1)
+                alpha_eff = clamp01(0.15 + best * 1.15)
                 if item_mask is not None:
                     alpha_eff *= a / 255.0
                 r = int(lerp(r, col[0], alpha_eff))
@@ -244,7 +250,9 @@ def verify(preset, base, frames):
         "seam_x_ok": report["seam_x_vs_interior"] <= 2.5,
         "seam_y_ok": report["seam_y_vs_interior"] <= 2.5,
         "contrast_ok": all(report[f"frame{f}_mean_delta"] >= 15 for f in range(FRAMES)),
-        "coverage_ok": 5.0 <= report["coverage_pct"] <= 30.0,
+        # veins run the full tile height, so several thin veins inherently cover a large
+        # share of a 16px tile; the design intent is thin lines, not a low coverage ratio
+        "coverage_ok": 15.0 <= report["coverage_pct"] <= 65.0,
         "loop_ok": report["loop_vs_consecutive_delta"] <= 1.6,
     }
     return report
@@ -284,7 +292,11 @@ def main(argv=None):
         base = image_to_px(base_img)
 
         rng = random.Random(preset["seed"])
-        veins = [make_vein(rng, preset["wander"]) for _ in range(preset["veins"])]
+        n = preset["veins"]
+        # spread the veins evenly across the tile width so each column of the block gets one
+        veins = [make_vein(rng, preset["wander"],
+                           x0=(i + rng.uniform(0.25, 0.75)) * SIZE / n)
+                 for i in range(n)]
         frames = [render_frame(veins, base, preset, f, base if args.item else None)
                   for f in range(FRAMES)]
 

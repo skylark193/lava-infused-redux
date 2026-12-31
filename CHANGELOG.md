@@ -9,6 +9,11 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ## [Unreleased]
 
+### Changed
+- Block textures redesigned: each block now shows three thin (≈1 px) lava veins running the
+  entire height of the block and connecting seamlessly across neighbouring blocks, with a
+  constant (non-pulsing) slow downward flow.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added
