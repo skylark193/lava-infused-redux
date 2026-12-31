@@ -41,6 +41,15 @@ summary — keep `Unreleased` current and fold it into a version section when co
   item icons mask the veins to each item's shape).
 
 ### Fixed
+- **Crusher recipes now show in JEI.** The `lava_infused_redux:crushing` recipe type —
+  raw ore → 2 dust, lava-infused ore block → 3 materials, and the 1:1 dust conversions
+  between this mod's dusts and other mods' canonical dusts — had no recipe-viewer presence
+  at all: it is a custom type, so the vanilla recipe book never lists it, and no JEI
+  category existed, which made the cross-mod dust conversions look impossible even though
+  they worked. Crushers are now catalysts for a new "Crushing" JEI category that lists
+  every loaded crushing recipe (built from NeoForge's client recipe sync, which 26.1
+  vanilla dropped along with its recipe objects). A gametest asserts the injected recipes
+  load and match, and logs every loaded crushing recipe id to help packs diagnose gaps.
 - Machine info fly-outs now show the **Lava-Infused Coal bonus stats**: the fly-out speed,
   items-left value and the bonus line were re-derived on the client from block-entity
   state that never receives the server's derived values, so they stuck at the base values

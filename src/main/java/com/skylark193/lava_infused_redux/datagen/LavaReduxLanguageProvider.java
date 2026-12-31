@@ -105,6 +105,7 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jei.fuel.base_time", "Vanilla burn time: %s ticks");
         add("lava_infused_redux.jei.fuel.adjusted_time", "Burn time in this furnace: %s ticks");
         add("lava_infused_redux.jei.fuel.items_per_fuel", "Items smelted per fuel: %s");
+        add("lava_infused_redux.jei.category.crushing", "Crushing");
 
         add("lava_infused_redux.configuration.title", "Lava Infused Redux Configs");
         add("lava_infused_redux.configuration.section.lava_infused_redux.common.toml", "Lava Infused Redux Configs");

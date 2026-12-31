@@ -141,6 +141,10 @@ Raw-ore dust coverage is **automatic** and cross-mod:
   smelt, and crushing one in a Crusher gives you the other 1:1, in either direction.
   (The reverse — the *other* mod's dusts — can't be rescued when that mod is removed;
   convert before uninstalling.)
+- Every crushing recipe, including those conversions, is listed in JEI's **Crushing**
+  category (see [mod compatibility](#mod-compatibility)) — and the game test server logs
+  every loaded crushing recipe id (`lava_infused_redux:crushing/...`) when diagnosing a
+  pack where a recipe seems missing.
 
 !!! note
     Tint colors for the generic dust icon are curated for the materials known when this mod
@@ -193,7 +197,10 @@ values.
 - **JEI** (optional): every furnace appears as a smelting catalyst. In the furnace GUI the
   arrow is clickable (shows smelting recipes) and the flame opens a per-tier list of fuels
   with their speed-adjusted burn time and items-per-fuel. The JEI panel is kept clear of the
-  stats fly-out while it is open.
+  stats fly-out while it is open. Every crusher is a catalyst for a **Crushing** category
+  listing every loaded `lava_infused_redux:crushing` recipe — raw ore → dust, lava-infused
+  ore blocks → materials, and the cross-mod dust conversions — so looking up any crusher or
+  dust in JEI shows how it is processed.
 - **Jade** (optional): looking at any furnace shows its smelting speed and — while lit — the
   items its current fuel can still finish and the remaining burn time; looking at any
   crusher does the same for crushing. Both add a line while Lava-Infused Coal bonus fuel is
