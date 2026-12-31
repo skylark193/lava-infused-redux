@@ -16,6 +16,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.neoforged.neoforge.common.NeoForge;
+import org.jspecify.annotations.Nullable;
 
 /**
  * GUI for all four Lava-Infused furnace tiers — vanilla furnace look and recipe book,
@@ -50,6 +52,8 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
         super(menu, inventory, title, FILTER_NAME, TEXTURE, LIT_PROGRESS_SPRITE, BURN_PROGRESS_SPRITE, TABS);
     }
 
+    private @Nullable LavaFurnaceFlyoutRenderer flyoutRenderer;
+
     @Override
     public void init() {
         super.init();
@@ -57,18 +61,28 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
                 .bounds(this.leftPos + this.imageWidth - 16, this.topPos + 5, 12, 12)
                 .tooltip(Tooltip.create(Component.translatable("lava_infused_redux.gui.furnace.info")))
                 .build());
-    }
-
-    @Override
-    public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY,
-                                final float partialTick) {
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
-        if (this.statsOpen) {
-            this.extractStatsFlyout(graphics);
+        // Subscribe lazily, when the first furnace screen opens: JEI draws its panel on
+        // ScreenEvent.Render.Foreground at EventPriority.LOWEST, and same-priority listeners
+        // fire in registration order. Subscribing now (well after JEI's mod-construction
+        // registration) guarantees ours runs last, so the fly-out paints on top of JEI —
+        // which is required because JEI's exclusion areas only block its grid slots, while
+        // its opaque panel background would otherwise cover anything the screen draws.
+        if (this.flyoutRenderer == null) {
+            this.flyoutRenderer = new LavaFurnaceFlyoutRenderer();
+            NeoForge.EVENT_BUS.register(this.flyoutRenderer);
         }
     }
 
-    private void extractStatsFlyout(final GuiGraphicsExtractor graphics) {
+    @Override
+    public void removed() {
+        super.removed();
+        if (this.flyoutRenderer != null) {
+            NeoForge.EVENT_BUS.unregister(this.flyoutRenderer);
+            this.flyoutRenderer = null;
+        }
+    }
+
+    void extractStatsFlyout(final GuiGraphicsExtractor graphics) {
         final int x = this.leftPos + this.imageWidth + FLYOUT_GAP;
         final int y = this.topPos;
         final int width = FLYOUT_WIDTH;
