@@ -840,11 +840,14 @@ by hand:</p>
 .venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/generate_lavavein.py<span class="w"> </span>--all<span class="w"> </span>--verify
 </code></pre></div>
 <p>It blends procedural animated veins into vanilla base textures (read from the patched
-Minecraft jar) and writes 12-frame vertical strip PNGs plus <code>.mcmeta</code> into
-<code>src/main/resources/assets/lava_infused_redux/textures/block/</code>. Veins are computed on a
+Minecraft jar) and writes 16-frame vertical strip PNGs plus <code>.mcmeta</code> into
+<code>src/main/resources/assets/lava_infused_redux/textures/block/</code>. The <code>.mcmeta</code> files run
+16 frames at 18 ticks each (same 288-tick loop as before) with <code>interpolate: false</code>:
+hard-cut frames, because cross-fading between steps read as blur. Veins are computed on a
 torus, so they wrap seamlessly across block borders; the flow offset completes exactly one
-tile per animation loop, so the loop is seamless too. <code>--verify</code> prints a report checking
-vein coverage, seam continuity, animation contrast, and loop continuity — keep it clean.
+tile (16 frames × 1 px) per animation loop, so the loop is seamless too. <code>--verify</code> prints
+a report checking vein coverage, seam continuity, animation contrast, and loop continuity —
+keep it clean.
 Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
 <code>tools/README.md</code> for the full CLI.</p>
 <h3 id="furnace-texture-recipe">Furnace texture recipe<a class="headerlink" href="#furnace-texture-recipe" title="Permanent link">&para;</a></h3>
@@ -863,13 +866,16 @@ veins flowing around it.</p>
 <p>The four crusher tier textures (and the generic dust icon) come from a companion script:</p>
 <div class="highlight"><pre><span></span><code>.venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/make_crushers.py<span class="w"> </span>--verify
 </code></pre></div>
-<p>Textures are named after the block ids (<code>lava_crusher[_tier]_{side,top,bottom}</code>). The base
-seeds veins from Lava-Infused Stone, the iron/gold/diamond tiers from their metal blocks
-(thinner veins per tier). Every tier gets a 12-frame animated top: a dark blender pit with
-a metal rim and a 3-blade impeller rotating 30° per frame over a magma glow; the side strip
-gets the tier's veins, and the bottom reuses the side. It also writes the grayscale
-<code>textures/item/dust.png</code> powder-mound icon used by auto-registered dusts (see below);
-visually inspect the PNGs after regenerating.</p>
+<p>Textures are named after the block ids (<code>lava_crusher[_tier]_{side,top,top_idle,bottom}</code>).
+The base seeds veins from Lava-Infused Stone, the iron/gold/diamond tiers from their metal
+blocks (thinner veins per tier). Every tier gets <strong>two tops</strong>: a 24-frame animated one
+(<code>_top</code>, 4 ticks/frame — a dark blender pit with a metal rim and a 3-blade impeller
+rotating 15° per frame over a magma glow) and a static 16×16 <code>_top_idle</code> frame. The
+generated blockstate dispatches on the block's <code>running</code> boolean property — the block
+entity flips it while it is actually crushing, so the blender only spins when the machine
+is working. The side strip gets the tier's veins, and the bottom reuses the side. The
+script also writes the grayscale <code>textures/item/dust.png</code> powder-mound icon used by
+auto-registered dusts (see below); visually inspect the PNGs after regenerating.</p>
 <h2 id="dusts-and-recipe-injection">Dusts and recipe injection<a class="headerlink" href="#dusts-and-recipe-injection" title="Permanent link">&para;</a></h2>
 <p>The automatic raw-ore dust system spans two classes and only works as a pair:</p>
 <ul>
