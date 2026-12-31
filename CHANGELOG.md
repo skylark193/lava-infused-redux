@@ -32,6 +32,12 @@ summary — keep `Unreleased` current and fold it into a version section when co
   item icons mask the veins to each item's shape).
 
 ### Fixed
+- **Placing a Lava-Infused furnace no longer crashes the game.** The bonus output slot was
+  appended to vanilla's inventory list, which in 26.1 is fixed-size (`NonNullList.withSize`
+  is backed by `Arrays.asList`), so constructing a furnace block entity — placing one, or
+  even loading a chunk containing one — threw `UnsupportedOperationException`. The slot list
+  is now rebuilt at four slots the same way vanilla's own loader resizes it. An in-world
+  gametest that places a furnace now guards this path (`runGameTestServer`).
 - The crusher's saved inventory (and everything in its slots) was silently dropped when a
   chunk reloaded: the load path cleared the fixed-size slot list before re-adding items,
   and the slot loader skips every index beyond the list's (now-zero) size. The list is no

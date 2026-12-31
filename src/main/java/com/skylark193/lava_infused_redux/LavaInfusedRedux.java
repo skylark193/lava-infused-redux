@@ -19,6 +19,7 @@ import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlock;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+import com.skylark193.lava_infused_redux.gametest.ModGameTests;
 import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 
 import net.minecraft.core.BlockPos;
@@ -44,6 +45,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -395,6 +397,12 @@ public class LavaInfusedRedux {
 
         // Hook up datagen providers (GatherDataEvent listeners on the mod bus)
         ModDataGenerators.register(modEventBus);
+
+        // In-world regression tests for machine placement (see ModGameTests); the event
+        // only fires in dev/gameTest runs, so production stays untouched.
+        if (GameTestHooks.isGametestEnabled()) {
+            modEventBus.addListener(ModGameTests::register);
+        }
     }
 
     // Copies all vanilla block behaviour (hardness, resistance, map colour, tool requirements,

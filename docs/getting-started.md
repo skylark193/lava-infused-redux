@@ -46,6 +46,12 @@ The resulting mod JAR is written to `build/libs/lava_infused_redux-<version>.jar
     Interactive run tasks (`runClient`, etc.) are for local development only. CI and release
     automation only ever run headless tasks such as `./gradlew build`.
 
+!!! tip "Gametests"
+    The mod ships its own in-world gametests in `com.skylark193.lava_infused_redux.gametest`
+    (e.g. placing every machine, which catches block-entity construction bugs a plain compile
+    cannot). They run automatically during `./gradlew runGameTestServer`; register new ones in
+    `ModGameTests`.
+
 ## Next steps
 
 Head over to the [Development Guide](development-guide.md) to see how the mod is structured and
