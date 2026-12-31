@@ -40,7 +40,7 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
 
     // fly-out geometry (JEI excludes this area when it is open)
     public static final int FLYOUT_GAP = 4;
-    public static final int FLYOUT_WIDTH = 100;
+    public static final int FLYOUT_WIDTH = 112;
 
     // clickable zones over the vanilla GUI's arrow and flame art (relative to GUI top-left)
     public static final int ARROW_X = 83, ARROW_Y = 26, ARROW_W = 23, ARROW_H = 16;
