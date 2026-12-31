@@ -6,6 +6,8 @@ import java.util.List;
 import com.skylark193.lava_infused_redux.Config;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.client.LavaFurnaceScreen;
+import com.skylark193.lava_infused_redux.crusher.CrusherTier;
+import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 
 import mezz.jei.api.IModPlugin;
@@ -19,7 +21,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.level.block.entity.FuelValues;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
@@ -28,14 +33,34 @@ import org.slf4j.Logger;
  *   <li>each furnace is a catalyst for the smelting category, so its recipe tab shows
  *       what it can make;</li>
  *   <li>each furnace additionally exposes a speed-adjusted fuel category listing every
- *       fuel with the burn time and items-per-fuel that tier actually gets.</li>
+ *       fuel with the burn time and items-per-fuel that tier actually gets;</li>
+ *   <li>each crusher is a catalyst for a crushing category showing every
+ *       {@code lava_infused_redux:crushing} recipe — including the runtime-injected
+ *       raw-ore and cross-mod dust-conversion recipes.</li>
  * </ul>
  * Fuel listings are computed from the config when JEI (re)loads; change furnace speeds or
  * the fuel-adjustment toggle then run {@code /jei reload} to refresh them.
+ *
+ * <p>26.1 note: vanilla no longer syncs recipe objects to clients at all (only display
+ * data), so the crushing list is built from NeoForge's client recipe resync, which this
+ * plugin caches from {@link RecipesReceivedEvent} as soon as JEI loads it.</p>
  */
 @JeiPlugin
 public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
     private static final Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+
+    /** Client recipe map from NeoForge's resync; empty until the first login. */
+    private static RecipeMap clientRecipes = RecipeMap.EMPTY;
+
+    static {
+        // JEI only loads plugin classes on the client, so this listener is never registered
+        // on a dedicated server; NeoForge never fires the event there either
+        NeoForge.EVENT_BUS.addListener(LavaInfusedReduxJEIPlugin::onRecipesReceived);
+    }
+
+    private static void onRecipesReceived(final RecipesReceivedEvent event) {
+        clientRecipes = event.getRecipeMap();
+    }
 
     @Override
     public Identifier getPluginUid() {
@@ -48,6 +73,7 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
             registration.addRecipeCategories(new LavaFuelCategory(
                     registration.getJeiHelpers().getGuiHelper(), tier, LavaJeiRecipeTypes.of(tier)));
         }
+        registration.addRecipeCategories(new CrusherRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -79,6 +105,20 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
             }
             registration.addRecipes(LavaJeiRecipeTypes.of(tier), recipes);
         }
+
+        // crushing recipes live in NeoForge's client recipe resync (vanilla 26.1 syncs no
+        // recipe objects at all); by the time JEI (re)loads, login has already filled it
+        final List<CrushingRecipe> crushing = clientRecipes
+                .byType(LavaInfusedRedux.CRUSHING.get())
+                .stream()
+                .map(holder -> holder.value())
+                .toList();
+        if (crushing.isEmpty()) {
+            LOGGER.info("[lava_infused_redux] no crushing recipes in the client recipe map; "
+                    + "run '/jei reload' after joining a world if the crusher category looks empty");
+        } else {
+            registration.addRecipes(LavaJeiRecipeTypes.CRUSHING, crushing);
+        }
     }
 
     @Override
@@ -88,6 +128,10 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
             registration.addCraftingStation(RecipeTypes.SMELTING, catalyst);
             registration.addCraftingStation(RecipeTypes.SMELTING_FUEL, catalyst);
             registration.addCraftingStation(LavaJeiRecipeTypes.of(tier), catalyst);
+        }
+        for (final CrusherTier tier : CrusherTier.values()) {
+            registration.addCraftingStation(LavaJeiRecipeTypes.CRUSHING,
+                    LavaInfusedRedux.crusherItemFor(tier).get());
         }
     }
 

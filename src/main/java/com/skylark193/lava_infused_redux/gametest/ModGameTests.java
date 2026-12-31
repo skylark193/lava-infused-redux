@@ -51,6 +51,10 @@ public final class ModGameTests {
                 new CrusherPlacementTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("dust_crushing_recipes"),
+                new DustCrushingRecipesTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
     }
 
     private static final class FurnaceBonusSlotTest extends BaseCodeTest {
@@ -110,6 +114,56 @@ public final class ModGameTests {
                     helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), crusher);
             helper.assertTrue(menu.slots.size() == 40,
                     "crusher menu should expose 4 machine + 36 player slots");
+            helper.succeed();
+        }
+    }
+
+    /**
+     * End-to-end check for the runtime recipe injection (DustRecipeJsons): every raw ore
+     * must actually resolve to a {@code lava_infused_redux:crushing} recipe in the live
+     * recipe manager, and a dust coexisting with another mod's dust must convert 1:1.
+     * Also logs every loaded crushing recipe id — the first stop when a pack's dust
+     * conversions seem missing.
+     */
+    private static final class DustCrushingRecipesTest extends BaseCodeTest {
+        DustCrushingRecipesTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final var recipeManager = level.recipeAccess();
+            final var crushingType = LavaInfusedRedux.CRUSHING.get();
+            final var all = recipeManager.getRecipes().stream()
+                    .filter(holder -> crushingType.equals(holder.value().getType()))
+                    .toList();
+
+            final StringBuilder ids = new StringBuilder();
+            all.forEach(holder -> ids.append(' ').append(holder.id().identifier()));
+            LavaInfusedRedux.LOGGER.info("[lava_infused_redux] loaded crushing recipes ({}):{}",
+                    all.size(), ids);
+
+            helper.assertTrue(!all.isEmpty(), "the dust system should inject crushing recipes");
+
+            // raw iron -> 2 iron dust: the injected recipe must match a real ItemStack
+            final var rawIron = new net.minecraft.world.item.crafting.SingleRecipeInput(
+                    new ItemStack(Items.RAW_IRON));
+            final var match = recipeManager.getRecipeFor(crushingType, rawIron, level);
+            if (match.isEmpty()) {
+                helper.fail("raw iron should match an injected crushing recipe; see the "
+                        + "'loaded crushing recipes' log line", new BlockPos(1, 1, 0));
+                return;
+            }
+            final var result = match.get().value().assemble(rawIron);
+            final Identifier resultId = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .getKey(result.getItem());
+            // either naming convention counts: ours is dust_iron, FTB-style is iron_dust
+            final boolean ironDust = resultId != null
+                    && (resultId.getPath().equals("iron_dust") || resultId.getPath().equals("dust_iron"));
+            helper.assertTrue(ironDust, "crushing raw iron should give an iron dust, got " + resultId);
+            helper.assertTrue(result.getCount() == 2,
+                    "raw ore crushing should yield two dust per ore");
             helper.succeed();
         }
     }

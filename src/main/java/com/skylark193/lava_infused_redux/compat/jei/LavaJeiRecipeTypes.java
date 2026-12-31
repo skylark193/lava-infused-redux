@@ -5,12 +5,17 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 
 import mezz.jei.api.recipe.types.IRecipeType;
 
 /** Per-tier JEI recipe types for the speed-adjusted fuel listings. */
 public final class LavaJeiRecipeTypes {
+    /** JEI mirror of the custom {@code lava_infused_redux:crushing} recipe type. */
+    public static final IRecipeType<CrushingRecipe> CRUSHING =
+            IRecipeType.create(LavaInfusedRedux.MODID, "crushing", CrushingRecipe.class);
+
     private static final Map<LavaFurnaceTier, IRecipeType<LavaFuelRecipe>> TYPES =
             new EnumMap<>(LavaFurnaceTier.class);
 
