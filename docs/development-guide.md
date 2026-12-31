@@ -88,7 +88,7 @@ python -m venv .venv-tools
 It blends procedural animated veins into vanilla base textures (read from the patched
 Minecraft jar) and writes 48-frame vertical strip PNGs plus `.mcmeta` into
 `src/main/resources/assets/lava_infused_redux/textures/block/`. The `.mcmeta` files run
-48 frames at 6 ticks each (same 288-tick loop as before) with `interpolate: false`:
+48 frames at 12 ticks each (576-tick / ~29 s loop) with `interpolate: false`:
 hard-cut frames, because cross-fading between steps read as blur. At 48 frames the flow
 advances 1/3 of a pixel per step — small and frequent enough that the smooth vein
 distance-field reads as continuous flow rather than pixel jumps. Veins are computed on a
@@ -144,7 +144,7 @@ The automatic raw-ore dust system spans two classes and only works as a pair:
   by then, while the item registry is still unfrozen). Existing dusts named
   `<material>_dust`/`dust_<material>` are reused; missing ones are registered directly via
   `Registry.register` — never mutate the registry while iterating its key set. Datagen
-  models/tints/tags/lang all read `DustItems.dusts()`.
+  models/tints/tags/lang all read `DustItems.ourDustIds()`.
 - `dust/DustRecipeJsons` listens for `ModifyRecipeJsonsEvent` (game bus, fired from
   `RecipeManager#prepare` on every datapack recipe reload) and injects JSON into
   `getRecipeJsons()`: a `lava_infused_redux:crushing` recipe per detected raw-ore item and
@@ -164,6 +164,19 @@ The crusher only ever queries `LavaInfusedRedux.CRUSHING`, so it accepts crushin
 by construction — no filtering of other recipe types needed. Tint colours for the generic
 dust icon live in `LavaReduxModels.DUST_TINTS`; a material missing from the table falls
 back to light gray until datagen is re-run with a curated entry.
+
+### Save survival across mod churn
+
+There is no save-side remap hook in modern NeoForge (the old `MissingMappingsEvent` is
+gone): when a registry id disappears, saved stacks referencing it decode to air.
+`DustItems` therefore **never unregisters a dust once it has existed** — every material we
+registered is remembered in `config/lava_infused_redux/dust_history.txt`. If a later mod
+install starts providing its own dust for such a material, the external dust becomes
+canonical (crushing/smelt recipes use it) while ours stays registered as a *legacy* item,
+and `DustRecipeJsons` injects shapeless 1:1 conversion recipes in both directions plus a
+concrete-id smelting recipe for the legacy dust. Nothing this mod can do about *other*
+mods' dust ids vanishing when that mod is removed — users should convert away before
+uninstalling.
 
 ## Mixins
 

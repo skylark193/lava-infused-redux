@@ -101,6 +101,12 @@ Raw-ore dust coverage is **automatic** and cross-mod:
   which case nothing is added.
 - Dusts this mod registers are tagged `#c:dusts` and `#c:dusts/<material>` and appear in the
   Lava Infused Redux creative tab.
+- **Adding/removing mods is safe the Lava-Infused way:** once this mod has registered a
+  dust, it keeps it — if another mod later provides its own dust for the same material,
+  the external one becomes what crushers produce, but your existing dusts never disappear,
+  keep smelting, and shapeless 1:1 conversion recipes let you swap between the two dusts
+  either way. (The reverse — the *other* mod's dusts — can't be rescued when that mod is
+  removed; convert before uninstalling.)
 
 !!! note
     Tint colors for the generic dust icon are curated for the materials known when this mod

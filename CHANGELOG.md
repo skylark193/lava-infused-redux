@@ -9,6 +9,15 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ## [Unreleased]
 
+### Added
+- Dust continuity across mod changes: a dust this mod registered is never unregistered
+  again — materials we ever used are remembered, so if another mod (e.g. FTB Materials)
+  later starts providing its own dust, existing `lava_infused_redux:dust_*` items in saves
+  survive as legacy items instead of vanishing. Shapeless 1:1 conversion recipes link our
+  legacy dusts and the other mod's dust in both directions, and legacy dusts keep their
+  own smelting recipe. (Items from the *other* mod can't be rescued when that mod is
+  removed — convert before uninstalling.)
+
 ### Fixed
 - The crusher's stats fly-out (and its flame and progress arrow) never updated while the
   crusher ran: the block entity's synced data never reached the client. Changed values are
@@ -17,8 +26,8 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ### Changed
 - Animated textures are now 48-frame hard-cut strips for a continuous flow: lava veins and
-  furnace faces step 1/3 pixel every 6 ticks, and the crusher blender turns 7.5° every 2
-  ticks — small, frequent steps instead of visible jumps to the next frame.
+  furnace faces step 1/3 pixel every 12 ticks (a ~29 s loop — noticeably calmer than the
+  earlier pace), and the crusher blender turns 7.5° every 2 ticks.
 
 ### Added
 - Tiered Lava-Infused Crushers — Base (150%), Iron (175%), Golden (200%) and Diamond (225%)

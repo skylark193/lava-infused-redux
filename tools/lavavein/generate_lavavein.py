@@ -42,10 +42,10 @@ FRAMES = 48
 # 48 frames put each step at 1/3 of a pixel, so the continuous vein distance-field
 # shifts gradually instead of jumping a whole pixel per step.
 FLOW_PER_FRAME = SIZE / FRAMES
-# 48 frames @ 6 ticks -> 288 ticks (~14.4 s) loop: same crawl speed as before, with
+# 48 frames @ 12 ticks -> 576 ticks (~28.8 s) loop: half the old crawl speed, with
 # hard-cut frames (mcmeta interpolate=false — no cross-fade blur) but steps small
 # and frequent enough to read as one continuous flow.
-FRAME_TIME = 6
+FRAME_TIME = 12
 
 def fract(x):
     return x - math.floor(x)

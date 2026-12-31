@@ -37,13 +37,11 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("block.lava_infused_redux.lava_crusher_gold", "Golden Lava-Infused Crusher");
         add("block.lava_infused_redux.lava_crusher_diamond", "Diamond Lava-Infused Crusher");
 
-        // dust items registered for auto-detected raw ores (reused cross-mod dusts carry
-        // their own translations); "<Material> Dust" from the detected material name
-        DustItems.dusts().forEach((material, dustId) -> {
-            if (dustId.getNamespace().equals(LavaInfusedRedux.MODID)) {
-                add("item." + dustId.getNamespace() + "." + dustId.getPath(), titleCase(material) + " Dust");
-            }
-        });
+        // dust items registered for auto-detected raw ores — including legacy dusts kept
+        // alive for old saves (reused cross-mod dusts carry their own translations);
+        // "<Material> Dust" from the detected material name
+        DustItems.ourDustIds().forEach((material, dustId) ->
+                add("item." + dustId.getNamespace() + "." + dustId.getPath(), titleCase(material) + " Dust"));
 
         // GUI container titles: tiers show in the window title ("Iron Crusher"), while
         // the block/item names above keep the "Lava-Infused" prefix
