@@ -11,10 +11,10 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ### Changed
 - Block textures redesigned: each block shows a single master magma vein threading through the
-  rock with a few thinner branch offshoots, in dark magma tones instead of bright yellow.
-  Master path, orientation, and branch count are randomized per block type; the vein crosses
-  the block so it continues into neighbouring blocks, and each texture stays perfectly tileable
-  with copies of itself.
+  rock with thinner branches — short offshoots plus long runners that cross the entire block
+  and continue into neighbouring blocks — in dark magma tones instead of bright yellow.
+  Master path, orientation, and branch count are randomized per block type, and each texture
+  stays perfectly tileable with copies of itself.
 - Vein animation is now one very long, slow, smooth ~14.4 s loop (12 frames @ 24 ticks) with a
   glow current creeping along the channel, so the magma visibly flows through the vein and
   across block borders as it moves.

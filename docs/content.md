@@ -21,10 +21,11 @@ drop family) with one addition: they **emit light level 4** from their lava vein
 - **Creative tab:** a dedicated **Lava Infused Redux** tab (before Building Blocks) holds all
   four items.
 - **Textures:** each block has one master magma vein threading right through the rock (the
-  orientation, path, and number of thinner branches differ per block type) with a few branch
-  offshoots, in dark magma tones. The flow is very long, slow, and smooth — one ~14-second
-  seamless loop with a glow current creeping along the channel — and veins continue into
-  adjacent blocks as they flow. Every texture tiles seamlessly with its own copies; see the
+  orientation and path differ per block type) with thinner branches off it — short offshoots
+  plus long runners that cross the whole block and continue into the next one — all in dark
+  magma tones. The flow is very long, slow, and smooth: one ~14-second seamless loop with a
+  glow current creeping along the channels, visibly flowing into adjacent blocks. Every
+  texture tiles seamlessly with its own copies; see the
   [texture tool](development-guide.md#lava-vein-texture-tool).
 
 ## World generation
