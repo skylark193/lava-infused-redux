@@ -37,10 +37,11 @@ except ImportError:  # pragma: no cover
     sys.exit("Pillow is required: pip install -r tools/requirements.txt")
 
 SIZE = 16
-FRAMES = 6
+FRAMES = 12
 # Exactly one tile-width of flow per full loop keeps the animation loop seamless.
 FLOW_PER_FRAME = SIZE / FRAMES
-FRAME_TIME = 8  # game ticks per frame -> 48 ticks (~2.4 s) loop: a slow, heavy flow
+# 12 frames @ 24 ticks -> 288 ticks (~14.4 s) loop: a very long, slow, smooth magma crawl
+FRAME_TIME = 24
 
 def fract(x):
     return x - math.floor(x)
@@ -60,23 +61,23 @@ def clamp01(x):
 # ---------------------------------------------------------------- presets
 
 PRESETS = {
-    # name: vanilla base texture, seed, vein count range, core width, wander, colour ramp,
-    # h_prob = chance a vein runs horizontally instead of vertically
+    # name: vanilla base texture, seed, branch count range, master width, wander,
+    # h_prob = chance the master vein runs horizontally, colour ramp (dark magma tones)
     "lava-infused-stone": dict(
-        base="stone", seed=1337, veins=(3, 5), width=0.8, wander=0.5, h_prob=0.4,
-        ramp=((95, 25, 8), (210, 80, 18), (255, 150, 40), (255, 215, 110)),
+        base="stone", seed=1337, branches=(3, 5), width=1.1, wander=0.5, h_prob=0.35,
+        ramp=((48, 12, 5), (125, 38, 11), (195, 75, 20), (232, 140, 55)),
     ),
     "lava-infused-cobblestone": dict(
-        base="cobblestone", seed=71, veins=(3, 5), width=0.7, wander=0.55, h_prob=0.4,
-        ramp=((100, 28, 9), (215, 85, 20), (255, 155, 45), (255, 205, 100)),
+        base="cobblestone", seed=71, branches=(3, 5), width=1.0, wander=0.55, h_prob=0.35,
+        ramp=((50, 13, 5), (128, 40, 12), (198, 78, 22), (235, 145, 58)),
     ),
     "lava-infused-deepslate": dict(
-        base="deepslate", seed=424, veins=(3, 4), width=0.9, wander=0.45, h_prob=0.35,
-        ramp=((80, 18, 5), (190, 62, 12), (248, 132, 30), (255, 198, 90)),
+        base="deepslate", seed=424, branches=(2, 4), width=1.2, wander=0.45, h_prob=0.3,
+        ramp=((42, 10, 4), (115, 32, 9), (185, 66, 17), (225, 128, 48)),
     ),
     "lava-infused-cobbled-deepslate": dict(
-        base="cobbled_deepslate", seed=1102, veins=(3, 5), width=0.75, wander=0.5, h_prob=0.4,
-        ramp=((85, 20, 6), (195, 66, 14), (250, 138, 33), (255, 204, 96)),
+        base="cobbled_deepslate", seed=1102, branches=(3, 5), width=1.05, wander=0.5, h_prob=0.35,
+        ramp=((45, 11, 4), (120, 35, 10), (190, 70, 19), (230, 135, 52)),
     ),
 }
 
@@ -89,22 +90,22 @@ def torus_dist(x1, y1, x2, y2):
     dy = min(dy, SIZE - dy)
     return math.hypot(dx, dy)
 
-def make_vein(rng, wander, horizontal=False):
-    """A thin vein spanning the full tile (vertically or horizontally), on the 16px torus.
+def make_master(rng, horizontal=False):
+    """The master vein: one long crack that crosses the tile (vertically or horizontally).
 
-    The path samples the whole tile along its axis (-3 to SIZE + 3), with a lateral sine
-    meander, so it crosses both tile edges: on the torus this makes it one continuous crack
-    running through entire neighbouring blocks. Position is fully random; only integer-cycle
-    harmonics of the tile length are used, so the pattern wraps without a seam.
+    The path samples the whole tile along its axis (-3 to SIZE + 3) with a lateral sine
+    meander, so it enters one edge and exits the other: on the torus it reads as one
+    continuous magma channel threading through entire neighbouring blocks. Only
+    integer-cycle harmonics of the tile length are used, so the pattern wraps seamlessly.
 
-    Returns (pts, lengths, phase, axis) where axis is "v" (flows down) or "h" (flows right).
+    Returns (pts, lengths, axis) where axis is "v" (flows down) or "h" (flows right).
     """
     base = rng.uniform(0.0, SIZE)
     phase = rng.uniform(0.0, math.tau)
     phase2 = rng.uniform(0.0, math.tau)
-    amp = wander * rng.uniform(1.4, 2.4)      # lateral sway in px (~0.7-1.3 for thin veins)
-    amp2 = amp * rng.uniform(0.3, 0.6)        # secondary detune keeps it organic
-    cycles = rng.choice((1, 2, 2))            # 1-2 bends across the tile
+    amp = 0.5 * rng.uniform(1.4, 2.4)         # lateral sway in px
+    amp2 = amp * rng.uniform(0.3, 0.6)
+    cycles = rng.choice((1, 1, 2))            # 1-2 bends across the tile
     cycles2 = cycles * 2 + 1
     pts = []
     lengths = []
@@ -123,15 +124,48 @@ def make_vein(rng, wander, horizontal=False):
             arc += torus_dist(prev[0], prev[1], p[0], p[1])
         prev = p
         along += 0.5
-    return pts, lengths, phase, ("h" if horizontal else "v")
+    return pts, lengths, ("h" if horizontal else "v")
+
+def make_branches(rng, master, count):
+    """Short branches that grow off random points of the master vein.
+
+    Each branch starts exactly on the master path (so the glow masks merge at the junction)
+    and walks away at 40-85 degrees from the master direction with a gentle meander. All
+    points live on the torus, so junctions and tips that cross a tile edge continue on the
+    neighbouring block — the block still tiles, while different block types stay distinct.
+    """
+    m_pts, _, axis = master
+    out = []
+    for _ in range(count):
+        ax, ay = m_pts[rng.randrange(len(m_pts))]
+        master_dir = math.pi / 2 if axis == "v" else 0.0
+        angle0 = master_dir + rng.uniform(0.7, 1.5) * rng.choice((1.0, -1.0))
+        ph = rng.uniform(0.0, math.tau)
+        freq = rng.uniform(0.8, 1.4)
+        amp = rng.uniform(0.12, 0.28)
+        x, y = ax, ay
+        arc = 0.0
+        prev = None
+        pts = []
+        lengths = []
+        for i in range(rng.randint(7, 14)):  # ~4-8 px long offshoots
+            p = (x % SIZE, y % SIZE)
+            pts.append(p)
+            lengths.append(arc)
+            if prev is not None:
+                arc += torus_dist(prev[0], prev[1], p[0], p[1])
+            prev = p
+            ang = angle0 + amp * math.sin(i * freq + ph) * 3.0
+            x += math.cos(ang) * 0.55
+            y += math.sin(ang) * 0.55
+        out.append((pts, lengths, axis, rng.uniform(0.5, 0.75)))  # branches run thinner
+    return out
 
 # ---------------------------------------------------------------- rendering
 
 def render_frame(veins, base_px, preset, frame, item_mask):
     width = preset["width"]
     ramp = preset["ramp"]
-    core = width / 2.0
-    edge = core + 0.8  # tight feathered blend into the base texture
 
     out = [list(p) for p in base_px]
     for py in range(SIZE):
@@ -142,14 +176,15 @@ def render_frame(veins, base_px, preset, frame, item_mask):
             x_eff = (px + frame * FLOW_PER_FRAME) % SIZE
             best = 0.0
             best_arc = 0.0
-            for (pts, lengths, phase, axis) in veins:
+            for (pts, lengths, axis, ws) in veins:
+                core_v = width * ws / 2.0
+                edge_v = core_v + 0.8
                 sx, sy = (x_eff, py) if axis == "h" else (px, y_eff)
                 d = min(torus_dist(sx, sy, vx, vy) for (vx, vy) in pts)
-                m = clamp01((edge - d) / (edge - core))
+                m = clamp01((edge_v - d) / (edge_v - core_v))
                 if m > best:
                     best = m
                     if pts:
-                        # find arc position for the glint
                         best_arc = min(zip(lengths, pts), key=lambda lp: torus_dist(sx, sy, lp[1][0], lp[1][1]))[0]
             if best <= 0.0:
                 continue
@@ -158,10 +193,11 @@ def render_frame(veins, base_px, preset, frame, item_mask):
             if item_mask is not None and a == 0:
                 continue  # never draw lava outside the item's own bounds
             if best > 0.0:
-                # constant brightness along the vein — the slow drift itself carries the flow.
-                # Only a very subtle moving glint keeps the molten surface alive.
-                shimmer = 0.97 + 0.05 * math.sin(px * 0.9 + py * 1.3 + frame * 1.9 + best_arc * 0.5)
-                intensity = clamp01(best) * shimmer
+                # A single slow glow wave travels along the vein (period = one tile of arc,
+                # matching the loop drift, so the loop is seamless): reads as molten magma
+                # current creeping through the channel rather than flickering.
+                glow = 0.84 + 0.16 * math.sin((best_arc - frame * FLOW_PER_FRAME) * math.tau / SIZE)
+                intensity = clamp01(best) * glow
                 t = clamp01(best)
                 if t < 0.4:
                     col = lerp3(ramp[0], ramp[1], t / 0.4)
@@ -169,9 +205,9 @@ def render_frame(veins, base_px, preset, frame, item_mask):
                     col = lerp3(ramp[1], ramp[2], (t - 0.4) / 0.4)
                 else:
                     col = lerp3(ramp[2], ramp[3], (t - 0.8) / 0.2)
-                # constant along-vein brightness; cross-section dark crust -> hot core only
-                col = tuple(min(255, int(c * (0.78 + 0.45 * intensity))) for c in col)
-                alpha_eff = clamp01(0.15 + best * 1.15)
+                # dark crust tones throughout; only the vein core warms toward magma orange
+                col = tuple(min(255, int(c * (0.72 + 0.40 * intensity))) for c in col)
+                alpha_eff = clamp01(0.18 + best * 1.1)
                 if item_mask is not None:
                     alpha_eff *= a / 255.0
                 r = int(lerp(r, col[0], alpha_eff))
@@ -253,7 +289,9 @@ def verify(preset, base, frames):
         # flags statistical noise from veins that happen to cross the wrap edge
         "seam_x_ok": report["seam_x_vs_interior"] <= 2.5,
         "seam_y_ok": report["seam_y_vs_interior"] <= 2.5,
-        "contrast_ok": all(report[f"frame{f}_mean_delta"] >= 15 for f in range(FRAMES)),
+        # dark magma tones: a lower mean delta than the bright ramps is intentional,
+        # but the veins must still read clearly against the base texture
+        "contrast_ok": all(report[f"frame{f}_mean_delta"] >= 10 for f in range(FRAMES)),
         # veins run the full tile height, so several thin veins inherently cover a large
         # share of a 16px tile; the design intent is thin lines, not a low coverage ratio
         "coverage_ok": 15.0 <= report["coverage_pct"] <= 65.0,
@@ -296,12 +334,12 @@ def main(argv=None):
         base = image_to_px(base_img)
 
         rng = random.Random(preset["seed"])
-        # random count and fully random placement/orientation per block; the torus keeps
-        # the result tileable regardless of layout
-        n = rng.randint(*preset["veins"])
-        veins = [make_vein(rng, preset["wander"],
-                           horizontal=rng.random() < preset["h_prob"])
-                 for _ in range(n)]
+        # One master vein crosses the tile; branches grow off it at random points.
+        # Layout, branch count and orientation are randomized per block; the torus keeps
+        # the result tileable regardless (different block types need not align).
+        master = make_master(rng, horizontal=rng.random() < preset["h_prob"])
+        branches = make_branches(rng, master, rng.randint(*preset["branches"]))
+        veins = [(master[0], master[1], master[2], 1.0)] + branches
         frames = [render_frame(veins, base, preset, f, base if args.item else None)
                   for f in range(FRAMES)]
 
