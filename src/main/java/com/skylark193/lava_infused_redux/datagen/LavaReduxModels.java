@@ -1,22 +1,29 @@
 package com.skylark193.lava_infused_redux.datagen;
 
+import java.util.Map;
 import java.util.stream.Stream;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.crusher.CrusherBlock;
+import com.skylark193.lava_infused_redux.dust.DustItems;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlock;
 
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TexturedModel;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -24,9 +31,33 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * Generates blockstates and block models for everything the mod registers:
  *  - the stone family as full cubes using the animated lava-vein textures;
  *  - the furnaces like vanilla's (orientable parent, lit variant) but with our veined
- *    top/side textures and the vanilla furnace front textures referenced by id.
+ *    top/side textures and the vanilla furnace front textures referenced by id;
+ *  - the crushers as cube_bottom_top blocks with the blender-top textures produced by
+ *    tools/lavavein/make_crushers.py;
+ *  - tinted flat client items for the auto-registered dusts, all sharing one generic
+ *    dust model (textures/item/dust.png) multiplied by a per-material constant tint.
  */
 public final class LavaReduxModels extends ModelProvider {
+    // constant multiply-tints for the generic dust icon (0xAARRGGBB). Materials not
+    // listed here get DEFAULT_DUST_TINT (light gray powder).
+    private static final Map<String, Integer> DUST_TINTS = Map.ofEntries(
+            Map.entry("iron", 0xFFBEA778),
+            Map.entry("gold", 0xFFE8C55A),
+            Map.entry("copper", 0xFFC57B4A),
+            Map.entry("coal", 0xFF3A3A3A),
+            Map.entry("lapis", 0xFF3B62A5),
+            Map.entry("redstone", 0xFFA32020),
+            Map.entry("osmium", 0xFFB5D6D2),
+            Map.entry("aluminum", 0xFFBFBFBF),
+            Map.entry("tin", 0xFFCFCFC8),
+            Map.entry("silver", 0xFFD3D9DC),
+            Map.entry("lead", 0xFF6E728A),
+            Map.entry("nickel", 0xFFB5B29B),
+            Map.entry("zinc", 0xFFA4A7AD),
+            Map.entry("uranium", 0xFF7BAE5B),
+            Map.entry("quartz", 0xFFE9E5DE));
+    private static final int DEFAULT_DUST_TINT = 0xFFC8C8C8;
+
     public LavaReduxModels(final PackOutput output) {
         super(output, LavaInfusedRedux.MODID);
     }
@@ -38,7 +69,10 @@ public final class LavaReduxModels extends ModelProvider {
 
     @Override
     protected Stream<? extends Holder<Item>> getKnownItems() {
-        return LavaInfusedRedux.ITEMS.getEntries().stream();
+        // block items from our DeferredRegister plus the dynamically registered dusts
+        return Stream.concat(
+                LavaInfusedRedux.ITEMS.getEntries().stream(),
+                DustItems.ourDustItems().stream().map(Item::builtInRegistryHolder));
     }
 
     @Override
@@ -48,9 +82,14 @@ public final class LavaReduxModels extends ModelProvider {
                 generateFurnace(blockModels, furnace);
                 continue;
             }
+            if (block.value() instanceof CrusherBlock crusher) {
+                generateCrusher(blockModels, crusher);
+                continue;
+            }
             // every plain mod block is a full cube using its own animated lava-vein texture
             blockModels.createTrivialBlock(block.value(), TexturedModel.CUBE);
         }
+        generateDustItemModels(itemModels);
         // no explicit item models for any block item: like vanilla's furnace, each item
         // resolves to its block model and renders as a 3D cube in inventories
         // deliberately not calling super: the default implementation runs vanilla's own
@@ -78,5 +117,39 @@ public final class LavaReduxModels extends ModelProvider {
                         BlockModelGenerators.plainVariant(litModel),
                         BlockModelGenerators.plainVariant(unlitModel)))
                 .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+    }
+
+    private static void generateCrusher(final BlockModelGenerators blockModels, final CrusherBlock crusher) {
+        // orientation-free cube_bottom_top: animated blender top, tier-material sides,
+        // plain side-textured bottom (all drawn by tools/lavavein/make_crushers.py)
+        final TextureMapping mapping = new TextureMapping()
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(crusher, "_top"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(crusher, "_bottom"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(crusher, "_side"));
+        final Identifier model = ModelTemplates.CUBE_BOTTOM_TOP.create(crusher, mapping, blockModels.modelOutput);
+        blockModels.blockStateOutput.accept(
+                MultiVariantGenerator.dispatch(crusher, BlockModelGenerators.plainVariant(model)));
+    }
+
+    private static void generateDustItemModels(final ItemModelGenerators itemModels) {
+        // one shared flat model (models/item/dust.png texture), then per-dust client item
+        // definitions carrying the constant material tint (see the acacia-leaves pattern:
+        // the tint multiplies the light-gray powder texture)
+        final Identifier sharedModel = ModelTemplates.FLAT_ITEM.create(
+                LavaInfusedRedux.id("item/dust"),
+                new TextureMapping().put(TextureSlot.LAYER0, new Material(LavaInfusedRedux.id("item/dust"))),
+                itemModels.modelOutput);
+        DustItems.dusts().forEach((material, dustId) -> {
+            if (!dustId.getNamespace().equals(LavaInfusedRedux.MODID)) {
+                return; // reused cross-mod dusts render with their own models
+            }
+            final Item dust = BuiltInRegistries.ITEM.get(dustId).map(Holder.Reference::value).orElse(null);
+            if (dust == null || dust == Items.AIR) {
+                return;
+            }
+            final int tint = DUST_TINTS.getOrDefault(material, DEFAULT_DUST_TINT);
+            itemModels.itemModelOutput.accept(dust,
+                    ItemModelUtils.tintedModel(sharedModel, ItemModelUtils.constantTint(tint)));
+        });
     }
 }

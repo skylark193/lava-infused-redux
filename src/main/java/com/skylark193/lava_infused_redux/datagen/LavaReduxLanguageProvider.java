@@ -1,6 +1,8 @@
 package com.skylark193.lava_infused_redux.datagen;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.crusher.CrusherTier;
+import com.skylark193.lava_infused_redux.dust.DustItems;
 
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
@@ -28,6 +30,23 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("block.lava_infused_redux.lava_infused_furnace_iron", "Iron Lava-Infused Furnace");
         add("block.lava_infused_redux.lava_infused_furnace_gold", "Golden Lava-Infused Furnace");
         add("block.lava_infused_redux.lava_infused_furnace_diamond", "Diamond Lava-Infused Furnace");
+
+        // crushers
+        add("block.lava_infused_redux.lava_crusher", "Lava-Infused Crusher");
+        add("block.lava_infused_redux.lava_crusher_iron", "Iron Lava-Infused Crusher");
+        add("block.lava_infused_redux.lava_crusher_gold", "Golden Lava-Infused Crusher");
+        add("block.lava_infused_redux.lava_crusher_diamond", "Diamond Lava-Infused Crusher");
+
+        // dust items registered for auto-detected raw ores (reused cross-mod dusts carry
+        // their own translations); "<Material> Dust" from the detected material name
+        DustItems.dusts().forEach((material, dustId) -> {
+            if (dustId.getNamespace().equals(LavaInfusedRedux.MODID)) {
+                add("item." + dustId.getNamespace() + "." + dustId.getPath(), titleCase(material) + " Dust");
+            }
+        });
+
+        // crusher GUI
+        add("lava_infused_redux.gui.crusher.speed", "Speed: %s%%");
 
         // furnace GUI stats fly-out
         add("lava_infused_redux.gui.furnace.info", "Toggle furnace stats");
@@ -65,5 +84,25 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.configuration.goldFurnaceSpeedPercent", "Golden Furnace Speed (%)");
         add("lava_infused_redux.configuration.diamondFurnaceSpeedPercent", "Diamond Furnace Speed (%)");
         add("lava_infused_redux.configuration.adjustFurnaceFuelToSpeed", "Adjust Furnace Fuel to Speed");
+        add("lava_infused_redux.configuration.crushers", "Crushers");
+        add("lava_infused_redux.configuration.baseCrusherSpeedPercent", "Base Crusher Speed (%)");
+        add("lava_infused_redux.configuration.ironCrusherSpeedPercent", "Iron Crusher Speed (%)");
+        add("lava_infused_redux.configuration.goldCrusherSpeedPercent", "Golden Crusher Speed (%)");
+        add("lava_infused_redux.configuration.diamondCrusherSpeedPercent", "Diamond Crusher Speed (%)");
+    }
+
+    /** "raw material name" style id -> "Raw Material" display text. */
+    private static String titleCase(final String material) {
+        final StringBuilder out = new StringBuilder();
+        for (final String part : material.split("[ _]")) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            if (!out.isEmpty()) {
+                out.append(' ');
+            }
+            out.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        }
+        return out.toString();
     }
 }

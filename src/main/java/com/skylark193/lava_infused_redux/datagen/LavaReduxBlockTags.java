@@ -44,5 +44,12 @@ public final class LavaReduxBlockTags extends IntrinsicHolderTagsProvider<Block>
             this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.blockFor(tier).get());
             this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.blockFor(tier).get());
         }
+
+        // crushers: same tool behaviour as the furnaces (stone pickaxe minimum)
+        for (final com.skylark193.lava_infused_redux.crusher.CrusherTier tier
+                : com.skylark193.lava_infused_redux.crusher.CrusherTier.values()) {
+            this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.crusherBlockFor(tier).get());
+            this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.crusherBlockFor(tier).get());
+        }
     }
 }

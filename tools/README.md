@@ -29,3 +29,12 @@ python -I tools/lavavein/generate_lavavein.py --preset lava-infused-stone --veri
 
 Outputs land in `src/main/resources/assets/lava_infused_redux/textures/block/` and are committed;
 regenerate them whenever a preset changes, then rebuild the mod.
+
+## Companion recipes
+
+- `lavavein/make_furnaces.py` — tiered furnace faces (veined fronts with the vanilla face
+  composited by palette). See the
+  [furnace texture recipe](../docs/development-guide.md#furnace-texture-recipe).
+- `lavavein/make_crushers.py` — crusher tiers with animated blender tops, plus the generic
+  dust icon. See the
+  [crusher texture recipe](../docs/development-guide.md#crusher-texture-recipe).

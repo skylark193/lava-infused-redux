@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "lava_infused_redux:item/dust",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -4282504
+      }
+    ]
+  }
+}

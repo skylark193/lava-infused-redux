@@ -7,7 +7,14 @@ import java.util.Set;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
+import com.skylark193.lava_infused_redux.crusher.CrusherBlock;
+import com.skylark193.lava_infused_redux.crusher.CrusherBlockEntity;
+import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
+import com.skylark193.lava_infused_redux.crusher.CrusherTier;
+import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
 import com.skylark193.lava_infused_redux.datagen.ModDataGenerators;
+import com.skylark193.lava_infused_redux.dust.DustItems;
+import com.skylark193.lava_infused_redux.dust.DustRecipeJsons;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlock;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
@@ -18,12 +25,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,6 +41,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -74,11 +83,25 @@ public class LavaInfusedRedux {
     public static final DeferredItem<BlockItem> LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM =
             ITEMS.registerSimpleBlockItem("lava_infused_cobbled_deepslate", LAVA_INFUSED_COBBLED_DEEPSLATE);
 
-    // Block-entity and menu type registers for the furnaces (registered on the mod bus below).
+    // Block-entity and menu type registers for the furnaces and crushers (mod bus below).
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, MODID);
+
+    // Custom recipe type for the crushers. Only crusher block entities ever query it, so
+    // "crushers only accept crushing recipes" holds by construction — anything else placed
+    // in the input simply never matches, and injected JSON recipes (DustRecipeJsons) cover
+    // raw ores from mods that did not exist at build time.
+    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
+            DeferredRegister.create(Registries.RECIPE_TYPE, MODID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
+
+    public static final DeferredHolder<RecipeType<?>, RecipeType<CrushingRecipe>> CRUSHING =
+            RECIPE_TYPES.register("crushing", () -> RecipeType.simple(id("crushing")));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<CrushingRecipe>> CRUSHING_SERIALIZER =
+            RECIPE_SERIALIZERS.register("crushing", () -> CrushingRecipe.SERIALIZER);
 
     // Tiered Lava-Infused furnaces: identical behaviour to the vanilla furnace (properties
     // are a full copy, including the light-when-lit function) but smelting at a tier speed
@@ -107,6 +130,33 @@ public class LavaInfusedRedux {
     public static final DeferredItem<BlockItem> LAVA_FURNACE_DIAMOND_ITEM =
             ITEMS.registerSimpleBlockItem(LavaFurnaceTier.DIAMOND.blockName(), LAVA_FURNACE_DIAMOND);
 
+    // Tiered Lava-Infused Crushers: automatic raw-ore -> 2x dust machines with a furnace-
+    // style speed ladder (150/175/200/225% by default, configurable). The base is a stone
+    // body with an animated blender top and lava veins; each upgrade is the tier's metal
+    // block with the same blender top. Hoppers feed raw ore in from above and pull dust
+    // out below.
+    public static final DeferredBlock<CrusherBlock> LAVA_CRUSHER =
+            BLOCKS.register(CrusherTier.BASE.blockName(),
+                    id -> new CrusherBlock(CrusherTier.BASE, crusherProperties(id)));
+    public static final DeferredBlock<CrusherBlock> LAVA_CRUSHER_IRON =
+            BLOCKS.register(CrusherTier.IRON.blockName(),
+                    id -> new CrusherBlock(CrusherTier.IRON, crusherProperties(id)));
+    public static final DeferredBlock<CrusherBlock> LAVA_CRUSHER_GOLD =
+            BLOCKS.register(CrusherTier.GOLD.blockName(),
+                    id -> new CrusherBlock(CrusherTier.GOLD, crusherProperties(id)));
+    public static final DeferredBlock<CrusherBlock> LAVA_CRUSHER_DIAMOND =
+            BLOCKS.register(CrusherTier.DIAMOND.blockName(),
+                    id -> new CrusherBlock(CrusherTier.DIAMOND, crusherProperties(id)));
+
+    public static final DeferredItem<BlockItem> LAVA_CRUSHER_ITEM =
+            ITEMS.registerSimpleBlockItem(CrusherTier.BASE.blockName(), LAVA_CRUSHER);
+    public static final DeferredItem<BlockItem> LAVA_CRUSHER_IRON_ITEM =
+            ITEMS.registerSimpleBlockItem(CrusherTier.IRON.blockName(), LAVA_CRUSHER_IRON);
+    public static final DeferredItem<BlockItem> LAVA_CRUSHER_GOLD_ITEM =
+            ITEMS.registerSimpleBlockItem(CrusherTier.GOLD.blockName(), LAVA_CRUSHER_GOLD);
+    public static final DeferredItem<BlockItem> LAVA_CRUSHER_DIAMOND_ITEM =
+            ITEMS.registerSimpleBlockItem(CrusherTier.DIAMOND.blockName(), LAVA_CRUSHER_DIAMOND);
+
     // Filled in the static block below; the entity factory lambdas reference the holders,
     // which is only legal once the fields are being assigned (not in an initializer).
     private static final Map<LavaFurnaceTier, DeferredHolder<BlockEntityType<?>,
@@ -131,6 +181,58 @@ public class LavaInfusedRedux {
                         return new LavaFurnaceMenu(containerId, inventory, tier);
                     })));
         }
+    }
+
+    // Same EnumMap pattern as the furnaces: filled in a static block because the entity
+    // factory lambdas reference the holders (legal only once the fields are assigned).
+    private static final Map<CrusherTier, DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<CrusherBlockEntity>>> CRUSHER_BE_TYPES = new EnumMap<>(CrusherTier.class);
+    private static final Map<CrusherTier, DeferredHolder<MenuType<?>,
+            MenuType<CrusherMenu>>> CRUSHER_MENU_TYPES = new EnumMap<>(CrusherTier.class);
+
+    static {
+        for (final CrusherTier tier : CrusherTier.values()) {
+            CRUSHER_BE_TYPES.put(tier, BLOCK_ENTITY_TYPES.register(tier.blockName(), () ->
+                    new BlockEntityType<CrusherBlockEntity>(
+                            (pos, state) -> new CrusherBlockEntity(
+                                    CRUSHER_BE_TYPES.get(tier).get(), pos, state, tier),
+                            Set.of(crusherBlockFor(tier).get()))));
+            CRUSHER_MENU_TYPES.put(tier, MENUS.register(tier.blockName(), () -> IMenuTypeExtension.create(
+                    (containerId, inventory, buf) -> {
+                        final BlockPos pos = buf.readBlockPos();
+                        final BlockEntity blockEntity = inventory.player.level().getBlockEntity(pos);
+                        if (blockEntity instanceof CrusherBlockEntity crusher) {
+                            return new CrusherMenu(containerId, inventory, crusher);
+                        }
+                        return new CrusherMenu(containerId, inventory, tier);
+                    })));
+        }
+    }
+
+    public static DeferredBlock<CrusherBlock> crusherBlockFor(final CrusherTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_CRUSHER;
+            case IRON -> LAVA_CRUSHER_IRON;
+            case GOLD -> LAVA_CRUSHER_GOLD;
+            case DIAMOND -> LAVA_CRUSHER_DIAMOND;
+        };
+    }
+
+    public static DeferredItem<BlockItem> crusherItemFor(final CrusherTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_CRUSHER_ITEM;
+            case IRON -> LAVA_CRUSHER_IRON_ITEM;
+            case GOLD -> LAVA_CRUSHER_GOLD_ITEM;
+            case DIAMOND -> LAVA_CRUSHER_DIAMOND_ITEM;
+        };
+    }
+
+    public static BlockEntityType<CrusherBlockEntity> crusherBlockEntityTypeFor(final CrusherTier tier) {
+        return CRUSHER_BE_TYPES.get(tier).get();
+    }
+
+    public static MenuType<CrusherMenu> crusherMenuTypeFor(final CrusherTier tier) {
+        return CRUSHER_MENU_TYPES.get(tier).get();
     }
 
     public static DeferredBlock<LavaFurnaceBlock> blockFor(final LavaFurnaceTier tier) {
@@ -166,6 +268,23 @@ public class LavaInfusedRedux {
                 .setId(ResourceKey.create(Registries.BLOCK, id));
     }
 
+    private static BlockBehaviour.Properties crusherProperties(final Identifier id) {
+        // mirrors the vanilla furnace properties (stone-pickaxe-minable, drop-safe) but is
+        // deliberately not ofFullCopy: the furnace copy carries its lit-emission light
+        // function, which would throw because our crushers have no LIT property
+        return BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                .strength(3.5F)
+                .requiresCorrectToolForDrops()
+                .sound(net.minecraft.world.level.block.SoundType.METAL)
+                .setId(ResourceKey.create(Registries.BLOCK, id));
+    }
+
+    /** Registry id in this mod's namespace. */
+    public static Identifier id(final String path) {
+        return Identifier.fromNamespaceAndPath(MODID, path);
+    }
+
     // Creative tab containing every block/item added by this mod, placed next to the
     // Building Blocks tab.
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> LAVA_INFUSED_TAB =
@@ -182,6 +301,12 @@ public class LavaInfusedRedux {
                         output.accept(LAVA_FURNACE_IRON_ITEM.get());
                         output.accept(LAVA_FURNACE_GOLD_ITEM.get());
                         output.accept(LAVA_FURNACE_DIAMOND_ITEM.get());
+                        for (final CrusherTier tier : CrusherTier.values()) {
+                            output.accept(crusherItemFor(tier).get());
+                        }
+                        // dusts this mod registered itself (auto-detected materials); reused
+                        // cross-mod dusts stay in their own mods' tabs
+                        DustItems.ourDustItems().forEach(dust -> output.accept(new ItemStack(dust)));
                     })
                     .build());
 
@@ -193,7 +318,15 @@ public class LavaInfusedRedux {
         ITEMS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
         MENUS.register(modEventBus);
+        RECIPE_TYPES.register(modEventBus);
+        RECIPE_SERIALIZERS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+
+        // Auto raw-ore dust support: dust items get registered once every mod's item
+        // registrations are in (see DustItems), and their crushing/smelting recipe JSONs are
+        // injected on every datapack recipe load (see DustRecipeJsons).
+        DustItems.registerOn(modEventBus);
+        DustRecipeJsons.registerOn(NeoForge.EVENT_BUS);
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);

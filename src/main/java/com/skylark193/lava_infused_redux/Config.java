@@ -1,5 +1,6 @@
 package com.skylark193.lava_infused_redux;
 
+import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -52,6 +53,29 @@ public class Config {
                     "more items per fuel.")
             .define("adjustFurnaceFuelToSpeed", true);
 
+    // Crusher speeds. Percentages of the base crushing rate (100% = 100 ticks per raw ore),
+    // allowed range 100-400, read live like the furnace speeds and shown in the crusher GUI.
+    public static final ModConfigSpec.IntValue BASE_CRUSHER_SPEED = BUILDER
+            .push("crushers")
+            .comment("Lava-Infused Crusher crushing speed as a percentage of the base rate (100-400).")
+            .defineInRange("baseCrusherSpeedPercent", CrusherTier.BASE.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue IRON_CRUSHER_SPEED = BUILDER
+            .comment("Iron Lava-Infused Crusher crushing speed as a percentage of the base rate (100-400).")
+            .defineInRange("ironCrusherSpeedPercent", CrusherTier.IRON.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue GOLD_CRUSHER_SPEED = BUILDER
+            .comment("Golden Lava-Infused Crusher crushing speed as a percentage of the base rate (100-400).")
+            .defineInRange("goldCrusherSpeedPercent", CrusherTier.GOLD.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue DIAMOND_CRUSHER_SPEED = BUILDER
+            .comment("Diamond Lava-Infused Crusher crushing speed as a percentage of the base rate (100-400).")
+            .defineInRange("diamondCrusherSpeedPercent", CrusherTier.DIAMOND.defaultSpeedPercent(), 100, 400);
+
+    static {
+        BUILDER.pop(); // closes the "crushers" section
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.pop().build();
 
     /** The configured smelting speed percentage (100-400) for a furnace tier. */
@@ -61,6 +85,16 @@ public class Config {
             case IRON -> IRON_FURNACE_SPEED.get();
             case GOLD -> GOLD_FURNACE_SPEED.get();
             case DIAMOND -> DIAMOND_FURNACE_SPEED.get();
+        };
+    }
+
+    /** The configured crushing speed percentage (100-400) for a crusher tier. */
+    public static int crusherSpeed(final CrusherTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_CRUSHER_SPEED.get();
+            case IRON -> IRON_CRUSHER_SPEED.get();
+            case GOLD -> GOLD_CRUSHER_SPEED.get();
+            case DIAMOND -> DIAMOND_CRUSHER_SPEED.get();
         };
     }
 }

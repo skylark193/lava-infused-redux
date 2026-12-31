@@ -53,6 +53,12 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
                     : com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier.values()) {
                 this.dropSelf(LavaInfusedRedux.blockFor(tier).get());
             }
+            // crushers likewise drop themselves (items in their slots spill via the
+            // vanilla inventory-drop path)
+            for (final com.skylark193.lava_infused_redux.crusher.CrusherTier tier
+                    : com.skylark193.lava_infused_redux.crusher.CrusherTier.values()) {
+                this.dropSelf(LavaInfusedRedux.crusherBlockFor(tier).get());
+            }
         }
 
         private LootTable.Builder lavaStoneDrops(final Block block) {

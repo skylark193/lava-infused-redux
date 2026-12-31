@@ -10,6 +10,21 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Added
+- Tiered Lava-Infused Crushers — Base (150%), Iron (175%), Golden (200%) and Diamond (225%)
+  automatic raw-ore machines: 1 raw ore → 2 dust, no fuel (time is the cost). Hoppers feed
+  raw ore in from above and pull dust out below; the GUI arrow doubles as a magma-orange
+  progress bar. Base is a veined Lava-Infused Stone body, upgrades are the tier's metal
+  block, all with a spinning animated blender top over glowing magma. Crafting mirrors the
+  furnaces: a ring of Lava-Infused Stone/Deepslate for the base, then tier-block rings
+  around the previous crusher. Stone-pickaxe minimum; always drops itself.
+- Automatic raw-ore dust system: raw ores from every loaded mod are detected (`raw_<material>`
+  naming), existing cross-mod dusts (e.g. FTB Materials) are reused instead of duplicated,
+  and missing dusts are registered with the mod's single generic dust icon tinted per
+  material. A `lava_infused_redux:crushing` recipe (1 raw ore → 2 dust) is injected for every
+  material — using `#c:raw_materials/<material>` tags when present so alternative raw ores
+  crush too — and a dust → ingot smelting recipe is added unless the game already smelts
+  that dust. Our dusts carry `#c:dusts` convention tags and appear in the creative tab.
+- Configuration: per-tier crusher speeds (100–400%, defaults 150/175/200/225), applied live.
 - Tiered Lava-Infused Furnaces — Base (150%), Iron (175%), Golden (200%) and Diamond (225%)
   smelting speed — full vanilla-furnace compatibility (hoppers, comparators, recipe book,
   light-when-lit). Each tier has its own animated textures: veined sides/top matching the
