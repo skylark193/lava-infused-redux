@@ -917,10 +917,12 @@ auto-registered dusts (see below); visually inspect the PNGs after regenerating.
 <ul>
 <li><code>dust/DustItems</code> scans the live item registry for <code>raw_&lt;material&gt;</code> items during the
   <strong>creative-mode-tab</strong> <code>RegisterEvent</code> (every mod's <code>DeferredRegister&lt;Item&gt;</code> has completed
-  by then, while the item registry is still unfrozen). Existing dusts named
-  <code>&lt;material&gt;_dust</code>/<code>dust_&lt;material&gt;</code> are reused; missing ones are registered directly via
-  <code>Registry.register</code> — never mutate the registry while iterating its key set. Datagen
-  models/tints/tags/lang all read <code>DustItems.ourDustIds()</code>.</li>
+  by then, while the item registry is still unfrozen). Our <code>dust_&lt;material&gt;</code> item is
+  registered directly via <code>Registry.register</code> for <strong>every</strong> detected material — even when
+  another mod already has a dust named <code>&lt;material&gt;_dust</code>/<code>dust_&lt;material&gt;</code>; that external
+  dust stays <em>canonical</em> (crushing/smelt recipes use it) while ours coexists, so our ids
+  never appear or vanish with the mod list. Never mutate the registry while iterating its
+  key set. Datagen models/tints/tags/lang all read <code>DustItems.ourDustIds()</code>.</li>
 <li><code>dust/DustRecipeJsons</code> listens for <code>ModifyRecipeJsonsEvent</code> (game bus, fired from
   <code>RecipeManager#prepare</code> on every datapack recipe reload) and injects JSON into
   <code>getRecipeJsons()</code>: a <code>lava_infused_redux:crushing</code> recipe per detected raw-ore item and
@@ -941,15 +943,19 @@ dust icon live in <code>LavaReduxModels.DUST_TINTS</code>; a material missing fr
 back to light gray until datagen is re-run with a curated entry.</p>
 <h3 id="save-survival-across-mod-churn">Save survival across mod churn<a class="headerlink" href="#save-survival-across-mod-churn" title="Permanent link">&para;</a></h3>
 <p>There is no save-side remap hook in modern NeoForge (the old <code>MissingMappingsEvent</code> is
-gone): when a registry id disappears, saved stacks referencing it decode to air.
-<code>DustItems</code> therefore <strong>never unregisters a dust once it has existed</strong> — every material we
-registered is remembered in <code>config/lava_infused_redux/dust_history.txt</code>. If a later mod
-install starts providing its own dust for such a material, the external dust becomes
-canonical (crushing/smelt recipes use it) while ours stays registered as a <em>legacy</em> item,
-and <code>DustRecipeJsons</code> injects shapeless 1:1 conversion recipes in both directions plus a
-concrete-id smelting recipe for the legacy dust. Nothing this mod can do about <em>other</em>
-mods' dust ids vanishing when that mod is removed — users should convert away before
-uninstalling.</p>
+gone): when a registry id disappears, saved stacks referencing it decode to air. The defence
+is <strong>id stability</strong>: <code>DustItems</code> registers our dust for every detected material and
+<strong>never unregisters it</strong>, whether or not another mod also has a dust — so saved stacks
+always resolve. Where an external dust is canonical, <code>DustRecipeJsons</code> injects 1:1 dust
+<em>reprocessing</em> recipes (<code>lava_infused_redux:crushing</code>) in both directions, plus a
+concrete-id smelting recipe for our dust when nothing already smelts it. Conversions are
+deliberately <strong>not</strong> crafting-grid recipes: mods like FTB Materials own single-item
+shapeless recipes for their dusts (dust → tiny piles), and a single-ingredient conversion
+would compete with those in the recipe book — one of the two would become unreachable.
+<code>config/lava_infused_redux/dust_history.txt</code> is belt-and-braces only: it remembers materials
+whose raw ores themselves disappeared with a removed mod, so those dust ids stay registered
+for old saves. Nothing this mod can do about <em>other</em> mods' dust ids vanishing when that mod
+is removed — users should convert away before uninstalling.</p>
 <h2 id="mixins">Mixins<a class="headerlink" href="#mixins" title="Permanent link">&para;</a></h2>
 <p>The mixin config (<code>lava_infused_redux.mixins.json</code>) is wired up and empty. Mixin classes go in
 <code>com.skylark193.lava_infused_redux.mixin</code>. Use MixinExtras (bundled with NeoForge) rather than
