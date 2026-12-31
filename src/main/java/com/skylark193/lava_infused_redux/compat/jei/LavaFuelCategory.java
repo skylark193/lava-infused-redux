@@ -1,8 +1,5 @@
 package com.skylark193.lava_infused_redux.compat.jei;
 
-import com.skylark193.lava_infused_redux.LavaInfusedRedux;
-import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
-
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -18,20 +15,20 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Shows every fuel item with the burn time and items-per-fuel a specific Lava-Infused
- * furnace tier actually gets, honouring the speed and fuel-adjustment config. The flame
- * in the furnace GUI opens this category (see {@link LavaFurnaceGuiHandler}).
+ * machine tier actually gets, honouring the speed and fuel-adjustment config. One
+ * category per machine tier (furnace and crusher alike); the flame in each machine GUI
+ * opens it (see {@link LavaFurnaceGuiHandler} / {@link LavaCrusherGuiHandler}).
  */
 public final class LavaFuelCategory implements IRecipeCategory<LavaFuelRecipe> {
     private final IRecipeType<LavaFuelRecipe> recipeType;
-    private final LavaFurnaceTier tier;
+    private final Component title;
     private final IDrawable icon;
 
-    public LavaFuelCategory(final IGuiHelper guiHelper, final LavaFurnaceTier tier,
-                            final IRecipeType<LavaFuelRecipe> recipeType) {
-        this.tier = tier;
+    public LavaFuelCategory(final IGuiHelper guiHelper, final ItemStack iconStack,
+                            final Component title, final IRecipeType<LavaFuelRecipe> recipeType) {
+        this.title = title;
         this.recipeType = recipeType;
-        this.icon = guiHelper.createDrawableIngredient(VanillaTypes.ITEM_STACK,
-                new ItemStack(LavaInfusedRedux.itemFor(tier).get()));
+        this.icon = guiHelper.createDrawableIngredient(VanillaTypes.ITEM_STACK, iconStack);
     }
 
     @Override
@@ -41,7 +38,7 @@ public final class LavaFuelCategory implements IRecipeCategory<LavaFuelRecipe> {
 
     @Override
     public Component getTitle() {
-        return Component.translatable("lava_infused_redux.jei.category.fuels." + tier.name().toLowerCase());
+        return title;
     }
 
     @Override
@@ -75,6 +72,10 @@ public final class LavaFuelCategory implements IRecipeCategory<LavaFuelRecipe> {
 
     private static void addValues(final ITooltipBuilder tooltip, final LavaFuelRecipe recipe) {
         tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.base_time", recipe.baseBurnTicks()));
+        if (recipe.bonusFuel()) {
+            tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.bonus_note",
+                    com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT));
+        }
         tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.adjusted_time", recipe.adjustedBurnTicks()));
         tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.items_per_fuel",
                 String.format("%.1f", recipe.itemsPerFuel())));

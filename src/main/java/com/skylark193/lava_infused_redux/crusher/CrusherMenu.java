@@ -28,6 +28,9 @@ public final class CrusherMenu extends AbstractContainerMenu {
     public static final int FUEL_SLOT = 1;
     public static final int OUTPUT_SLOT = 2;
     public static final int BONUS_SLOT = 3;
+    /** GUI position of the bonus output slot, beside the result slot (116, 35). */
+    public static final int BONUS_SLOT_X = 138;
+    public static final int BONUS_SLOT_Y = 35;
     /** Index of the first player-inventory slot (machine slots are 0..3). */
     private static final int PLAYER_SLOT_START = 4;
     /** Exclusive end of the player-inventory slot range (36 slots). */
@@ -86,7 +89,7 @@ public final class CrusherMenu extends AbstractContainerMenu {
             }
         });
         // bonus output: filled only by the Lava-Infused Coal double-output roll
-        this.addSlot(new Slot(this.crusher, CrusherBlockEntity.SLOT_BONUS, 138, 35) {
+        this.addSlot(new Slot(this.crusher, CrusherBlockEntity.SLOT_BONUS, BONUS_SLOT_X, BONUS_SLOT_Y) {
             @Override
             public boolean mayPlace(final ItemStack stack) {
                 return false;

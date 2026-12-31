@@ -102,9 +102,14 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jei.category.fuels.iron", "Iron Lava-Infused Furnace Fuels");
         add("lava_infused_redux.jei.category.fuels.gold", "Golden Lava-Infused Furnace Fuels");
         add("lava_infused_redux.jei.category.fuels.diamond", "Diamond Lava-Infused Furnace Fuels");
-        add("lava_infused_redux.jei.fuel.base_time", "Vanilla burn time: %s ticks");
-        add("lava_infused_redux.jei.fuel.adjusted_time", "Burn time in this furnace: %s ticks");
-        add("lava_infused_redux.jei.fuel.items_per_fuel", "Items smelted per fuel: %s");
+        add("lava_infused_redux.jei.category.crusher_fuels.base", "Crusher Fuels");
+        add("lava_infused_redux.jei.category.crusher_fuels.iron", "Iron Crusher Fuels");
+        add("lava_infused_redux.jei.category.crusher_fuels.gold", "Golden Crusher Fuels");
+        add("lava_infused_redux.jei.category.crusher_fuels.diamond", "Diamond Crusher Fuels");
+        add("lava_infused_redux.jei.fuel.base_time", "Base burn time: %s ticks");
+        add("lava_infused_redux.jei.fuel.adjusted_time", "Burn time in this machine: %s ticks");
+        add("lava_infused_redux.jei.fuel.items_per_fuel", "Items processed per fuel: %s");
+        add("lava_infused_redux.jei.fuel.bonus_note", "Bonus fuel: runs %s%% faster and rolls bonus outputs");
         add("lava_infused_redux.jei.category.crushing", "Crushing");
 
         add("lava_infused_redux.configuration.title", "Lava Infused Redux Configs");

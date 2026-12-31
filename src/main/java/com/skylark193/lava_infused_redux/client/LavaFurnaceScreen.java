@@ -42,9 +42,12 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
     public static final int FLYOUT_GAP = 4;
     public static final int FLYOUT_WIDTH = 112;
 
-    // clickable zones over the vanilla GUI's arrow and flame art (relative to GUI top-left)
-    public static final int ARROW_X = 83, ARROW_Y = 26, ARROW_W = 23, ARROW_H = 16;
-    public static final int FLAME_X = 25, FLAME_Y = 52, FLAME_W = 13, FLAME_H = 13;
+    // clickable zones over the vanilla GUI's arrow and flame art (relative to GUI
+    // top-left) — identical art positions in the furnace and crusher GUIs
+    public static final int ARROW_X = 79, ARROW_Y = 34, ARROW_W = 24, ARROW_H = 16;
+    public static final int FLAME_X = 56, FLAME_Y = 36, FLAME_W = 14, FLAME_H = 14;
+    /** Standard slot recess — the vanilla panel texture has no recess at the bonus slot. */
+    private static final Identifier SLOT_RECESS_SPRITE = Identifier.withDefaultNamespace("container/slot");
 
     private boolean statsOpen;
 
@@ -79,6 +82,22 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
         if (this.flyoutRenderer != null) {
             NeoForge.EVENT_BUS.unregister(this.flyoutRenderer);
             this.flyoutRenderer = null;
+        }
+    }
+
+    @Override
+    public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY,
+                                  final float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        // bonus output slot: the panel texture has no recess out here, so draw the
+        // standard one behind it (its item renders over this in the slot pass), with a
+        // faint gold "+" while it is empty
+        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SLOT_RECESS_SPRITE,
+                this.leftPos + LavaFurnaceMenu.BONUS_SLOT_X - 1,
+                this.topPos + LavaFurnaceMenu.BONUS_SLOT_Y - 1, 18, 18);
+        if (this.menu.slots.get(LavaFurnaceMenu.BONUS_MENU_SLOT).getItem().isEmpty()) {
+            CrusherScreen.drawBonusPlus(graphics, this.leftPos + LavaFurnaceMenu.BONUS_SLOT_X,
+                    this.topPos + LavaFurnaceMenu.BONUS_SLOT_Y);
         }
     }
 

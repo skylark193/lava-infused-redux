@@ -102,7 +102,9 @@ of ores per fuel as its furnace counterpart smelts (12 ores per coal; 16 with th
 
 - **Interface:** laid out exactly like the furnace GUI (same panel, same flame and
   progress arrows): raw ore top-left, fuel bottom-left, dust out the right slot, and a
-  bonus output slot beside it. Hoppers push ore in from above, fuel from the sides, and
+  bonus output slot beside it — drawn with its own slot recess and a faint gold "+" while
+  empty, so the extra output is visible even on the vanilla panel. Hoppers push ore in
+  from above, fuel from the sides, and
   pull dust out below (bonus slot first). An "i" button in
   the top-right opens the same stats fly-out as the furnaces: current speed, items left on
   the current fuel, remaining fuel time, time per item, the fuel-adjustment state, and the
@@ -194,13 +196,17 @@ values.
 
 ## Mod compatibility
 
-- **JEI** (optional): every furnace appears as a smelting catalyst. In the furnace GUI the
-  arrow is clickable (shows smelting recipes) and the flame opens a per-tier list of fuels
-  with their speed-adjusted burn time and items-per-fuel. The JEI panel is kept clear of the
-  stats fly-out while it is open. Every crusher is a catalyst for a **Crushing** category
-  listing every loaded `lava_infused_redux:crushing` recipe — raw ore → dust, lava-infused
-  ore blocks → materials, and the cross-mod dust conversions — so looking up any crusher or
-  dust in JEI shows how it is processed.
+- **JEI** (optional): every furnace appears as a smelting catalyst. In the machine GUIs
+  both the progress arrow and the flame are clickable: the arrow opens what that machine
+  makes (smelting for furnaces, the mod's **Crushing** category for crushers — raw ore →
+  dust, lava-infused ore blocks → materials, and the cross-mod dust conversions), and the
+  flame opens a **per-tier fuel list** showing every fuel with the burn time and
+  items-per-fuel that exact machine gets — computed from the current speed and
+  fuel-adjustment config (run `/jei reload` after changing it). Lava-Infused Coal is
+  flagged as a bonus fuel there, with its machine-only burn time and speed boost. Every
+  furnace and crusher is a catalyst for its own categories, so looking up any of them or
+  any dust in JEI shows how it is processed. The JEI panel is kept clear of the stats
+  fly-out while it is open.
 - **Jade** (optional): looking at any furnace shows its smelting speed and — while lit — the
   items its current fuel can still finish and the remaining burn time; looking at any
   crusher does the same for crushing. Both add a line while Lava-Infused Coal bonus fuel is

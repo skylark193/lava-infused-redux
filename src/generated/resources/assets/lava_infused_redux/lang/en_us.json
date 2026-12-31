@@ -77,12 +77,17 @@
   "lava_infused_redux.jade.fuel_time": "Fuel remaining: %ss",
   "lava_infused_redux.jade.items_left": "Items left to smelt: %s",
   "lava_infused_redux.jade.speed": "Smelting speed: %s%%",
+  "lava_infused_redux.jei.category.crusher_fuels.base": "Crusher Fuels",
+  "lava_infused_redux.jei.category.crusher_fuels.diamond": "Diamond Crusher Fuels",
+  "lava_infused_redux.jei.category.crusher_fuels.gold": "Golden Crusher Fuels",
+  "lava_infused_redux.jei.category.crusher_fuels.iron": "Iron Crusher Fuels",
   "lava_infused_redux.jei.category.crushing": "Crushing",
   "lava_infused_redux.jei.category.fuels.base": "Lava-Infused Furnace Fuels",
   "lava_infused_redux.jei.category.fuels.diamond": "Diamond Lava-Infused Furnace Fuels",
   "lava_infused_redux.jei.category.fuels.gold": "Golden Lava-Infused Furnace Fuels",
   "lava_infused_redux.jei.category.fuels.iron": "Iron Lava-Infused Furnace Fuels",
-  "lava_infused_redux.jei.fuel.adjusted_time": "Burn time in this furnace: %s ticks",
-  "lava_infused_redux.jei.fuel.base_time": "Vanilla burn time: %s ticks",
-  "lava_infused_redux.jei.fuel.items_per_fuel": "Items smelted per fuel: %s"
+  "lava_infused_redux.jei.fuel.adjusted_time": "Burn time in this machine: %s ticks",
+  "lava_infused_redux.jei.fuel.base_time": "Base burn time: %s ticks",
+  "lava_infused_redux.jei.fuel.bonus_note": "Bonus fuel: runs %s%% faster and rolls bonus outputs",
+  "lava_infused_redux.jei.fuel.items_per_fuel": "Items processed per fuel: %s"
 }
