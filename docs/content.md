@@ -87,9 +87,11 @@ comparator output, recipe book, light-when-lit, drop-contents) that smelts faste
 
 Four tiers of Lava-Infused Crusher: automatic raw-ore machines that turn **1 raw ore into
 2 dust** at a configurable speed. Like the furnaces they run on fuel (any furnace fuel
-works); base crushing takes 100 ticks per ore at 100% speed (2/3 of a second at the
-default 150%), and by default fuel burn scales with speed so every tier crushes the same
-number of items per fuel.
+works); each crusher keeps pace with its same-tier furnace — one ore takes as long as one
+smelt at the same speed setting (200 ticks per ore at 100%, 4/3 of a second at the default
+150%) — and by default fuel burn scales with speed so every tier crushes the same number
+of ores per fuel as its furnace counterpart smelts (12 ores per coal; 16 with the
+[bonus fuel](#bonus-fuel)).
 
 | Crusher | Default speed | Crafting |
 |---|---|---|
