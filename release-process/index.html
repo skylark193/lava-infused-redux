@@ -640,7 +640,9 @@ version (<code>./gradlew build -Pmod_version=X.Y.Z</code>), and the GitHub Relea
 auto-generated release notes from the merged commits. The latest release is always at:
 <a href="https://github.com/skylark193/lava-infused-redux/releases/latest">https://github.com/skylark193/lava-infused-redux/releases/latest</a></p>
 <p>Because every merged PR is released, merge cadence is release cadence — squash-merging a
-<code>feat:</code> PR publishes a new minor version moments later.</p>
+<code>feat:</code> PR publishes a new minor version moments later. Choose the type accordingly: new
+player-facing features are <code>feat:</code> (minor); texture-only or cosmetic refreshes, wording, and
+tool tweaks are <code>fix:</code>/<code>chore:</code> (patch).</p>
 <h2 id="what-gradleproperties-and-changelogmd-are-for-now">What <code>gradle.properties</code> and <code>CHANGELOG.md</code> are for now<a class="headerlink" href="#what-gradleproperties-and-changelogmd-are-for-now" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>mod_version</code> in <code>gradle.properties</code> is only the fallback for local/dev builds (and seeds
