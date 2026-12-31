@@ -87,9 +87,8 @@ Raw-ore dust coverage is **automatic** and cross-mod:
   an existing dust from another mod (e.g. FTB Materials' `<material>_dust`) is **reused**,
   otherwise a plain `lava_infused_redux:dust_<material>` item is registered, drawn with the
   mod's single generic dust icon tinted per material.
-- For every detected material a **crushing recipe** (1 raw ore → 2 dust) is injected, using
-  the `#c:raw_materials/<material>` convention tag as the input whenever it exists — so
-  alternative raw-ore items from other mods crush too.
+- A **crushing recipe** (1 raw ore → 2 dust) is injected for **every detected raw-ore item**
+  — including other mods' own `raw_<material>` items, each of which gets its own recipe.
 - For every dust a **dust → ingot smelting** recipe is injected (via `#c:dusts/<material>`
   and `#c:ingots/<material>` when present) — unless the game already smelts that dust, in
   which case nothing is added.
