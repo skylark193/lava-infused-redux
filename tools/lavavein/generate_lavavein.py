@@ -142,13 +142,19 @@ def make_branches(rng, master, count):
         angle0 = master_dir + rng.uniform(0.7, 1.5) * rng.choice((1.0, -1.0))
         ph = rng.uniform(0.0, math.tau)
         freq = rng.uniform(0.8, 1.4)
-        amp = rng.uniform(0.12, 0.28)
+        # ~60% of branches are long runners (12-19 px): they cross tile edges and keep
+        # going into the neighbouring blocks, just like the master vein. The rest are
+        # short offshoots for texture. Long branches meander gently so they read as
+        # continuous cracks.
+        long_branch = rng.random() < 0.6
+        steps = rng.randint(22, 34) if long_branch else rng.randint(7, 14)
+        amp = rng.uniform(0.06, 0.16) if long_branch else rng.uniform(0.12, 0.28)
         x, y = ax, ay
         arc = 0.0
         prev = None
         pts = []
         lengths = []
-        for i in range(rng.randint(7, 14)):  # ~4-8 px long offshoots
+        for i in range(steps):
             p = (x % SIZE, y % SIZE)
             pts.append(p)
             lengths.append(arc)
@@ -158,7 +164,8 @@ def make_branches(rng, master, count):
             ang = angle0 + amp * math.sin(i * freq + ph) * 3.0
             x += math.cos(ang) * 0.55
             y += math.sin(ang) * 0.55
-        out.append((pts, lengths, axis, rng.uniform(0.5, 0.75)))  # branches run thinner
+        ws = rng.uniform(0.55, 0.8) if long_branch else rng.uniform(0.5, 0.7)
+        out.append((pts, lengths, axis, ws))
     return out
 
 # ---------------------------------------------------------------- rendering

@@ -7,10 +7,11 @@ Reusable generator that produces the mod's animated lava-vein textures:
 - Reads **vanilla base textures** from a local patched Minecraft jar (default:
   `build/moddev/artifacts/minecraft-patched-*.jar`, produced by the Gradle build). Base textures
   are **never committed** to this repository.
-- Renders dark magma veins: one master vein crossing the whole block with random thinner
-  branches growing off it, flowing slowly along its own axis (vertical multi-frame PNG +
-  `.mcmeta`, 12 frames @ 24 ticks with interpolation ≈ 14.4 s seamless loop, including a glow
-  wave that creeps along the channel).
+- Renders dark magma veins: one master vein crossing the whole block, with thinner branches
+  off it — short offshoots and long runners (12–19 px) that cross tile edges and keep going
+  into neighbouring blocks — all flowing slowly along the master's axis (vertical multi-frame
+  PNG + `.mcmeta`, 12 frames @ 24 ticks with interpolation ≈ 14.4 s seamless loop, including
+  a glow wave that creeps along the channels).
 - **Block mode:** veins wrap on both axes (torus geometry) and the flow offset wraps per loop, so
   identical neighbouring blocks line up and the animation flows across the seam.
 - **Item mode (`--item`):** output is masked by the base texture's alpha, so lava never appears
