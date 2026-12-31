@@ -36,5 +36,13 @@ public final class LavaReduxBlockTags extends IntrinsicHolderTagsProvider<Block>
                         LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get(),
                         LavaInfusedRedux.LAVA_INFUSED_DEEPSLATE.get(),
                         LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get());
+
+        // furnaces: pickaxe-minable, and like the vanilla furnace require the correct
+        // tool to drop — never lost without a pickaxe
+        for (final com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier tier
+                : com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier.values()) {
+            this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.blockFor(tier).get());
+            this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.blockFor(tier).get());
+        }
     }
 }

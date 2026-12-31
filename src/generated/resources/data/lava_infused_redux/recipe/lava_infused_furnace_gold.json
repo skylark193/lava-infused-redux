@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "f": "lava_infused_redux:lava_infused_furnace_iron",
+    "t": "minecraft:gold_block"
+  },
+  "pattern": [
+    "ttt",
+    "tft",
+    "ttt"
+  ],
+  "result": {
+    "id": "lava_infused_redux:lava_infused_furnace_gold"
+  }
+}

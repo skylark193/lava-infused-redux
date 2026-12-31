@@ -9,6 +9,25 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ## [Unreleased]
 
+### Added
+- Tiered Lava-Infused Furnaces — Base (150%), Iron (175%), Golden (200%) and Diamond (225%)
+  smelting speed — full vanilla-furnace compatibility (hoppers, comparators, recipe book,
+  light-when-lit) with veined animated side/top textures; the furnace front reuses vanilla
+  art by reference.
+- Crafting: the base furnace is a ring of Lava-Infused Cobblestone and/or Cobbled Deepslate
+  (any mix); each upgrade wraps the previous tier's furnace in a ring of Iron/Gold/Diamond
+  blocks. Furnaces drop themselves and need a pickaxe.
+- Fuel economy: fuel burn time scales with the tier's speed by default, so every tier smelts
+  the same total items per fuel item; an idle furnace never consumes fuel. The scaling can be
+  disabled in config, making faster tiers smelt proportionally more per fuel.
+- Furnace GUI info button toggles a right-hand stats fly-out: current speed, items still
+  smeltable on the current fuel, remaining fuel time, time per item, and fuel adjustment mode.
+- Configuration: per-tier speed (100–400%) and the fuel-adjustment toggle; changes apply live
+  and are reflected in the GUI fly-out, Jade tooltip, and (after `/jei reload`) JEI fuel lists.
+- JEI: every furnace is a smelting catalyst; clicking the GUI arrow opens smelting recipes and
+  the flame opens a per-tier, speed-adjusted fuel list; JEI keeps clear of the open fly-out.
+  Jade tooltips show speed, items left to burn, and remaining fuel time.
+
 ## [0.2.4] - 2026-12-31
 
 ### Changed

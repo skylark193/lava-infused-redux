@@ -3,6 +3,10 @@
     "lava_infused_redux:lava_infused_stone",
     "lava_infused_redux:lava_infused_cobblestone",
     "lava_infused_redux:lava_infused_deepslate",
-    "lava_infused_redux:lava_infused_cobbled_deepslate"
+    "lava_infused_redux:lava_infused_cobbled_deepslate",
+    "lava_infused_redux:lava_infused_furnace",
+    "lava_infused_redux:lava_infused_furnace_iron",
+    "lava_infused_redux:lava_infused_furnace_gold",
+    "lava_infused_redux:lava_infused_furnace_diamond"
   ]
 }

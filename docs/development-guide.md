@@ -86,13 +86,27 @@ python -m venv .venv-tools
 ```
 
 It blends procedural animated veins into vanilla base textures (read from the patched
-Minecraft jar) and writes 6-frame vertical strip PNGs plus `.mcmeta` into
+Minecraft jar) and writes 12-frame vertical strip PNGs plus `.mcmeta` into
 `src/main/resources/assets/lava_infused_redux/textures/block/`. Veins are computed on a
 torus, so they wrap seamlessly across block borders; the flow offset completes exactly one
 tile per animation loop, so the loop is seamless too. `--verify` prints a report checking
 vein coverage, seam continuity, animation contrast, and loop continuity — keep it clean.
 Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
 `tools/README.md` for the full CLI.
+
+### Furnace texture recipe
+
+The four furnace tier textures come from the same pipeline via a companion script:
+
+```bash
+.venv-tools/Scripts/python -I tools/lavavein/make_furnaces.py --verify
+```
+
+The base furnace overlays veins on the vanilla furnace side/top; the iron/gold/diamond
+tiers overlay thinner veins (per-tier tuning so the metal stays readable) on their
+respective metal block textures. The lit/unlit furnace faces are **not** copied — the
+generated models reference `minecraft:block/furnace_front(_on)` directly, so no vanilla
+textures are redistributed.
 
 ## Mixins
 
