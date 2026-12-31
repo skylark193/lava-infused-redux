@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "lava_infused_redux:item/lava_infused_cobbled_deepslate"
+    "model": "lava_infused_redux:block/lava_infused_cobbled_deepslate"
   }
 }
