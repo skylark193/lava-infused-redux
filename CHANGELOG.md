@@ -11,12 +11,21 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ### Added
 - Tiered Lava-Infused Crushers — Base (150%), Iron (175%), Golden (200%) and Diamond (225%)
-  automatic raw-ore machines: 1 raw ore → 2 dust, no fuel (time is the cost). Hoppers feed
-  raw ore in from above and pull dust out below; the GUI arrow doubles as a magma-orange
-  progress bar. Base is a veined Lava-Infused Stone body, upgrades are the tier's metal
-  block, all with a spinning animated blender top over glowing magma. Crafting mirrors the
-  furnaces: a ring of Lava-Infused Stone/Deepslate for the base, then tier-block rings
-  around the previous crusher. Stone-pickaxe minimum; always drops itself.
+  automatic raw-ore machines: 1 raw ore → 2 dust. They run on any furnace fuel (an idle
+  crusher wastes none), and fuel burn scales with speed by default so every tier crushes
+  the same items per fuel (`adjustCrusherFuelToSpeed`, config). Hoppers feed raw ore in
+  from above, fuel from the sides and pull dust out below. Base is a veined Lava-Infused
+  Stone body, upgrades are the tier's metal block; the blender top spins only while the
+  crusher is actually processing (static face when idle). Crafting mirrors the furnaces: a
+  ring of Lava-Infused Stone/Deepslate for the base, then tier-block rings around the
+  previous crusher. Stone-pickaxe minimum; always drops itself.
+- Crusher GUI now matches the furnaces exactly: the vanilla furnace panel (ore, fuel and
+  output slots with flame and progress art), a centered tier title (Crusher / Iron Crusher
+  / Golden Crusher / Diamond Crusher) instead of the long block name, and an "i" button
+  with the same stats fly-out (speed, items left on the fuel, fuel time, time per item,
+  fuel-adjustment mode).
+- Configuration: per-tier crusher speeds (100–400%, defaults 150/175/200/225) and
+  `adjustCrusherFuelToSpeed`, applied live.
 - Automatic raw-ore dust system: raw ores from every loaded mod are detected (`raw_<material>`
   naming), existing cross-mod dusts (e.g. FTB Materials) are reused instead of duplicated,
   and missing dusts are registered with the mod's single generic dust icon tinted per
@@ -24,7 +33,6 @@ summary — keep `Unreleased` current and fold it into a version section when co
   material — using `#c:raw_materials/<material>` tags when present so alternative raw ores
   crush too — and a dust → ingot smelting recipe is added unless the game already smelts
   that dust. Our dusts carry `#c:dusts` convention tags and appear in the creative tab.
-- Configuration: per-tier crusher speeds (100–400%, defaults 150/175/200/225), applied live.
 - Tiered Lava-Infused Furnaces — Base (150%), Iron (175%), Golden (200%) and Diamond (225%)
   smelting speed — full vanilla-furnace compatibility (hoppers, comparators, recipe book,
   light-when-lit). Each tier has its own animated textures: veined sides/top matching the
@@ -42,6 +50,15 @@ summary — keep `Unreleased` current and fold it into a version section when co
 - JEI: every furnace is a smelting catalyst; clicking the GUI arrow opens smelting recipes and
   the flame opens a per-tier, speed-adjusted fuel list; JEI keeps clear of the open fly-out.
   Jade tooltips show speed, items left to burn, and remaining fuel time.
+- Jade tooltips for crushers: crushing speed, and — while it has fuel burning — the items
+  the current fuel can still crush plus the remaining burn time.
+
+### Changed
+- All animated textures (lava veins, furnace faces, crusher blender) now play with hard-cut
+  frames instead of cross-fading between steps, with more frames per loop (16 @ 18t for the
+  veins, 24 @ 4t for the blender) — no more blurry fade-into-each-step look.
+- Furnace GUI titles now show the tier (Furnace / Iron Furnace / Golden Furnace / Diamond
+  Furnace) instead of the plain vanilla "Furnace" on every tier.
 
 ### Fixed
 - The Lava Infused Redux creative tab appeared at the very start of the tab list (before

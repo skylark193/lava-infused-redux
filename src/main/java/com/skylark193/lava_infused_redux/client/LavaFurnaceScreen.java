@@ -52,7 +52,7 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
         super(menu, inventory, title, FILTER_NAME, TEXTURE, LIT_PROGRESS_SPRITE, BURN_PROGRESS_SPRITE, TABS);
     }
 
-    private @Nullable LavaFurnaceFlyoutRenderer flyoutRenderer;
+    private @Nullable LavaReduxFlyoutRenderer flyoutRenderer;
 
     @Override
     public void init() {
@@ -68,7 +68,7 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
         // which is required because JEI's exclusion areas only block its grid slots, while
         // its opaque panel background would otherwise cover anything the screen draws.
         if (this.flyoutRenderer == null) {
-            this.flyoutRenderer = new LavaFurnaceFlyoutRenderer();
+            this.flyoutRenderer = new LavaReduxFlyoutRenderer();
             NeoForge.EVENT_BUS.register(this.flyoutRenderer);
         }
     }

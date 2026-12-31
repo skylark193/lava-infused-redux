@@ -11,30 +11,37 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Menu shared by every crusher tier: a raw-ore input slot, a dust output slot (furnace-style
- * left-to-right layout), and the usual player inventory. Three synced data values drive the
- * progress bar: progress ticks, total ticks (constant), and the configured speed percent.
+ * Menu shared by every crusher tier, laid out exactly like the vanilla furnace (and the
+ * Lava-Infused furnaces): raw-ore input above, fuel below, dust output right. Fuel slots
+ * accept any furnace fuel (plus the empty-bucket quirk). Six synced data values drive the
+ * GUI burn/progress bars and the info fly-out, index-identical to
+ * {@link CrusherBlockEntity}'s data.
  */
 public final class CrusherMenu extends AbstractContainerMenu {
     public static final int INPUT_SLOT = 0;
-    public static final int OUTPUT_SLOT = 1;
+    public static final int FUEL_SLOT = 1;
+    public static final int OUTPUT_SLOT = 2;
 
     private final CrusherTier tier;
     private final Container crusher;
     @Nullable
     private final CrusherBlockEntity blockEntity;
     private final ContainerData data;
+    private final Level level;
 
     /** Fallback constructor (no block entity available, e.g. broken world data). */
     public CrusherMenu(final int containerId, final Inventory inventory, final CrusherTier tier) {
         super(LavaInfusedRedux.crusherMenuTypeFor(tier), containerId);
         this.tier = tier;
-        this.crusher = new SimpleContainer(2);
+        this.crusher = new SimpleContainer(3);
         this.blockEntity = null;
-        this.data = new SimpleContainerData(3);
+        this.data = new SimpleContainerData(CrusherBlockEntity.DATA_COUNT);
+        this.level = inventory.player.level();
         addCrusherContent(inventory);
     }
 
@@ -45,12 +52,24 @@ public final class CrusherMenu extends AbstractContainerMenu {
         this.crusher = blockEntity;
         this.blockEntity = blockEntity;
         this.data = blockEntity.getData();
-        checkContainerDataCount(this.data, 3);
+        checkContainerDataCount(this.data, CrusherBlockEntity.DATA_COUNT);
+        this.level = inventory.player.level();
         addCrusherContent(inventory);
     }
 
     private void addCrusherContent(final Inventory inventory) {
-        this.addSlot(new Slot(this.crusher, CrusherBlockEntity.SLOT_INPUT, 56, 35));
+        this.addSlot(new Slot(this.crusher, CrusherBlockEntity.SLOT_INPUT, 56, 17));
+        this.addSlot(new Slot(this.crusher, CrusherBlockEntity.SLOT_FUEL, 56, 53) {
+            @Override
+            public boolean mayPlace(final ItemStack stack) {
+                return isFuel(stack) || stack.is(Items.BUCKET); // empty bucket like vanilla
+            }
+
+            @Override
+            public int getMaxStackSize(final ItemStack stack) {
+                return stack.is(Items.BUCKET) ? 1 : super.getMaxStackSize(stack);
+            }
+        });
         this.addSlot(new Slot(this.crusher, CrusherBlockEntity.SLOT_OUTPUT, 116, 35) {
             @Override
             public boolean mayPlace(final ItemStack stack) {
@@ -94,6 +113,42 @@ public final class CrusherMenu extends AbstractContainerMenu {
         return getTotal() / (double) Math.max(1, getSpeedPercent()) / 20.0;
     }
 
+    /** Seconds of fuel left in the open crusher. */
+    public int getFuelSeconds() {
+        return data.get(CrusherBlockEntity.DATA_LIT_TIME) / 20;
+    }
+
+    /** Whole items the current fuel can still finish at the current speed. */
+    public int getItemsLeft() {
+        return data.get(CrusherBlockEntity.DATA_ITEMS_LEFT);
+    }
+
+    /** True when the burn flame should show in the GUI. */
+    public boolean isLit() {
+        return data.get(CrusherBlockEntity.DATA_LIT_TIME) > 0;
+    }
+
+    /** Fuel burn progress 0..1 for the GUI's burn arrow (lit time / last total). */
+    public float getLitProgress() {
+        int litDuration = data.get(CrusherBlockEntity.DATA_LIT_TOTAL);
+        if (litDuration == 0) {
+            litDuration = 200;
+        }
+        return net.minecraft.util.Mth.clamp(data.get(CrusherBlockEntity.DATA_LIT_TIME) / (float) litDuration, 0.0F, 1.0F);
+    }
+
+    /** Crush progress 0..1 for the GUI's process arrow. */
+    public float getBurnProgress() {
+        final int current = data.get(CrusherBlockEntity.DATA_PROGRESS);
+        final int total = data.get(CrusherBlockEntity.DATA_TOTAL);
+        return total != 0 && current != 0
+                ? net.minecraft.util.Mth.clamp(current / (float) total, 0.0F, 1.0F) : 0.0F;
+    }
+
+    private boolean isFuel(final ItemStack stack) {
+        return CrusherBlockEntity.isFuel(this.level, stack);
+    }
+
     @Override
     public boolean stillValid(final Player player) {
         return this.blockEntity == null || this.blockEntity.stillValid(player);
@@ -106,16 +161,23 @@ public final class CrusherMenu extends AbstractContainerMenu {
         if (slot.hasItem()) {
             final ItemStack slotStack = slot.getItem();
             final ItemStack copy = slotStack.copy();
-            if (index <= OUTPUT_SLOT) {
-                // crusher slots -> player inventory
-                if (!this.moveItemStackTo(slotStack, 2, 38, true)) {
+            if (index == OUTPUT_SLOT) {
+                // output slot -> player inventory
+                if (!this.moveItemStackTo(slotStack, 3, 39, true)) {
                     return original;
                 }
-            } else if (index <= 37) {
-                // player inventory -> input slot
-                if (!this.moveItemStackTo(slotStack, INPUT_SLOT, INPUT_SLOT + 1, false)) {
+            } else if (index != INPUT_SLOT && index != FUEL_SLOT) {
+                // player inventory: crushables to the input, fuel to the fuel slot,
+                // otherwise just shuttle between the two inventory halves (vanilla pattern)
+                if (isFuel(slotStack)) {
+                    if (!this.moveItemStackTo(slotStack, FUEL_SLOT, FUEL_SLOT + 1, false)) {
+                        return original;
+                    }
+                } else if (!this.moveItemStackTo(slotStack, INPUT_SLOT, INPUT_SLOT + 1, false)) {
                     return original;
                 }
+            } else if (!this.moveItemStackTo(slotStack, 3, 39, false)) {
+                return original;
             }
             if (slotStack.isEmpty()) {
                 slot.set(ItemStack.EMPTY);

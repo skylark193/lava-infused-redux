@@ -72,6 +72,13 @@ public class Config {
             .comment("Diamond Lava-Infused Crusher crushing speed as a percentage of the base rate (100-400).")
             .defineInRange("diamondCrusherSpeedPercent", CrusherTier.DIAMOND.defaultSpeedPercent(), 100, 400);
 
+    public static final ModConfigSpec.BooleanValue ADJUST_CRUSHER_FUEL_TO_SPEED = BUILDER
+            .comment("When true (default), each crusher tier burns fuel faster so that every tier",
+                    "crushes the same total number of items per fuel item.",
+                    "When false, fuel burns at its normal rate and faster tiers crush proportionally",
+                    "more items per fuel.")
+            .define("adjustCrusherFuelToSpeed", true);
+
     static {
         BUILDER.pop(); // closes the "crushers" section
     }

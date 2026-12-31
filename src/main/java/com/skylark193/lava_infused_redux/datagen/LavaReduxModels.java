@@ -120,15 +120,25 @@ public final class LavaReduxModels extends ModelProvider {
     }
 
     private static void generateCrusher(final BlockModelGenerators blockModels, final CrusherBlock crusher) {
-        // orientation-free cube_bottom_top: animated blender top, tier-material sides,
-        // plain side-textured bottom (all drawn by tools/lavavein/make_crushers.py)
-        final TextureMapping mapping = new TextureMapping()
+        // orientation-free cube_bottom_top, two variants (all drawn by
+        // tools/lavavein/make_crushers.py): running=true shows the animated blender top,
+        // running=false the static top_idle frame, so the blender only spins while the
+        // crusher is actually processing
+        final TextureMapping running = new TextureMapping()
                 .put(TextureSlot.TOP, TextureMapping.getBlockTexture(crusher, "_top"))
                 .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(crusher, "_bottom"))
                 .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(crusher, "_side"));
-        final Identifier model = ModelTemplates.CUBE_BOTTOM_TOP.create(crusher, mapping, blockModels.modelOutput);
-        blockModels.blockStateOutput.accept(
-                MultiVariantGenerator.dispatch(crusher, BlockModelGenerators.plainVariant(model)));
+        final TextureMapping idle = new TextureMapping()
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(crusher, "_top_idle"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(crusher, "_bottom"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(crusher, "_side"));
+        final Identifier runningModel = ModelTemplates.CUBE_BOTTOM_TOP.create(crusher, running, blockModels.modelOutput);
+        final Identifier idleModel =
+                ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(crusher, "_idle", idle, blockModels.modelOutput);
+        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(crusher)
+                .with(BlockModelGenerators.createBooleanModelDispatch(CrusherBlock.RUNNING,
+                        BlockModelGenerators.plainVariant(runningModel),
+                        BlockModelGenerators.plainVariant(idleModel))));
     }
 
     private static void generateDustItemModels(final ItemModelGenerators itemModels) {
