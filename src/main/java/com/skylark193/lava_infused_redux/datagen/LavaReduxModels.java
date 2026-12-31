@@ -149,10 +149,9 @@ public final class LavaReduxModels extends ModelProvider {
                 LavaInfusedRedux.id("item/dust"),
                 new TextureMapping().put(TextureSlot.LAYER0, new Material(LavaInfusedRedux.id("item/dust"))),
                 itemModels.modelOutput);
-        DustItems.dusts().forEach((material, dustId) -> {
-            if (!dustId.getNamespace().equals(LavaInfusedRedux.MODID)) {
-                return; // reused cross-mod dusts render with their own models
-            }
+        // every dust we register (canonical or legacy); reused cross-mod dusts render with
+        // their own models and are not part of ourDustIds()
+        DustItems.ourDustIds().forEach((material, dustId) -> {
             final Item dust = BuiltInRegistries.ITEM.get(dustId).map(Holder.Reference::value).orElse(null);
             if (dust == null || dust == Items.AIR) {
                 return;

@@ -2,7 +2,6 @@ package com.skylark193.lava_infused_redux.datagen;
 
 import java.util.concurrent.CompletableFuture;
 
-import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.dust.DustItems;
 
 import net.minecraft.core.Holder;
@@ -33,10 +32,9 @@ public final class LavaReduxItemTags extends IntrinsicHolderTagsProvider<Item> {
     @Override
     protected void addTags(final HolderLookup.Provider provider) {
         final Registry<Item> items = BuiltInRegistries.ITEM;
-        DustItems.dusts().forEach((material, dustId) -> {
-            if (!dustId.getNamespace().equals(LavaInfusedRedux.MODID)) {
-                return;
-            }
+        // all dusts we register ourselves, legacy ones included — the tag entry keeps them
+        // valid dust inputs for other mods' tag-driven recipes when datagen sees them
+        DustItems.ourDustIds().forEach((material, dustId) -> {
             final Item dust = items.get(dustId).map(Holder.Reference::value).orElse(null);
             if (dust == null) {
                 return;

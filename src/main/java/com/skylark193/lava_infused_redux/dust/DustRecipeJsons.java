@@ -32,6 +32,10 @@ import net.neoforged.neoforge.event.ModifyRecipeJsonsEvent;
  *       when the loaded recipe set already smelts that dust, and when no ingot item can be
  *       found for the material (via {@code #c:ingots/<material>} or a {@code <material>_ingot}
  *       item id).</li>
+ *   <li>for materials where our dust was kept as a <em>legacy</em> item while another mod's
+ *       dust became canonical (see {@link DustItems}): shapeless 1:1 conversion recipes in
+ *       both directions, and a concrete-id smelting recipe for the legacy dust unless it is
+ *       already smelted directly or via a tag it actually belongs to.</li>
  * </ul>
  *
  * Injecting into the recipe JSON map (rather than adding recipe classes) is what makes
@@ -64,6 +68,109 @@ public final class DustRecipeJsons {
             addCrushingRecipe(jsons, items, material, dustId);
             addDustSmeltingRecipe(jsons, items, material, dustId);
         });
+        // legacy dusts (kept registered for old saves while an external dust is canonical):
+        // make them convertible both ways and keep them smeltable
+        DustItems.legacyDusts().forEach((material, oursId) -> {
+            final Identifier canonical = DustItems.dusts().get(material);
+            if (canonical != null && !canonical.equals(oursId)) {
+                addConversionRecipes(jsons, material, oursId, canonical);
+            }
+            addLegacySmeltingRecipe(jsons, items, material, oursId);
+        });
+    }
+
+    // ------------------------------------------------------------------ legacy dust support
+
+    /**
+     * Shapeless 1:1 conversions between our legacy dust and the now-canonical external dust,
+     * so pre-existing stacks can be turned into whatever the current setup produces.
+     */
+    private static void addConversionRecipes(final Map<Identifier, JsonElement> jsons,
+                                             final String material, final Identifier oursId,
+                                             final Identifier canonicalId) {
+        jsons.putIfAbsent(LavaInfusedRedux.id("dust_conversion/" + material + "_to_canonical"),
+                shapelessConversion(oursId.toString(), canonicalId.toString()));
+        jsons.putIfAbsent(LavaInfusedRedux.id("dust_conversion/" + material + "_to_legacy"),
+                shapelessConversion(canonicalId.toString(), oursId.toString()));
+    }
+
+    private static JsonObject shapelessConversion(final String ingredient, final String result) {
+        final JsonObject recipe = new JsonObject();
+        recipe.addProperty("type", "minecraft:crafting_shapeless");
+        final JsonObject ingredientObject = new JsonObject();
+        ingredientObject.addProperty("item", ingredient);
+        final com.google.gson.JsonArray ingredients = new com.google.gson.JsonArray();
+        ingredients.add(ingredientObject);
+        recipe.add("ingredients", ingredients);
+        final JsonObject resultObject = new JsonObject();
+        resultObject.addProperty("id", result);
+        resultObject.addProperty("count", 1);
+        recipe.add("result", resultObject);
+        return recipe;
+    }
+
+    /**
+     * Guarantees the legacy dust still smelts even though it is not a member of the
+     * external dust's convention tag: a concrete-id smelting recipe, skipped when some
+     * loaded smelting recipe already consumes exactly this legacy item or the tag
+     * demonstrably contains it.
+     */
+    private static void addLegacySmeltingRecipe(final Map<Identifier, JsonElement> jsons,
+                                                final RegistryOps.RegistryInfo<Item> items,
+                                                final String material, final Identifier oursId) {
+        final Optional<String> ingot = firstIngotFor(items, material);
+        if (ingot.isEmpty() || concreteSmeltsItem(jsons, oursId)) {
+            return;
+        }
+        final TagKey<Item> dustTag = conventionTag("dusts/" + material);
+        final boolean coveredByTag = boundTag(items, dustTag)
+                .map(set -> set.stream().anyMatch(holder -> oursId.equals(holderItemName(holder))))
+                .orElse(false);
+        if (coveredByTag) {
+            return;
+        }
+
+        final JsonObject recipe = new JsonObject();
+        recipe.addProperty("type", "minecraft:smelting");
+        recipe.addProperty("ingredient", oursId.toString());
+        final JsonObject result = new JsonObject();
+        result.addProperty("id", ingot.get());
+        recipe.add("result", result);
+        recipe.addProperty("cookingtime", SMELT_COOK_TIME);
+        recipe.addProperty("experience", SMELT_EXPERIENCE);
+
+        jsons.putIfAbsent(LavaInfusedRedux.id("smelting/legacy_dust_" + material), recipe);
+    }
+
+    /** True when a loaded smelting recipe names this exact item as its ingredient. */
+    private static boolean concreteSmeltsItem(final Map<Identifier, JsonElement> jsons, final Identifier itemId) {
+        for (final JsonElement element : jsons.values()) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            final JsonObject recipe = element.getAsJsonObject();
+            if (!"minecraft:smelting".equals(optString(recipe, "type"))) {
+                continue;
+            }
+            final JsonElement ingredient = recipe.get("ingredient");
+            if (ingredient != null && ingredientResolvesTo(ingredient, itemId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean ingredientResolvesTo(final JsonElement ingredient, final Identifier itemId) {
+        final String value;
+        if (ingredient.isJsonPrimitive()) {
+            value = ingredient.getAsString();
+        } else if (ingredient.isJsonObject()) {
+            final String item = optString(ingredient.getAsJsonObject(), "item");
+            return item != null && item.equals(itemId.toString());
+        } else {
+            return false;
+        }
+        return !value.startsWith("#") && value.equals(itemId.toString());
     }
 
     // ------------------------------------------------------------------ crushing
