@@ -880,12 +880,19 @@ visually inspect the PNGs after regenerating.</p>
   <code>Registry.register</code> — never mutate the registry while iterating its key set. Datagen
   models/tints/tags/lang all read <code>DustItems.dusts()</code>.</li>
 <li><code>dust/DustRecipeJsons</code> listens for <code>ModifyRecipeJsonsEvent</code> (game bus, fired from
-  <code>RecipeManager#prepare</code> on every datapack recipe reload — <code>#c:</code> tags and other mods'
-  content are fully loaded there) and injects JSON into <code>getRecipeJsons()</code>: a
-  <code>lava_infused_redux:crushing</code> recipe per material and a vanilla smelting dust → ingot
-  recipe when none smelts that dust yet. Prefer tag-form ingredients
-  (<code>#c:raw_materials/...</code>, <code>#c:dusts/...</code>, <code>#c:ingots/...</code>) so cross-mod items participate.</li>
+  <code>RecipeManager#prepare</code> on every datapack recipe reload) and injects JSON into
+  <code>getRecipeJsons()</code>: a <code>lava_infused_redux:crushing</code> recipe per detected raw-ore item and
+  a vanilla smelting dust → ingot recipe when none smelts that dust yet.</li>
 </ul>
+<p>⚠ <strong>26.1 lazy-tag trap:</strong> at this hook the item-registry lookup hands out
+  <code>HolderSet.Named</code> proxies that are <em>present but unbound</em> — <code>get(TagKey)</code> returns a
+  present <code>Optional</code> for any tag key, and touching its contents (<code>stream()</code>, <code>size()</code>, …)
+  throws <code>IllegalStateException: Trying to access unbound tag …</code> and fails the whole
+  resource reload. Never resolve tag contents here; guard every read with
+  <code>HolderSet.Named#isBound()</code> and fall back to concrete item ids (<code>&lt;material&gt;_ingot</code>
+  searches go through <code>BuiltInRegistries.ITEM</code>, whose <em>elements</em> are always bound).
+  Injecting a <code>#tag</code> <strong>string</strong> into recipe JSON is still fine — vanilla resolves those
+  lazily, after tags bind.</p>
 <p>The crusher only ever queries <code>LavaInfusedRedux.CRUSHING</code>, so it accepts crushing recipes
 by construction — no filtering of other recipe types needed. Tint colours for the generic
 dust icon live in <code>LavaReduxModels.DUST_TINTS</code>; a material missing from the table falls

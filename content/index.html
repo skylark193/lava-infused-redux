@@ -863,9 +863,8 @@ per ore at 100% speed, so 2/3 of a second at the default 150%).</p>
   an existing dust from another mod (e.g. FTB Materials' <code>&lt;material&gt;_dust</code>) is <strong>reused</strong>,
   otherwise a plain <code>lava_infused_redux:dust_&lt;material&gt;</code> item is registered, drawn with the
   mod's single generic dust icon tinted per material.</li>
-<li>For every detected material a <strong>crushing recipe</strong> (1 raw ore → 2 dust) is injected, using
-  the <code>#c:raw_materials/&lt;material&gt;</code> convention tag as the input whenever it exists — so
-  alternative raw-ore items from other mods crush too.</li>
+<li>A <strong>crushing recipe</strong> (1 raw ore → 2 dust) is injected for <strong>every detected raw-ore item</strong>
+  — including other mods' own <code>raw_&lt;material&gt;</code> items, each of which gets its own recipe.</li>
 <li>For every dust a <strong>dust → ingot smelting</strong> recipe is injected (via <code>#c:dusts/&lt;material&gt;</code>
   and <code>#c:ingots/&lt;material&gt;</code> when present) — unless the game already smelts that dust, in
   which case nothing is added.</li>
