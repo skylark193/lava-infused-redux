@@ -7,6 +7,10 @@
     "lava_infused_redux:lava_infused_furnace",
     "lava_infused_redux:lava_infused_furnace_iron",
     "lava_infused_redux:lava_infused_furnace_gold",
-    "lava_infused_redux:lava_infused_furnace_diamond"
+    "lava_infused_redux:lava_infused_furnace_diamond",
+    "lava_infused_redux:lava_crusher",
+    "lava_infused_redux:lava_crusher_iron",
+    "lava_infused_redux:lava_crusher_gold",
+    "lava_infused_redux:lava_crusher_diamond"
   ]
 }

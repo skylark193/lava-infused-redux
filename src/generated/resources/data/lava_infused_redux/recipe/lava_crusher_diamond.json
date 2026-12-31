@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "c": "lava_infused_redux:lava_crusher_gold",
+    "t": "minecraft:diamond_block"
+  },
+  "pattern": [
+    "ttt",
+    "tct",
+    "ttt"
+  ],
+  "result": {
+    "id": "lava_infused_redux:lava_crusher_diamond"
+  }
+}

@@ -18,6 +18,11 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
   (225%) furnaces with configurable per-tier speeds, constant items-per-fuel (fuel burn
   scales with speed by default), an in-GUI stats fly-out, and optional **JEI** recipe/fuel
   integration and **Jade** tooltips.
+- **Tiered Lava-Infused Crushers** — automatic raw-ore → 2× dust machines (150/175/200/225%
+  speeds) with animated blender tops, hopper I/O, and a progress-arrow GUI.
+- **Automatic raw-ore dust system** — raw ores from every loaded mod are detected; existing
+  cross-mod dusts are reused, missing ones get tinted generic dust items; crushing and
+  dust → ingot smelting recipes are injected using `#c:` convention tags.
 - **Overworld worldgen** — granite-like lava-vein ore deposits that only replace stone (or
   deepslate), plus opt-in **retroactive generation** for existing chunks via config toggles
   (all off by default).

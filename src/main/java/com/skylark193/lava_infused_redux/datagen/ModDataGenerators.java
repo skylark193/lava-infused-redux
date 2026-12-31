@@ -43,6 +43,7 @@ public final class ModDataGenerators {
         event.addProvider(new LavaReduxLanguageProvider(output));
         event.addProvider(new LavaReduxLootTableProvider(output, lookup));
         event.addProvider(new LavaReduxBlockTags(output, lookup));
+        event.addProvider(new LavaReduxItemTags(output, lookup));
         event.addProvider(new RecipeProvider.Runner(output, lookup) {
             @Override
             protected RecipeProvider createRecipeProvider(final HolderLookup.Provider registries,

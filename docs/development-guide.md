@@ -111,6 +111,44 @@ whose colour exists in `furnace_side` count as stony background and are replaced
 the dark mouth, frame seams and lit coals are kept — so each tier gets its own face with
 veins flowing around it.
 
+### Crusher texture recipe
+
+The four crusher tier textures (and the generic dust icon) come from a companion script:
+
+```bash
+.venv-tools/Scripts/python -I tools/lavavein/make_crushers.py --verify
+```
+
+Textures are named after the block ids (`lava_crusher[_tier]_{side,top,bottom}`). The base
+seeds veins from Lava-Infused Stone, the iron/gold/diamond tiers from their metal blocks
+(thinner veins per tier). Every tier gets a 12-frame animated top: a dark blender pit with
+a metal rim and a 3-blade impeller rotating 30° per frame over a magma glow; the side strip
+gets the tier's veins, and the bottom reuses the side. It also writes the grayscale
+`textures/item/dust.png` powder-mound icon used by auto-registered dusts (see below);
+visually inspect the PNGs after regenerating.
+
+## Dusts and recipe injection
+
+The automatic raw-ore dust system spans two classes and only works as a pair:
+
+- `dust/DustItems` scans the live item registry for `raw_<material>` items during the
+  **creative-mode-tab** `RegisterEvent` (every mod's `DeferredRegister<Item>` has completed
+  by then, while the item registry is still unfrozen). Existing dusts named
+  `<material>_dust`/`dust_<material>` are reused; missing ones are registered directly via
+  `Registry.register` — never mutate the registry while iterating its key set. Datagen
+  models/tints/tags/lang all read `DustItems.dusts()`.
+- `dust/DustRecipeJsons` listens for `ModifyRecipeJsonsEvent` (game bus, fired from
+  `RecipeManager#prepare` on every datapack recipe reload — `#c:` tags and other mods'
+  content are fully loaded there) and injects JSON into `getRecipeJsons()`: a
+  `lava_infused_redux:crushing` recipe per material and a vanilla smelting dust → ingot
+  recipe when none smelts that dust yet. Prefer tag-form ingredients
+  (`#c:raw_materials/...`, `#c:dusts/...`, `#c:ingots/...`) so cross-mod items participate.
+
+The crusher only ever queries `LavaInfusedRedux.CRUSHING`, so it accepts crushing recipes
+by construction — no filtering of other recipe types needed. Tint colours for the generic
+dust icon live in `LavaReduxModels.DUST_TINTS`; a material missing from the table falls
+back to light gray until datagen is re-run with a curated entry.
+
 ## Mixins
 
 The mixin config (`lava_infused_redux.mixins.json`) is wired up and empty. Mixin classes go in

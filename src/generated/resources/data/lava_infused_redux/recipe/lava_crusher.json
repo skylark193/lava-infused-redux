@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "s": [
+      "lava_infused_redux:lava_infused_stone",
+      "lava_infused_redux:lava_infused_deepslate"
+    ]
+  },
+  "pattern": [
+    "sss",
+    "s s",
+    "sss"
+  ],
+  "result": {
+    "id": "lava_infused_redux:lava_crusher"
+  }
+}
