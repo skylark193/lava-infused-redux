@@ -9,6 +9,15 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ## [Unreleased]
 
+### Changed
+- **Crushers now run at their same-tier furnace's pace.** One ore now takes as long as one
+  smelt at the same speed setting (base 200 ticks at 100%, not 100), so a crusher processes
+  items — and consumes fuel — at exactly the rate of the furnace it is named after: 12 ores
+  per coal like a furnace smelts 12 items (16 with Lava-Infused Coal bonus fuel), where
+  crushers previously worked twice as fast on double the fuel. Speed settings themselves
+  (the 150/175/200/225% tier ladder and the config range) are unchanged — crushes just take
+  twice as long at any given setting.
+
 ### Added
 - Lava-Infused materials: **Coal, Redstone, Lapis Lazuli and Diamond** each as a glowing,
   veined ore block, a material item, and a storage block — exact copies of the vanilla

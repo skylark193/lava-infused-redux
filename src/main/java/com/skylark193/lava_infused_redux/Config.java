@@ -53,8 +53,10 @@ public class Config {
                     "more items per fuel.")
             .define("adjustFurnaceFuelToSpeed", true);
 
-    // Crusher speeds. Percentages of the base crushing rate (100% = 100 ticks per raw ore),
-    // allowed range 100-400, read live like the furnace speeds and shown in the crusher GUI.
+    // Crusher speeds. Percentages of the base crushing rate (100% = 200 ticks per raw ore
+    // — the per-item pace of a vanilla furnace, so each crusher matches its same-tier
+    // furnace), allowed range 100-400, read live like the furnace speeds and shown in the
+    // crusher GUI.
     public static final ModConfigSpec.IntValue BASE_CRUSHER_SPEED = BUILDER
             .push("crushers")
             .comment("Lava-Infused Crusher crushing speed as a percentage of the base rate (100-400).")

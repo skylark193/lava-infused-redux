@@ -185,7 +185,8 @@ public class LavaInfusedRedux {
             ITEMS.registerSimpleBlockItem(LavaFurnaceTier.DIAMOND.blockName(), LAVA_FURNACE_DIAMOND);
 
     // Tiered Lava-Infused Crushers: automatic raw-ore -> 2x dust machines with a furnace-
-    // style speed ladder (150/175/200/225% by default, configurable). The base is a stone
+    // style speed ladder (150/175/200/225% by default, configurable) paced so each tier
+    // processes items at exactly the rate of its same-tier furnace. The base is a stone
     // body with an animated blender top and lava veins; each upgrade is the tier's metal
     // block with the same blender top. Hoppers feed raw ore in from above and pull dust
     // out below.

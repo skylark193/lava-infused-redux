@@ -37,8 +37,8 @@ import org.jspecify.annotations.Nullable;
  * below), plus a fourth bonus output slot that only the Lava-Infused Coal fuel cycle feeds
  * (see {@link com.skylark193.lava_infused_redux.machine.MachineBonus}; recipes are gated on
  * both output slots having room). It runs the mod's injected {@link CrushingRecipe}s — raw
- * ore in, 2x dust out —
- * at the tier's configured speed, consuming fuel like the furnaces do: the burn timer only
+ * ore in, 2x dust out — at the tier's configured speed, paced like its same-tier furnace
+ * (one ore per furnace-smelt at equal settings), consuming fuel like the furnaces do: the burn timer only
  * runs while there is something to crush onto, and with
  * {@code adjustCrusherFuelToSpeed} (default) every tier crushes the same number of items
  * per fuel item. While the machine is actually processing, the block's
@@ -46,8 +46,13 @@ import org.jspecify.annotations.Nullable;
  * the spinning animation to a static face.
  */
 public final class CrusherBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
-    /** Base ticks per crush at 100% speed; totals are tracked x100 like the furnaces. */
-    public static final int BASE_CRUSH_TICKS = 100;
+    /**
+     * Base ticks per crush at 100% speed: 200, the same per-item pace as a vanilla
+     * furnace's standard smelt — with matching speed settings a crusher always keeps pace
+     * with, and burns the same items-per-fuel as, its same-tier furnace. Totals are
+     * tracked x100 like the furnaces.
+     */
+    public static final int BASE_CRUSH_TICKS = 200;
     public static final int TICK_SCALE = 100;
     /** Progress decay per tick while unlit, mirroring the furnaces' cool-down. */
     private static final int CRUSH_COOL_SPEED = 2;
