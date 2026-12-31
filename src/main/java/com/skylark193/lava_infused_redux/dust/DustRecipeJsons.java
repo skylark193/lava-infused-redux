@@ -32,10 +32,10 @@ import net.neoforged.neoforge.event.ModifyRecipeJsonsEvent;
  *       when the loaded recipe set already smelts that dust, and when no ingot item can be
  *       found for the material (via {@code #c:ingots/<material>} or a {@code <material>_ingot}
  *       item id).</li>
- *   <li>for materials where our dust was kept as a <em>legacy</em> item while another mod's
- *       dust became canonical (see {@link DustItems}): shapeless 1:1 conversion recipes in
- *       both directions, and a concrete-id smelting recipe for the legacy dust unless it is
- *       already smelted directly or via a tag it actually belongs to.</li>
+ *   <li>for materials where our dust coexists with another mod's canonical dust (see
+ *       {@link DustItems}): 1:1 dust-reprocessing {@code crushing} recipes in both
+ *       directions, plus a concrete-id smelting recipe for our dust unless it is already
+ *       smelted directly or via a tag it demonstrably belongs to.</li>
  * </ul>
  *
  * Injecting into the recipe JSON map (rather than adding recipe classes) is what makes
@@ -68,45 +68,37 @@ public final class DustRecipeJsons {
             addCrushingRecipe(jsons, items, material, dustId);
             addDustSmeltingRecipe(jsons, items, material, dustId);
         });
-        // legacy dusts (kept registered for old saves while an external dust is canonical):
-        // make them convertible both ways and keep them smeltable
-        DustItems.legacyDusts().forEach((material, oursId) -> {
+        // dusts of ours that coexist with another mod's canonical dust (or survive from an
+        // older install): 1:1 crusher conversions between the two, and a smelting recipe
+        // that names our dust concretely unless it is demonstrably smelted already
+        DustItems.ourDustIds().forEach((material, oursId) -> {
             final Identifier canonical = DustItems.dusts().get(material);
             if (canonical != null && !canonical.equals(oursId)) {
                 addConversionRecipes(jsons, material, oursId, canonical);
             }
-            addLegacySmeltingRecipe(jsons, items, material, oursId);
+            if (canonical == null || !canonical.equals(oursId)) {
+                addLegacySmeltingRecipe(jsons, items, material, oursId);
+            }
         });
     }
 
-    // ------------------------------------------------------------------ legacy dust support
+    // ------------------------------------------------------------------ coexisting dust support
 
     /**
-     * Shapeless 1:1 conversions between our legacy dust and the now-canonical external dust,
-     * so pre-existing stacks can be turned into whatever the current setup produces.
+     * 1:1 dust reprocessing in the Crusher between our dust and the canonical external
+     * dust, both directions. Deliberately <em>not</em> crafting-grid conversions: mods
+     * like FTB Materials own single-item shapeless recipes for their dusts (dust -> tiny
+     * piles), and a single-ingredient conversion would compete with those in the recipe
+     * book — whichever loaded first would make the other unreachable. The crusher's own
+     * recipe type keeps the two worlds fully separate.
      */
     private static void addConversionRecipes(final Map<Identifier, JsonElement> jsons,
                                              final String material, final Identifier oursId,
                                              final Identifier canonicalId) {
-        jsons.putIfAbsent(LavaInfusedRedux.id("dust_conversion/" + material + "_to_canonical"),
-                shapelessConversion(oursId.toString(), canonicalId.toString()));
-        jsons.putIfAbsent(LavaInfusedRedux.id("dust_conversion/" + material + "_to_legacy"),
-                shapelessConversion(canonicalId.toString(), oursId.toString()));
-    }
-
-    private static JsonObject shapelessConversion(final String ingredient, final String result) {
-        final JsonObject recipe = new JsonObject();
-        recipe.addProperty("type", "minecraft:crafting_shapeless");
-        final JsonObject ingredientObject = new JsonObject();
-        ingredientObject.addProperty("item", ingredient);
-        final com.google.gson.JsonArray ingredients = new com.google.gson.JsonArray();
-        ingredients.add(ingredientObject);
-        recipe.add("ingredients", ingredients);
-        final JsonObject resultObject = new JsonObject();
-        resultObject.addProperty("id", result);
-        resultObject.addProperty("count", 1);
-        recipe.add("result", resultObject);
-        return recipe;
+        jsons.putIfAbsent(LavaInfusedRedux.id("crushing/dust_" + material + "_to_canonical"),
+                crushingJson(oursId.toString(), canonicalId, 1));
+        jsons.putIfAbsent(LavaInfusedRedux.id("crushing/dust_" + material + "_to_registered"),
+                crushingJson(canonicalId.toString(), oursId, 1));
     }
 
     /**
@@ -201,13 +193,17 @@ public final class DustRecipeJsons {
         }
     }
 
-    private static JsonObject crushingJson(final String ingredient, final Identifier dustId) {
+    private static JsonObject crushingJson(final String ingredient, final Identifier resultDust) {
+        return crushingJson(ingredient, resultDust, DUST_PER_RAW_ORE);
+    }
+
+    private static JsonObject crushingJson(final String ingredient, final Identifier resultDust, final int count) {
         final JsonObject recipe = new JsonObject();
         recipe.addProperty("type", LavaInfusedRedux.MODID + ":crushing");
         recipe.addProperty("ingredient", ingredient);
         final JsonObject result = new JsonObject();
-        result.addProperty("id", dustId.toString());
-        result.addProperty("count", DUST_PER_RAW_ORE);
+        result.addProperty("id", resultDust.toString());
+        result.addProperty("count", count);
         recipe.add("result", result);
         return recipe;
     }

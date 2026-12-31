@@ -46,16 +46,15 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  * (see {@link DustRecipeJsons}) and the generated tags/lang/models — datagen runs inside a
  * real game, so it sees exactly these registrations.
  *
- * <p><b>Save-safe churn:</b> a dust this mod once registered is never unregistered again.
- * Every material we registered for is remembered in
- * {@code config/lava_infused_redux/dust_history.txt}; if a later mod install starts
- * providing its own dust for such a material (so the external dust becomes canonical), we
- * still register our old dust as a <em>legacy</em> item — otherwise every {@code
- * lava_infused_redux:dust_*} stack in chests, inventories and item frames in existing
- * saves would decode to air the moment the id disappears. {@link DustRecipeJsons} then
- * injects shapeless conversion recipes between legacy and canonical dusts, and makes sure
- * the legacy dust still smelts. (The reverse — another mod's dust disappearing — is not
- * something this mod can rescue; convert before uninstalling.)</p>
+ * <p><b>Save-safe churn:</b> our dust is registered for <em>every</em> detected material,
+ * even when another mod's dust is canonical for it — so our id never appears or vanishes
+ * with the mod list and saved {@code lava_infused_redux:dust_*} stacks can never decode to
+ * air. Where an external dust wins, ours lives alongside it (visible in the creative tab,
+ * smeltable, and linked to the canonical dust by the 1:1 dust-reprocessing recipes
+ * {@link DustRecipeJsons} injects into the Crusher). Materials a previous run registered
+ * but this run stopped detecting entirely are additionally remembered in
+ * {@code config/lava_infused_redux/dust_history.txt}. (Another mod removing its own dust
+ * is not something we can rescue; convert away before uninstalling.)</p>
  */
 public final class DustItems {
     /** Item-path pattern of a raw-ore item, capturing the material name. */
@@ -109,51 +108,56 @@ public final class DustItems {
             rawOres.computeIfAbsent(material, m -> new java.util.ArrayList<>()).add(itemId);
         }
 
-        final Set<String> history = loadDustHistory();
-
+        // our dust is registered for EVERY detected material — even where another mod's
+        // dust is canonical — so our id never appears/disappears with the mod list and
+        // saved stacks can never decode to air; where an external dust wins, ours lives
+        // alongside it and DustRecipeJsons links the two via crusher conversions
         for (final var entry : reusedDusts.entrySet()) {
             DUSTS.put(entry.getKey(), entry.getValue());
-            // external dust is canonical now — but old saves may still hold our dust id
-            // from a run before that mod existed: keep ours registered as a legacy item
-            if (history.contains(entry.getKey())) {
-                registerOwnDust(items, entry.getKey(), true);
-            }
+            registerOwnDust(items, entry.getKey(), true);
         }
         for (final String material : missingDustMaterials) {
             registerOwnDust(items, material, false);
         }
         rawOres.forEach((material, ids) ->
                 RAW_ORES.put(material, java.util.List.copyOf(ids)));
+
+        // belt and braces: materials a previous run registered but this run stopped
+        // detecting (raw ore mod removed) keep their dust item alive for old saves
+        final Set<String> history = loadDustHistory();
+        for (final String material : history) {
+            if (!OUR_REGISTERED.containsKey(material) && !rawOres.containsKey(material)) {
+                registerOwnDust(items, material, true);
+            }
+        }
         saveDustHistory(history);
     }
 
-    private static void registerOwnDust(final Registry<Item> items, final String material, final boolean legacy) {
+    /** material -> our registered dust id, canonical or coexisting, across all runs. */
+    private static final Map<String, Identifier> OUR_REGISTERED = new TreeMap<>();
+
+    private static void registerOwnDust(final Registry<Item> items, final String material, final boolean coexisting) {
         final Identifier ours = LavaInfusedRedux.id("dust_" + material);
         final Item registered = Registry.register(items, ours,
                 new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, ours))));
-        if (!legacy) {
+        if (!coexisting) {
             DUSTS.put(material, ours);
-        } else {
+        } else if (DUSTS.containsKey(material)) {
+            // an external dust is canonical for a currently detected material
             LEGACY_OURS.put(material, ours);
-        }
+        } // else: history-only material — no raw ore now, dust kept for old saves
+        OUR_REGISTERED.put(material, ours);
         OUR_ITEMS.put(material, registered);
     }
 
-    /** Materials for which our dust is kept alive while another mod's dust is canonical. */
-    public static Map<String, Identifier> legacyDusts() {
+    /** Materials for which our dust is kept alive alongside another mod's canonical dust. */
+    public static Map<String, Identifier> coexistingDusts() {
         return LEGACY_OURS;
     }
 
-    /** material -> our {@code dust_<material>} id, for every dust we registered (canonical or legacy). */
+    /** material -> our {@code dust_<material>} id, for every dust we ever registered. */
     public static Map<String, Identifier> ourDustIds() {
-        final Map<String, Identifier> ids = new TreeMap<>();
-        DUSTS.forEach((material, dust) -> {
-            if (dust.getNamespace().equals(LavaInfusedRedux.MODID)) {
-                ids.put(material, dust);
-            }
-        });
-        ids.putAll(LEGACY_OURS);
-        return ids;
+        return OUR_REGISTERED;
     }
 
     // ------------------------------------------------------------- registration history
@@ -186,12 +190,7 @@ public final class DustItems {
 
     private static void saveDustHistory(final Set<String> history) {
         final Set<String> entries = new TreeSet<>(history);
-        DUSTS.forEach((material, dust) -> {
-            if (dust.getNamespace().equals(LavaInfusedRedux.MODID)) {
-                entries.add(material);
-            }
-        });
-        entries.addAll(LEGACY_OURS.keySet());
+        entries.addAll(OUR_REGISTERED.keySet());
         try {
             final Path file = dustHistoryFile();
             Files.createDirectories(file.getParent());

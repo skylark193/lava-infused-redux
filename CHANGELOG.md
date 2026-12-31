@@ -11,14 +11,20 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ### Added
 - Dust continuity across mod changes: a dust this mod registered is never unregistered
-  again — materials we ever used are remembered, so if another mod (e.g. FTB Materials)
-  later starts providing its own dust, existing `lava_infused_redux:dust_*` items in saves
-  survive as legacy items instead of vanishing. Shapeless 1:1 conversion recipes link our
-  legacy dusts and the other mod's dust in both directions, and legacy dusts keep their
-  own smelting recipe. (Items from the *other* mod can't be rescued when that mod is
-  removed — convert before uninstalling.)
+  again, so `lava_infused_redux:dust_*` items in saves can never vanish — including when
+  another mod (e.g. FTB Materials) provides its own dust for the same material, where both
+  dusts now exist side by side. 1:1 conversion recipes link our dust and the other mod's
+  dust in both directions through the Crusher (reprocessing, not the crafting grid), and
+  our dusts keep their own smelting recipe. (Items from the *other* mod can't be rescued
+  when that mod is removed — convert before uninstalling.)
 
 ### Fixed
+- Dust continuity from 0.6.0 was ineffective when a dust mod (e.g. FTB Materials) was
+  installed *after* this mod had already run: our dust items were gone and no conversion
+  recipes appeared. Our dust is now registered for every detected material regardless of
+  other mods' dusts. The conversions were also moved out of the crafting grid and into
+  Crusher reprocessing, so they can no longer collide with single-item crafting recipes
+  other mods own for their dusts (such as FTB Materials' tiny dust piles).
 - The crusher's stats fly-out (and its flame and progress arrow) never updated while the
   crusher ran: the block entity's synced data never reached the client. Changed values are
   now written back through the menu's data slots into the client-side block entity, exactly

@@ -141,10 +141,12 @@ The automatic raw-ore dust system spans two classes and only works as a pair:
 
 - `dust/DustItems` scans the live item registry for `raw_<material>` items during the
   **creative-mode-tab** `RegisterEvent` (every mod's `DeferredRegister<Item>` has completed
-  by then, while the item registry is still unfrozen). Existing dusts named
-  `<material>_dust`/`dust_<material>` are reused; missing ones are registered directly via
-  `Registry.register` — never mutate the registry while iterating its key set. Datagen
-  models/tints/tags/lang all read `DustItems.ourDustIds()`.
+  by then, while the item registry is still unfrozen). Our `dust_<material>` item is
+  registered directly via `Registry.register` for **every** detected material — even when
+  another mod already has a dust named `<material>_dust`/`dust_<material>`; that external
+  dust stays *canonical* (crushing/smelt recipes use it) while ours coexists, so our ids
+  never appear or vanish with the mod list. Never mutate the registry while iterating its
+  key set. Datagen models/tints/tags/lang all read `DustItems.ourDustIds()`.
 - `dust/DustRecipeJsons` listens for `ModifyRecipeJsonsEvent` (game bus, fired from
   `RecipeManager#prepare` on every datapack recipe reload) and injects JSON into
   `getRecipeJsons()`: a `lava_infused_redux:crushing` recipe per detected raw-ore item and
@@ -168,15 +170,19 @@ back to light gray until datagen is re-run with a curated entry.
 ### Save survival across mod churn
 
 There is no save-side remap hook in modern NeoForge (the old `MissingMappingsEvent` is
-gone): when a registry id disappears, saved stacks referencing it decode to air.
-`DustItems` therefore **never unregisters a dust once it has existed** — every material we
-registered is remembered in `config/lava_infused_redux/dust_history.txt`. If a later mod
-install starts providing its own dust for such a material, the external dust becomes
-canonical (crushing/smelt recipes use it) while ours stays registered as a *legacy* item,
-and `DustRecipeJsons` injects shapeless 1:1 conversion recipes in both directions plus a
-concrete-id smelting recipe for the legacy dust. Nothing this mod can do about *other*
-mods' dust ids vanishing when that mod is removed — users should convert away before
-uninstalling.
+gone): when a registry id disappears, saved stacks referencing it decode to air. The defence
+is **id stability**: `DustItems` registers our dust for every detected material and
+**never unregisters it**, whether or not another mod also has a dust — so saved stacks
+always resolve. Where an external dust is canonical, `DustRecipeJsons` injects 1:1 dust
+*reprocessing* recipes (`lava_infused_redux:crushing`) in both directions, plus a
+concrete-id smelting recipe for our dust when nothing already smelts it. Conversions are
+deliberately **not** crafting-grid recipes: mods like FTB Materials own single-item
+shapeless recipes for their dusts (dust → tiny piles), and a single-ingredient conversion
+would compete with those in the recipe book — one of the two would become unreachable.
+`config/lava_infused_redux/dust_history.txt` is belt-and-braces only: it remembers materials
+whose raw ores themselves disappeared with a removed mod, so those dust ids stay registered
+for old saves. Nothing this mod can do about *other* mods' dust ids vanishing when that mod
+is removed — users should convert away before uninstalling.
 
 ## Mixins
 
