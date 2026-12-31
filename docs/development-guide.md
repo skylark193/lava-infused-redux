@@ -102,11 +102,14 @@ The four furnace tier textures come from the same pipeline via a companion scrip
 .venv-tools/Scripts/python -I tools/lavavein/make_furnaces.py --verify
 ```
 
+Textures are named after the block ids (`lava_infused_furnace[_tier]_{side,top,front,front_on}`).
 The base furnace overlays veins on the vanilla furnace side/top; the iron/gold/diamond
 tiers overlay thinner veins (per-tier tuning so the metal stays readable) on their
-respective metal block textures. The lit/unlit furnace faces are **not** copied — the
-generated models reference `minecraft:block/furnace_front(_on)` directly, so no vanilla
-textures are redistributed.
+respective metal block textures. The front/front_on textures reuse the side's animated
+vein strip and composite the vanilla furnace face on top by palette: vanilla front pixels
+whose colour exists in `furnace_side` count as stony background and are replaced, while
+the dark mouth, frame seams and lit coals are kept — so each tier gets its own face with
+veins flowing around it.
 
 ## Mixins
 

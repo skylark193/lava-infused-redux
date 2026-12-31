@@ -12,8 +12,8 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ### Added
 - Tiered Lava-Infused Furnaces — Base (150%), Iron (175%), Golden (200%) and Diamond (225%)
   smelting speed — full vanilla-furnace compatibility (hoppers, comparators, recipe book,
-  light-when-lit) with veined animated side/top textures; the furnace front reuses vanilla
-  art by reference.
+  light-when-lit). Each tier has its own animated textures: veined sides/top matching the
+  tier material, and fronts with the furnace face composited over the veined block.
 - Crafting: the base furnace is a ring of Lava-Infused Cobblestone and/or Cobbled Deepslate
   (any mix); each upgrade wraps the previous tier's furnace in a ring of Iron/Gold/Diamond
   blocks. Furnaces drop themselves and need a pickaxe.
@@ -27,6 +27,14 @@ summary — keep `Unreleased` current and fold it into a version section when co
 - JEI: every furnace is a smelting catalyst; clicking the GUI arrow opens smelting recipes and
   the flame opens a per-tier, speed-adjusted fuel list; JEI keeps clear of the open fly-out.
   Jade tooltips show speed, items left to burn, and remaining fuel time.
+
+### Fixed
+- Furnace side/top/front textures were missing in-game (model texture names didn't match the
+  generated texture files).
+- All furnace tiers shared the vanilla front; each tier now gets its own veined face with
+  lit/unlit variants.
+- Lava-Infused stone-family items rendered as flat 2D icons; they now render as 3D blocks
+  like normal block items.
 
 ## [0.2.4] - 2026-12-31
 

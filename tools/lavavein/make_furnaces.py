@@ -2,14 +2,18 @@
 """
 Furnace-tier texture generator for Lava Infused Redux.
 
-Composes the four tiered furnace textures by reusing the lava-vein pipeline in
-generate_lavavein.py:
+Composes the four tiered furnace textures (named after their block ids) by reusing the
+lava-vein pipeline in generate_lavavein.py:
 
-- Base tier: vanilla furnace side/top textures with dark magma veins running through them.
-- Iron/Gold/Diamond tiers: the corresponding vanilla block texture as the base, with the
-  same vein treatment.
-- The furnace face reuses the vanilla furnace front (and lit variant) by model reference
-  (`minecraft:block/furnace_front`), so those textures are never copied or redistributed.
+- side/top: Base tier uses the vanilla furnace side/top textures as the vein base;
+  Iron/Gold/Diamond tiers use the corresponding vanilla block texture, with the same
+  vein treatment (thinner masters so the veins read as accents on metal).
+- front / front_on: the same animated vein strip as the side, with the vanilla furnace
+  face composited on top. The face is extracted by palette: vanilla front pixels whose
+  colour also occurs in furnace_side are treated as stony background (replaced by the
+  veined strip), everything else — the dark mouth, the frame's dark seams, and in the
+  lit variant the glowing coals — is kept as vanilla pixels. The result reads as the
+  tier block + veins with the recognisable furnace face cut into it.
 
 All vein textures are seamless (torus geometry) and carry the same long, slow flow as the
 block family. Run from the repository root:
@@ -52,6 +56,10 @@ TIERS = [
     dict(tier="diamond", side="diamond_block", top="diamond_block", seed=314, width=1.1, branches=(2, 3)),
 ]
 
+def block_texture_name(tier):
+    """Texture stem matching the registered block id."""
+    return "lava_infused_furnace" if tier == "base" else f"lava_infused_furnace_{tier}"
+
 def generate_veined(jar, base_name, seed, out_path, do_verify, width=1.2, branches=(2, 4)):
     base_img = load_base_texture(jar, base_name)
     base = image_to_px(base_img)
@@ -72,32 +80,61 @@ def generate_veined(jar, base_name, seed, out_path, do_verify, width=1.2, branch
         print("   verify:", rep)
         if not all(rep["checks"].values()):
             print(f"   WARNING: validation issues for {out_path}", file=sys.stderr)
+    return frames
 
+def overlay_front(jar, side_frames, front_texture, out_path):
+    """Composite the vanilla furnace face (mouth + seams + coals) onto the veined strip.
+
+    Pixels of the vanilla front whose colour exists in furnace_side count as stony
+    background and are dropped in favour of the vein frames; the rest is kept verbatim.
+    """
+    face = image_to_px(load_base_texture(jar, front_texture))
+    stony = {tuple(p[:3]) for p in image_to_px(load_base_texture(jar, "furnace_side"))}
+    kept = 0
+    out_frames = []
+    for fr in side_frames:
+        merged = []
+        for i, px in enumerate(fr):
+            fc = face[i]
+            if tuple(fc[:3]) not in stony:
+                merged.append(list(fc))
+                kept += 1
+            else:
+                merged.append(list(px))
+        out_frames.append(merged)
+    write_png_strip(frames_to_image(out_frames, alpha_opaque=True), out_path)
+    write_mcmeta(out_path)
+    print(f"generated {out_path} (face: {front_texture}, {kept} face px/frame)")
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Furnace tier texture generator")
-    ap.add_argument("--jar", default="build/moddev/artifacts/minecraft-patched-26.1.2.130.jar")
+    ap.add_argument("--jar", default="build/moddev/artifacts/minecraft-patched-26.1.2.130-merged.jar")
     ap.add_argument("--verify", action="store_true")
     args = ap.parse_args(argv)
 
     for t in TIERS:
-        side_path = f"{OUT_DIR}/lava_furnace_{t['tier']}_side.png"
-        generate_veined(args.jar, t["side"], t["seed"], side_path, args.verify,
-                        t["width"], t["branches"])
+        stem = block_texture_name(t["tier"])
+        side_path = f"{OUT_DIR}/{stem}_side.png"
+        side_frames = generate_veined(args.jar, t["side"], t["seed"], side_path, args.verify,
+                                      t["width"], t["branches"])
         if t["top"] != t["side"]:
             generate_veined(args.jar, t["top"], t["seed"] + 1,
-                            f"{OUT_DIR}/lava_furnace_{t['tier']}_top.png", args.verify,
+                            f"{OUT_DIR}/{stem}_top.png", args.verify,
                             t["width"], t["branches"])
         else:
             # reuse the same generated strip for top/bottom
             src = open(side_path, "rb").read()
-            with open(f"{OUT_DIR}/lava_furnace_{t['tier']}_top.png", "wb") as f:
+            with open(f"{OUT_DIR}/{stem}_top.png", "wb") as f:
                 f.write(src)
             with open(side_path + ".mcmeta") as m:
                 meta = m.read()
-            with open(f"{OUT_DIR}/lava_furnace_{t['tier']}_top.png.mcmeta", "w") as m:
+            with open(f"{OUT_DIR}/{stem}_top.png.mcmeta", "w") as m:
                 m.write(meta)
             print(f"reused side strip as top for {t['tier']}")
+
+        # fronts animate with the side (same vein frames), only the face layer differs
+        overlay_front(args.jar, side_frames, "furnace_front", f"{OUT_DIR}/{stem}_front.png")
+        overlay_front(args.jar, side_frames, "furnace_front_on", f"{OUT_DIR}/{stem}_front_on.png")
 
 
 if __name__ == "__main__":
