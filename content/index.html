@@ -1018,6 +1018,10 @@ of ores per fuel as its furnace counterpart smelts (12 ores per coal; 16 with th
   smelt, and crushing one in a Crusher gives you the other 1:1, in either direction.
   (The reverse — the <em>other</em> mod's dusts — can't be rescued when that mod is removed;
   convert before uninstalling.)</li>
+<li>Every crushing recipe, including those conversions, is listed in JEI's <strong>Crushing</strong>
+  category (see <a href="#mod-compatibility">mod compatibility</a>) — and the game test server logs
+  every loaded crushing recipe id (<code>lava_infused_redux:crushing/...</code>) when diagnosing a
+  pack where a recipe seems missing.</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -1117,7 +1121,10 @@ values.</p>
 <li><strong>JEI</strong> (optional): every furnace appears as a smelting catalyst. In the furnace GUI the
   arrow is clickable (shows smelting recipes) and the flame opens a per-tier list of fuels
   with their speed-adjusted burn time and items-per-fuel. The JEI panel is kept clear of the
-  stats fly-out while it is open.</li>
+  stats fly-out while it is open. Every crusher is a catalyst for a <strong>Crushing</strong> category
+  listing every loaded <code>lava_infused_redux:crushing</code> recipe — raw ore → dust, lava-infused
+  ore blocks → materials, and the cross-mod dust conversions — so looking up any crusher or
+  dust in JEI shows how it is processed.</li>
 <li><strong>Jade</strong> (optional): looking at any furnace shows its smelting speed and — while lit — the
   items its current fuel can still finish and the remaining burn time; looking at any
   crusher does the same for crushing. Both add a line while Lava-Infused Coal bonus fuel is
