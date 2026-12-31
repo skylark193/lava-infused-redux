@@ -457,10 +457,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#versioning" class="md-nav__link">
+  <a href="#how-the-version-is-chosen" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Versioning
+        How the version is chosen
       
     </span>
   </a>
@@ -468,10 +468,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#making-a-release" class="md-nav__link">
+  <a href="#what-gradleproperties-and-changelogmd-are-for-now" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Making a release
+        What gradle.properties and CHANGELOG.md are for now
       
     </span>
   </a>
@@ -551,10 +551,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#versioning" class="md-nav__link">
+  <a href="#how-the-version-is-chosen" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Versioning
+        How the version is chosen
       
     </span>
   </a>
@@ -562,10 +562,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#making-a-release" class="md-nav__link">
+  <a href="#what-gradleproperties-and-changelogmd-are-for-now" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Making a release
+        What gradle.properties and CHANGELOG.md are for now
       
     </span>
   </a>
@@ -604,41 +604,61 @@
 
 
 <h1 id="release-process">Release Process<a class="headerlink" href="#release-process" title="Permanent link">&para;</a></h1>
-<p>Releases are <strong>tag-driven</strong> and fully automated: pushing a version tag publishes a GitHub
-Release containing the downloadable mod JAR. Nothing needs to be clicked on GitHub.</p>
-<h2 id="versioning">Versioning<a class="headerlink" href="#versioning" title="Permanent link">&para;</a></h2>
-<ul>
-<li>Versions follow <a href="https://semver.org/">Semantic Versioning</a> as <code>X.Y.Z</code>, mirrored by the git tag
-  <code>vX.Y.Z</code>.</li>
-<li><code>mod_version</code> in <code>gradle.properties</code> is the source of truth for local/dev builds. Release
-  builds override it from the tag (<code>./gradlew build -Pmod_version=X.Y.Z</code>), so the JAR in a
-  release always matches the tag.</li>
-<li>The mod JAR is named <code>lava_infused_redux-&lt;version&gt;.jar</code> and attaches to the GitHub Release.</li>
-</ul>
-<h2 id="making-a-release">Making a release<a class="headerlink" href="#making-a-release" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="c1"># 1. Prepare: bump mod_version in gradle.properties and update CHANGELOG.md on a release branch</span>
-git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>release/v1.1.0
-<span class="c1"># edit gradle.properties (mod_version=1.1.0) and CHANGELOG.md ([Unreleased] -&gt; [1.1.0])</span>
-git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"chore(release): prepare v1.1.0"</span>
-gh<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--fill
-gh<span class="w"> </span>pr<span class="w"> </span>merge<span class="w"> </span>--auto<span class="w"> </span>--squash<span class="w"> </span>release/v1.1.0
-
-<span class="c1"># 2. Publish: once merged, tag the trunk</span>
-git<span class="w"> </span>switch<span class="w"> </span>main<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>pull
-git<span class="w"> </span>tag<span class="w"> </span>v1.1.0
-git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v1.1.0
-</code></pre></div>
-<p>The <code>Release</code> workflow then builds the JAR at that exact version and creates the GitHub Release
-with the JAR attached and auto-generated release notes. The latest release is always at:
+<p>Releases are <strong>automatic on merge</strong>: every push to <code>main</code> publishes a GitHub Release
+containing the downloadable mod JAR. Nothing needs to be clicked or tagged by hand.</p>
+<h2 id="how-the-version-is-chosen">How the version is chosen<a class="headerlink" href="#how-the-version-is-chosen" title="Permanent link">&para;</a></h2>
+<p>The <code>Release</code> workflow looks at all commits merged to <code>main</code> since the latest <code>vX.Y.Z</code> tag
+and bumps the previous version according to <a href="https://www.conventionalcommits.org/">Conventional Commits</a>:</p>
+<table>
+<thead>
+<tr>
+<th>Commits since the last tag</th>
+<th>Bump</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>any breaking change (<code>feat!:</code> / <code>BREAKING</code>)</td>
+<td><strong>major</strong></td>
+<td><code>v1.1.0</code> → <code>v2.0.0</code></td>
+</tr>
+<tr>
+<td>any <code>feat:</code></td>
+<td><strong>minor</strong></td>
+<td><code>v1.1.0</code> → <code>v1.2.0</code></td>
+</tr>
+<tr>
+<td>everything else (<code>fix</code>, <code>docs</code>, <code>ci</code>, …)</td>
+<td><strong>patch</strong></td>
+<td><code>v1.1.0</code> → <code>v1.1.1</code></td>
+</tr>
+</tbody>
+</table>
+<p>The computed tag (e.g. <code>v0.2.0</code>) is pushed by CI itself, the JAR is built at exactly that
+version (<code>./gradlew build -Pmod_version=X.Y.Z</code>), and the GitHub Release gets the JAR plus
+auto-generated release notes from the merged commits. The latest release is always at:
 <a href="https://github.com/skylark193/lava-infused-redux/releases/latest">https://github.com/skylark193/lava-infused-redux/releases/latest</a></p>
+<p>Because every merged PR is released, merge cadence is release cadence — squash-merging a
+<code>feat:</code> PR publishes a new minor version moments later.</p>
+<h2 id="what-gradleproperties-and-changelogmd-are-for-now">What <code>gradle.properties</code> and <code>CHANGELOG.md</code> are for now<a class="headerlink" href="#what-gradleproperties-and-changelogmd-are-for-now" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>mod_version</code> in <code>gradle.properties</code> is only the fallback for local/dev builds (and seeds
+  versioning before the first tag exists). CI always overrides it.</li>
+<li><code>CHANGELOG.md</code> stays a human-curated summary. Keep <code>## [Unreleased]</code> updated as you ship;
+  fold it into a version section whenever convenient (a <code>docs(changelog): …</code> PR). GitHub
+  Release notes are generated independently from the commit log.</li>
+</ul>
 <h2 id="hotfixes">Hotfixes<a class="headerlink" href="#hotfixes" title="Permanent link">&para;</a></h2>
-<p>For a fix on top of an older release, branch from that release's tag, merge through a PR, and
-tag the result (e.g. <code>v1.1.1</code>). Because releases are tags on any commit, no long-lived release
-branches are needed — trunk stays the only long-lived branch.</p>
+<p>Write the fix against the affected code, merge it to <code>main</code> through a <code>fix:</code> PR, and CI
+publishes the next patch release automatically. Only the fix commit needs to land — no
+long-lived release branches. <code>workflow_dispatch</code> on the <code>Release</code> workflow exists for safe
+re-runs if a release attempt ever fails midway.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>When AI agents (or you) ship a version, this whole sequence is done from the command line;
-maintainers never need to visit the GitHub website to cut a release.</p>
+<p>Shipping a version is now just "merge the PR". AI agents (or you) never need to touch
+the GitHub website, and never need to remember to bump a version — the commit type
+decides it.</p>
 </div>
 
 

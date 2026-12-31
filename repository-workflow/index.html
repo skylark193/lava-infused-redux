@@ -682,10 +682,6 @@ minimal manual GitHub interaction.</p>
 <td><code>docs/</code></td>
 <td>documentation only</td>
 </tr>
-<tr>
-<td><code>release/</code></td>
-<td>release preparation only</td>
-</tr>
 </tbody>
 </table>
 <h2 id="conventional-commits">Conventional Commits<a class="headerlink" href="#conventional-commits" title="Permanent link">&para;</a></h2>
@@ -695,13 +691,16 @@ minimal manual GitHub interaction.</p>
 fix: correct config translation key for magic number
 docs: document the datagen pipeline
 ci: pin setup-gradle action to v4
-chore(release): prepare v1.1.0
+chore: bump gradle.properties dev fallback version
 refactor: split lava rendering into its own class
 test: add gametest for molten ore drops
 </code></pre></div>
 <p>Allowed types: <code>feat</code>, <code>fix</code>, <code>docs</code>, <code>refactor</code>, <code>chore</code>, <code>test</code>, <code>ci</code>, <code>build</code>, <code>perf</code>.
 Breaking changes use a <code>!</code> (e.g. <code>feat!: rename molten ore to magma core</code>).
 Commit bodies should describe <em>what</em> the commit contains and <em>why</em>.</p>
+<p>The commit type is load-bearing beyond linting: it decides the next release version
+(<code>feat</code> → minor, <code>!</code> → major, everything else → patch — see
+<a href="../release-process/">Release Process</a>).</p>
 <p>Pull request commits and titles are linted automatically (<code>Lint Commits</code> job).</p>
 <h2 id="pull-requests-fully-automated">Pull requests: fully automated<a class="headerlink" href="#pull-requests-fully-automated" title="Permanent link">&para;</a></h2>
 <p>PRs are created and merged from the command line / automation, never by hand on the website:</p>
@@ -735,8 +734,8 @@ manual clicking. Branches are deleted automatically after merge (repository sett
 </tr>
 <tr>
 <td><code>Release</code> (<code>release.yml</code>)</td>
-<td>pushing a <code>vX.Y.Z</code> tag</td>
-<td>builds the JAR at that version and publishes a GitHub Release with the JAR and generated notes</td>
+<td>every push to <code>main</code></td>
+<td>derives the next SemVer from the Conventional Commits merged since the last tag, tags <code>main</code>, builds the JAR at that version, and publishes a GitHub Release with the JAR and generated notes</td>
 </tr>
 </tbody>
 </table>
