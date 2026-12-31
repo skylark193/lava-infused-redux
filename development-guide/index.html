@@ -455,6 +455,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Lava-vein texture tool">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#furnace-texture-recipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Furnace texture recipe
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -647,6 +664,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Lava-vein texture tool">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#furnace-texture-recipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Furnace texture recipe
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -762,13 +796,22 @@ by hand:</p>
 .venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/generate_lavavein.py<span class="w"> </span>--all<span class="w"> </span>--verify
 </code></pre></div>
 <p>It blends procedural animated veins into vanilla base textures (read from the patched
-Minecraft jar) and writes 6-frame vertical strip PNGs plus <code>.mcmeta</code> into
+Minecraft jar) and writes 12-frame vertical strip PNGs plus <code>.mcmeta</code> into
 <code>src/main/resources/assets/lava_infused_redux/textures/block/</code>. Veins are computed on a
 torus, so they wrap seamlessly across block borders; the flow offset completes exactly one
 tile per animation loop, so the loop is seamless too. <code>--verify</code> prints a report checking
 vein coverage, seam continuity, animation contrast, and loop continuity — keep it clean.
 Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
 <code>tools/README.md</code> for the full CLI.</p>
+<h3 id="furnace-texture-recipe">Furnace texture recipe<a class="headerlink" href="#furnace-texture-recipe" title="Permanent link">&para;</a></h3>
+<p>The four furnace tier textures come from the same pipeline via a companion script:</p>
+<div class="highlight"><pre><span></span><code>.venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/make_furnaces.py<span class="w"> </span>--verify
+</code></pre></div>
+<p>The base furnace overlays veins on the vanilla furnace side/top; the iron/gold/diamond
+tiers overlay thinner veins (per-tier tuning so the metal stays readable) on their
+respective metal block textures. The lit/unlit furnace faces are <strong>not</strong> copied — the
+generated models reference <code>minecraft:block/furnace_front(_on)</code> directly, so no vanilla
+textures are redistributed.</p>
 <h2 id="mixins">Mixins<a class="headerlink" href="#mixins" title="Permanent link">&para;</a></h2>
 <p>The mixin config (<code>lava_infused_redux.mixins.json</code>) is wired up and empty. Mixin classes go in
 <code>com.skylark193.lava_infused_redux.mixin</code>. Use MixinExtras (bundled with NeoForge) rather than
