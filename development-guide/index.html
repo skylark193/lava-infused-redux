@@ -866,6 +866,18 @@ hooked up in <code>ModDataGenerators</code>. The single <code>runData</code> tas
 so <strong>all</strong> providers — assets and datapack entries alike — are registered there. Datapack
 registry objects (worldgen configured/placed features) go through
 <code>event.createDatapackRegistryObjects(...)</code> first so later providers can see them.</p>
+<div class="admonition warning">
+<p class="admonition-title">Reading vanilla worldgen data during bootstrap</p>
+<p>Inside a <code>RegistrySetBuilder</code> bootstrap, vanilla dynamic-registry entries are <em>unbound
+holder stubs</em>: <code>.value()</code> throws and foreign holders get rejected at serialization
+("not valid in current registry set"). Read vanilla vein <strong>values</strong> (placements, ore
+configs) from <code>event.getLookupProvider().join()</code> instead (already resolved when
+bootstraps run), and store only holders obtained from <code>context.lookup</code> into your own
+feature configs. <code>OreVeinReplacement</code> additionally inlines its two vein steps directly
+inside the <code>random_selector</code> config: referencing our own placed features from a
+configured feature (and vice versa) in the same build would form a CF⇄PF bootstrap
+cycle that <code>RegistrySetBuilder</code> cannot resolve.</p>
+</div>
 <h2 id="lava-vein-texture-tool">Lava-vein texture tool<a class="headerlink" href="#lava-vein-texture-tool" title="Permanent link">&para;</a></h2>
 <p>Block textures with flowing lava veins are produced by a reusable Pillow script, not painted
 by hand:</p>
@@ -885,7 +897,9 @@ tile (48 frames × 1/3 px) per animation loop, so the loop is seamless too. <cod
 prints a report checking vein coverage, seam continuity, animation contrast, and loop
 continuity — keep it clean.
 Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
-<code>tools/README.md</code> for the full CLI.</p>
+<code>tools/README.md</code> for the full CLI. The same pipeline also paints the animated <strong>item</strong>
+icons (the material-item presets use <code>dir: "item"</code>, or pass <code>--item</code>): veins are masked to
+the vanilla base item's alpha, so animation stays strictly inside the item's silhouette.</p>
 <h3 id="furnace-texture-recipe">Furnace texture recipe<a class="headerlink" href="#furnace-texture-recipe" title="Permanent link">&para;</a></h3>
 <p>The four furnace tier textures come from the same pipeline via a companion script:</p>
 <div class="highlight"><pre><span></span><code>.venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/make_furnaces.py<span class="w"> </span>--verify
