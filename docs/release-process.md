@@ -20,7 +20,9 @@ auto-generated release notes from the merged commits. The latest release is alwa
 <https://github.com/skylark193/lava-infused-redux/releases/latest>
 
 Because every merged PR is released, merge cadence is release cadence — squash-merging a
-`feat:` PR publishes a new minor version moments later.
+`feat:` PR publishes a new minor version moments later. Choose the type accordingly: new
+player-facing features are `feat:` (minor); texture-only or cosmetic refreshes, wording, and
+tool tweaks are `fix:`/`chore:` (patch).
 
 ## What `gradle.properties` and `CHANGELOG.md` are for now
 

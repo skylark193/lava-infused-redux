@@ -9,15 +9,35 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-31
+
+### Changed
+- About 60% of vein branches are now long runners (12–19 px) that cross the entire block and
+  continue into neighbouring blocks like the master vein; short offshoots remain for texture.
+
+## [0.2.3] - 2026-12-31
+
 ### Changed
 - Block textures redesigned: each block shows a single master magma vein threading through the
-  rock with thinner branches — short offshoots plus long runners that cross the entire block
-  and continue into neighbouring blocks — in dark magma tones instead of bright yellow.
-  Master path, orientation, and branch count are randomized per block type, and each texture
-  stays perfectly tileable with copies of itself.
+  rock with thinner branches, in dark magma tones instead of bright yellow. Master path,
+  orientation, and branch count are randomized per block type, and each texture stays perfectly
+  tileable with copies of itself.
 - Vein animation is now one very long, slow, smooth ~14.4 s loop (12 frames @ 24 ticks) with a
   glow current creeping along the channel, so the magma visibly flows through the vein and
   across block borders as it moves.
+
+## [0.2.2] - 2026-12-31
+
+### Changed
+- Vein layouts randomized per block type: random vein count (3–5, deepslate 3–4), fully random
+  placement, and veins may run horizontally as well as vertically — each vein flows along its
+  own axis. All layouts remain perfectly tileable.
+
+## [0.2.1] - 2026-12-31
+
+### Changed
+- Block textures now show three thin (≈1 px) lava veins running the entire height of the block
+  and connecting seamlessly across neighbouring blocks, with a constant (non-pulsing) slow flow.
 
 ## [0.2.0] - 2026-12-30
 
@@ -62,6 +82,10 @@ summary — keep `Unreleased` current and fold it into a version section when co
 - All example code and template assets from the NeoForge MDK (example block/item/creative tab,
   example config entries, template license file, and template README).
 
-[Unreleased]: https://github.com/skylark193/lava-infused-redux/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/skylark193/lava-infused-redux/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.2.4
+[0.2.3]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.2.3
+[0.2.2]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.2.2
+[0.2.1]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.2.1
 [0.2.0]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.2.0
 [0.1.0]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.1.0

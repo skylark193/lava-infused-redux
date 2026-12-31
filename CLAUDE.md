@@ -65,6 +65,9 @@ First builds may download/patch Minecraft artifacts; that's expected, don't `--r
 - **Conventional Commits are enforced by CI** (`Lint Commits` job on PRs). Types: `feat fix docs
   refactor chore test ci build perf`; breaking changes use `!`. Commit/PR bodies: informative
   descriptions of what the commit contains.
+- **Choose the type for its release effect**: `feat` = new player-facing feature (minor bump);
+  cosmetic/asset-only tweaks (texture regeneration, model/look adjustments, wording) are `fix`
+  or `chore` (patch bump) — do not label pure asset refreshes as `feat`.
 - PRs are created and merged from the CLI and **squash-merged with auto-merge** so GitHub needs no
   manual clicking: `gh pr create --fill && gh pr merge --auto --squash <branch>`. The PR title
   (Conventional Commit format) becomes the squash commit; `Build` is a required status check on `main`.
