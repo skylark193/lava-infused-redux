@@ -60,21 +60,22 @@ def clamp01(x):
 # ---------------------------------------------------------------- presets
 
 PRESETS = {
-    # name: vanilla base texture, seed, vein count, core width, wander character, colour ramp
+    # name: vanilla base texture, seed, vein count range, core width, wander, colour ramp,
+    # h_prob = chance a vein runs horizontally instead of vertically
     "lava-infused-stone": dict(
-        base="stone", seed=1337, veins=3, width=0.8, wander=0.5,
+        base="stone", seed=1337, veins=(3, 5), width=0.8, wander=0.5, h_prob=0.4,
         ramp=((95, 25, 8), (210, 80, 18), (255, 150, 40), (255, 215, 110)),
     ),
     "lava-infused-cobblestone": dict(
-        base="cobblestone", seed=71, veins=3, width=0.7, wander=0.55,
+        base="cobblestone", seed=71, veins=(3, 5), width=0.7, wander=0.55, h_prob=0.4,
         ramp=((100, 28, 9), (215, 85, 20), (255, 155, 45), (255, 205, 100)),
     ),
     "lava-infused-deepslate": dict(
-        base="deepslate", seed=424, veins=3, width=0.9, wander=0.45,
+        base="deepslate", seed=424, veins=(3, 4), width=0.9, wander=0.45, h_prob=0.35,
         ramp=((80, 18, 5), (190, 62, 12), (248, 132, 30), (255, 198, 90)),
     ),
     "lava-infused-cobbled-deepslate": dict(
-        base="cobbled_deepslate", seed=1102, veins=3, width=0.75, wander=0.5,
+        base="cobbled_deepslate", seed=1102, veins=(3, 5), width=0.75, wander=0.5, h_prob=0.4,
         ramp=((85, 20, 6), (195, 66, 14), (250, 138, 33), (255, 204, 96)),
     ),
 }
@@ -88,40 +89,41 @@ def torus_dist(x1, y1, x2, y2):
     dy = min(dy, SIZE - dy)
     return math.hypot(dx, dy)
 
-def make_vein(rng, wander, x0=None):
-    """A thin vein that spans the full tile height, built as an explicit meandering path.
+def make_vein(rng, wander, horizontal=False):
+    """A thin vein spanning the full tile (vertically or horizontally), on the 16px torus.
 
-    x(y) is a direct lateral sine offset (1-2 gentle bends per tile) plus a per-vein tilt,
-    sampled from y = -3 to SIZE + 3 so the vein crosses both tile edges: on the torus this
-    makes it one continuous crack running through entire neighbouring blocks.
+    The path samples the whole tile along its axis (-3 to SIZE + 3), with a lateral sine
+    meander, so it crosses both tile edges: on the torus this makes it one continuous crack
+    running through entire neighbouring blocks. Position is fully random; only integer-cycle
+    harmonics of the tile length are used, so the pattern wraps without a seam.
+
+    Returns (pts, lengths, phase, axis) where axis is "v" (flows down) or "h" (flows right).
     """
-    x_base = rng.uniform(0.0, SIZE) if x0 is None else x0
+    base = rng.uniform(0.0, SIZE)
     phase = rng.uniform(0.0, math.tau)
     phase2 = rng.uniform(0.0, math.tau)
     amp = wander * rng.uniform(1.4, 2.4)      # lateral sway in px (~0.7-1.3 for thin veins)
     amp2 = amp * rng.uniform(0.3, 0.6)        # secondary detune keeps it organic
-    cycles = rng.choice((1, 2, 2))            # 1-2 bends across the tile height
+    cycles = rng.choice((1, 2, 2))            # 1-2 bends across the tile
     cycles2 = cycles * 2 + 1
-    # note: only integer-cycle harmonics of the tile height are allowed — any linear tilt
-    # would not wrap on the torus and would open a visible seam at the tile edge
     pts = []
     lengths = []
     arc = 0.0
     prev = None
-    y = -3.0
-    while y <= SIZE + 3.0:
-        t = math.tau * y / SIZE
-        x = (x_base
-             + amp * math.sin(cycles * t + phase)
-             + amp2 * math.sin(cycles2 * t + phase2)) % SIZE
-        p = (x, y % SIZE)
+    along = -3.0
+    while along <= SIZE + 3.0:
+        t = math.tau * along / SIZE
+        cross = (base
+                 + amp * math.sin(cycles * t + phase)
+                 + amp2 * math.sin(cycles2 * t + phase2)) % SIZE
+        p = (along % SIZE, cross) if horizontal else (cross, along % SIZE)
         pts.append(p)
         lengths.append(arc)
         if prev is not None:
             arc += torus_dist(prev[0], prev[1], p[0], p[1])
         prev = p
-        y += 0.5
-    return pts, lengths, phase
+        along += 0.5
+    return pts, lengths, phase, ("h" if horizontal else "v")
 
 # ---------------------------------------------------------------- rendering
 
@@ -134,19 +136,21 @@ def render_frame(veins, base_px, preset, frame, item_mask):
     out = [list(p) for p in base_px]
     for py in range(SIZE):
         for px in range(SIZE):
-            # Flow: the whole vein field drifts one tile-width per loop (seamless wrap).
+            # Each vein flows along its own axis, one tile-width per loop (seamless wrap):
+            # vertical veins drift down, horizontal veins drift right.
             y_eff = (py - frame * FLOW_PER_FRAME) % SIZE
+            x_eff = (px + frame * FLOW_PER_FRAME) % SIZE
             best = 0.0
-            best_mod = 1.0
             best_arc = 0.0
-            for (pts, lengths, phase) in veins:
-                d = min(torus_dist(px, y_eff, vx, vy) for (vx, vy) in pts)
+            for (pts, lengths, phase, axis) in veins:
+                sx, sy = (x_eff, py) if axis == "h" else (px, y_eff)
+                d = min(torus_dist(sx, sy, vx, vy) for (vx, vy) in pts)
                 m = clamp01((edge - d) / (edge - core))
                 if m > best:
                     best = m
                     if pts:
-                        # find arc position for flow modulation
-                        best_arc = min(zip(lengths, pts), key=lambda lp: torus_dist(px, y_eff, lp[1][0], lp[1][1]))[0]
+                        # find arc position for the glint
+                        best_arc = min(zip(lengths, pts), key=lambda lp: torus_dist(sx, sy, lp[1][0], lp[1][1]))[0]
             if best <= 0.0:
                 continue
 
@@ -292,11 +296,12 @@ def main(argv=None):
         base = image_to_px(base_img)
 
         rng = random.Random(preset["seed"])
-        n = preset["veins"]
-        # spread the veins evenly across the tile width so each column of the block gets one
+        # random count and fully random placement/orientation per block; the torus keeps
+        # the result tileable regardless of layout
+        n = rng.randint(*preset["veins"])
         veins = [make_vein(rng, preset["wander"],
-                           x0=(i + rng.uniform(0.25, 0.75)) * SIZE / n)
-                 for i in range(n)]
+                           horizontal=rng.random() < preset["h_prob"])
+                 for _ in range(n)]
         frames = [render_frame(veins, base, preset, f, base if args.item else None)
                   for f in range(FRAMES)]
 

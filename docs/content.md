@@ -20,9 +20,10 @@ drop family) with one addition: they **emit light level 4** from their lava vein
   Cobbled Deepslate → Lava-Infused Deepslate (mirrors vanilla cobblestone → stone).
 - **Creative tab:** a dedicated **Lava Infused Redux** tab (before Building Blocks) holds all
   four items.
-- **Textures:** each block shows three thin lava veins running through the whole block, with
-  a constant slow downward flow (6-frame animated strips, seamless across blocks); see the
-  [texture tool](development-guide.md#lava-vein-texture-tool).
+- **Textures:** each block shows a randomized number of thin lava veins (three to five) running
+  through the whole block — vertically and horizontally, each flowing along its own axis at a
+  constant slow rate. Layouts differ between block types, and every texture is seamless across
+  neighbouring blocks; see the [texture tool](development-guide.md#lava-vein-texture-tool).
 
 ## World generation
 
