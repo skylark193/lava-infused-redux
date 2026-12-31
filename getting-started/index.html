@@ -713,6 +713,13 @@ configurations under <code>.eclipse/configurations/</code>.</p>
 <p>Interactive run tasks (<code>runClient</code>, etc.) are for local development only. CI and release
 automation only ever run headless tasks such as <code>./gradlew build</code>.</p>
 </div>
+<div class="admonition tip">
+<p class="admonition-title">Gametests</p>
+<p>The mod ships its own in-world gametests in <code>com.skylark193.lava_infused_redux.gametest</code>
+(e.g. placing every machine, which catches block-entity construction bugs a plain compile
+cannot). They run automatically during <code>./gradlew runGameTestServer</code>; register new ones in
+<code>ModGameTests</code>.</p>
+</div>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Head over to the <a href="../development-guide/">Development Guide</a> to see how the mod is structured and
 where new content is registered.</p>
