@@ -68,10 +68,12 @@ First builds may download/patch Minecraft artifacts; that's expected, don't `--r
 - PRs are created and merged from the CLI and **squash-merged with auto-merge** so GitHub needs no
   manual clicking: `gh pr create --fill && gh pr merge --auto --squash <branch>`. The PR title
   (Conventional Commit format) becomes the squash commit; `Build` is a required status check on `main`.
-- **Releases are tag-driven**: `git tag vX.Y.Z && git push origin vX.Y.Z` triggers `release.yml`,
-  which builds the JAR with `-Pmod_version` from the tag and attaches it to a GitHub Release.
-  Before tagging: bump `mod_version` in `gradle.properties` and move `CHANGELOG.md`
-  `[Unreleased]` → `[X.Y.Z]` in a `chore(release): prepare vX.Y.Z` commit/PR.
+- **Releases are automatic on merge to `main`**: `release.yml` runs on every push to `main`,
+  derives the next SemVer from the Conventional Commits merged since the last `vX.Y.Z` tag
+  (breaking `!` → major, `feat` → minor, everything else → patch), pushes the tag, builds with
+  `-Pmod_version`, and publishes a GitHub Release with the JAR. No manual tagging; `mod_version`
+  in `gradle.properties` is only the local/dev build fallback. Keep `CHANGELOG.md`
+  `[Unreleased]` current as the human-facing summary (release notes come from commits).
 - **Docs stay current**: any change to workflows, structure, or processes should be reflected in
   `docs/` (site deploys automatically when `docs/**` or `mkdocs.yml` change on `main`) and in
   `CHANGELOG.md` (`[Unreleased]`).

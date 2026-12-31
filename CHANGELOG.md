@@ -3,10 +3,13 @@
 All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
-adheres to [Semantic Versioning](https://semver.org/). Release entries are created when a
-`vX.Y.Z` tag is pushed; the `Unreleased` section collects changes since the last release.
+adheres to [Semantic Versioning](https://semver.org/). Releases publish automatically on merge
+to `main` (version derived from Conventional Commits); this file stays the human-curated
+summary — keep `Unreleased` current and fold it into a version section when convenient.
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-30
 
 ### Added
 - Lava-Infused block family: Lava-Infused Stone, Cobblestone, Deepslate, and Cobbled Deepslate —
@@ -27,6 +30,12 @@ adheres to [Semantic Versioning](https://semver.org/). Release entries are creat
 - Reusable lava-vein texture generator (`tools/lavavein/generate_lavavein.py`) with presets and a
   built-in validation report (coverage, seam continuity, animation contrast, loop continuity).
 
+### Changed
+- Releases are now fully automatic: every merge to `main` derives the next SemVer from the
+  Conventional Commits merged since the last tag (breaking → major, `feat` → minor, otherwise →
+  patch), tags `main`, and publishes a GitHub Release with the JAR. No manual tag or version-bump
+  step; `mod_version` in `gradle.properties` is the local/dev build fallback only.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
@@ -43,5 +52,6 @@ adheres to [Semantic Versioning](https://semver.org/). Release entries are creat
 - All example code and template assets from the NeoForge MDK (example block/item/creative tab,
   example config entries, template license file, and template README).
 
-[Unreleased]: https://github.com/skylark193/lava-infused-redux/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/skylark193/lava-infused-redux/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.2.0
 [0.1.0]: https://github.com/skylark193/lava-infused-redux/releases/tag/v0.1.0

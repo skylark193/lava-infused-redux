@@ -18,7 +18,6 @@ minimal manual GitHub interaction.
 | `fix/` | bug fixes (e.g. `fix/tab-icon-crash`) |
 | `chore/` | tooling, CI, scaffolding |
 | `docs/` | documentation only |
-| `release/` | release preparation only |
 
 ## Conventional Commits
 
@@ -30,7 +29,7 @@ feat: add molten ore block and its loot table
 fix: correct config translation key for magic number
 docs: document the datagen pipeline
 ci: pin setup-gradle action to v4
-chore(release): prepare v1.1.0
+chore: bump gradle.properties dev fallback version
 refactor: split lava rendering into its own class
 test: add gametest for molten ore drops
 ```
@@ -38,6 +37,10 @@ test: add gametest for molten ore drops
 Allowed types: `feat`, `fix`, `docs`, `refactor`, `chore`, `test`, `ci`, `build`, `perf`.
 Breaking changes use a `!` (e.g. `feat!: rename molten ore to magma core`).
 Commit bodies should describe *what* the commit contains and *why*.
+
+The commit type is load-bearing beyond linting: it decides the next release version
+(`feat` → minor, `!` → major, everything else → patch — see
+[Release Process](release-process.md)).
 
 Pull request commits and titles are linted automatically (`Lint Commits` job).
 
@@ -62,6 +65,6 @@ manual clicking. Branches are deleted automatically after merge (repository sett
 |---|---|---|
 | `Build` (`build.yml`) | every push and PR | compiles the mod; PRs also get commit/PR-title linting |
 | `Deploy Docs` (`docs.yml`) | push to `main` touching `docs/`, `mkdocs.yml`, or requirements | rebuilds and deploys the docs site to GitHub Pages |
-| `Release` (`release.yml`) | pushing a `vX.Y.Z` tag | builds the JAR at that version and publishes a GitHub Release with the JAR and generated notes |
+| `Release` (`release.yml`) | every push to `main` | derives the next SemVer from the Conventional Commits merged since the last tag, tags `main`, builds the JAR at that version, and publishes a GitHub Release with the JAR and generated notes |
 
 See the [Release Process](release-process.md) for versioning automation details.
