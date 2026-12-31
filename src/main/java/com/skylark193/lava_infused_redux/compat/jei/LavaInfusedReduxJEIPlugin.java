@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.skylark193.lava_infused_redux.Config;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.client.CrusherScreen;
 import com.skylark193.lava_infused_redux.client.LavaFurnaceScreen;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
@@ -19,6 +20,7 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeMap;
@@ -32,14 +34,16 @@ import org.slf4j.Logger;
  * <ul>
  *   <li>each furnace is a catalyst for the smelting category, so its recipe tab shows
  *       what it can make;</li>
- *   <li>each furnace additionally exposes a speed-adjusted fuel category listing every
- *       fuel with the burn time and items-per-fuel that tier actually gets;</li>
+ *   <li>each furnace and each crusher exposes a per-tier speed-adjusted fuel category
+ *       listing every fuel with the burn time and items-per-fuel that machine tier
+ *       actually gets — opened by clicking the flame in either GUI;</li>
  *   <li>each crusher is a catalyst for a crushing category showing every
  *       {@code lava_infused_redux:crushing} recipe — including the runtime-injected
- *       raw-ore and cross-mod dust-conversion recipes.</li>
+ *       raw-ore and cross-mod dust-conversion recipes — and clicking the progress arrow
+ *       in the crusher GUI opens it.</li>
  * </ul>
- * Fuel listings are computed from the config when JEI (re)loads; change furnace speeds or
- * the fuel-adjustment toggle then run {@code /jei reload} to refresh them.
+ * Fuel listings are computed from the config when JEI (re)loads; change machine speeds or
+ * the fuel-adjustment toggles then run {@code /jei reload} to refresh them.
  *
  * <p>26.1 note: vanilla no longer syncs recipe objects to clients at all (only display
  * data), so the crushing list is built from NeoForge's client recipe resync, which this
@@ -69,11 +73,22 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(final IRecipeCategoryRegistration registration) {
+        final var guiHelper = registration.getJeiHelpers().getGuiHelper();
         for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
-            registration.addRecipeCategories(new LavaFuelCategory(
-                    registration.getJeiHelpers().getGuiHelper(), tier, LavaJeiRecipeTypes.of(tier)));
+            registration.addRecipeCategories(new LavaFuelCategory(guiHelper,
+                    new ItemStack(LavaInfusedRedux.itemFor(tier).get()),
+                    Component.translatable("lava_infused_redux.jei.category.fuels."
+                            + tier.name().toLowerCase(java.util.Locale.ROOT)),
+                    LavaJeiRecipeTypes.of(tier)));
         }
-        registration.addRecipeCategories(new CrusherRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+        for (final CrusherTier tier : CrusherTier.values()) {
+            registration.addRecipeCategories(new LavaFuelCategory(guiHelper,
+                    new ItemStack(LavaInfusedRedux.crusherItemFor(tier).get()),
+                    Component.translatable("lava_infused_redux.jei.category.crusher_fuels."
+                            + tier.name().toLowerCase(java.util.Locale.ROOT)),
+                    LavaJeiRecipeTypes.crusherFuelOf(tier)));
+        }
+        registration.addRecipeCategories(new CrusherRecipeCategory(guiHelper));
     }
 
     @Override
@@ -86,24 +101,12 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
         }
         final FuelValues fuels = level.fuelValues();
         for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
-            final int speed = Config.furnaceSpeed(tier);
-            final boolean adjust = Config.ADJUST_FURNACE_FUEL_TO_SPEED.get();
-            final List<LavaFuelRecipe> recipes = new ArrayList<>();
-            for (final net.minecraft.world.item.Item fuelItem : fuels.fuelItems()) {
-                final ItemStack stack = new ItemStack(fuelItem);
-                final int baseBurn = stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING, fuels);
-                if (baseBurn <= 0) {
-                    continue;
-                }
-                final int adjustedBurn = adjust
-                        ? Math.max(1, (int) Math.ceil(baseBurn * (double)
-                                com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity.TICK_SCALE / speed))
-                        : baseBurn;
-                // progress per tick is speed/100 items; total per item is 200 ticks
-                final double itemsPerFuel = adjustedBurn * (speed / 100.0) / 200.0;
-                recipes.add(new LavaFuelRecipe(stack, speed, baseBurn, adjustedBurn, itemsPerFuel));
-            }
-            registration.addRecipes(LavaJeiRecipeTypes.of(tier), recipes);
+            registration.addRecipes(LavaJeiRecipeTypes.of(tier),
+                    fuelRecipes(fuels, Config.furnaceSpeed(tier), Config.ADJUST_FURNACE_FUEL_TO_SPEED.get()));
+        }
+        for (final CrusherTier tier : CrusherTier.values()) {
+            registration.addRecipes(LavaJeiRecipeTypes.crusherFuelOf(tier),
+                    fuelRecipes(fuels, Config.crusherSpeed(tier), Config.ADJUST_CRUSHER_FUEL_TO_SPEED.get()));
         }
 
         // crushing recipes live in NeoForge's client recipe resync (vanilla 26.1 syncs no
@@ -121,6 +124,40 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
         }
     }
 
+    /**
+     * Every fuel with the values one machine (furnace or crusher) running at
+     * {@code speedPercent} will actually get. Lava-Infused Coal burns
+     * {@link com.skylark193.lava_infused_redux.machine.MachineBonus#BONUS_BURN_TICKS}
+     * in our machines (not vanilla's shorter value) and also runs the machine
+     * {@link com.skylark193.lava_infused_redux.machine.MachineBonus#SPEED_BONUS_PERCENT}%
+     * faster while that fuel cycle burns — matching the block entities' burn math.
+     */
+    private static List<LavaFuelRecipe> fuelRecipes(final FuelValues fuels, final int speedPercent,
+                                                    final boolean adjust) {
+        final List<LavaFuelRecipe> recipes = new ArrayList<>();
+        for (final net.minecraft.world.item.Item fuelItem : fuels.fuelItems()) {
+            final ItemStack stack = new ItemStack(fuelItem);
+            final boolean bonus = com.skylark193.lava_infused_redux.machine.MachineBonus.isBonusFuel(stack);
+            final int baseBurn = bonus
+                    ? com.skylark193.lava_infused_redux.machine.MachineBonus.BONUS_BURN_TICKS
+                    : stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING, fuels);
+            if (baseBurn <= 0) {
+                continue;
+            }
+            final int effectiveSpeed = speedPercent + (bonus
+                    ? com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT : 0);
+            final int adjustedBurn = adjust
+                    ? Math.max(1, (int) Math.ceil(baseBurn * (double)
+                            com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity.TICK_SCALE
+                            / effectiveSpeed))
+                    : baseBurn;
+            // progress per tick is speed/100 items; one smelt/crush is 200 base ticks
+            final double itemsPerFuel = adjustedBurn * (effectiveSpeed / 100.0) / 200.0;
+            recipes.add(new LavaFuelRecipe(stack, baseBurn, adjustedBurn, itemsPerFuel, bonus));
+        }
+        return recipes;
+    }
+
     @Override
     public void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
         for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
@@ -130,13 +167,15 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
             registration.addCraftingStation(LavaJeiRecipeTypes.of(tier), catalyst);
         }
         for (final CrusherTier tier : CrusherTier.values()) {
-            registration.addCraftingStation(LavaJeiRecipeTypes.CRUSHING,
-                    LavaInfusedRedux.crusherItemFor(tier).get());
+            final var catalyst = LavaInfusedRedux.crusherItemFor(tier).get();
+            registration.addCraftingStation(LavaJeiRecipeTypes.CRUSHING, catalyst);
+            registration.addCraftingStation(LavaJeiRecipeTypes.crusherFuelOf(tier), catalyst);
         }
     }
 
     @Override
     public void registerGuiHandlers(final IGuiHandlerRegistration registration) {
         registration.addGuiContainerHandler(LavaFurnaceScreen.class, new LavaFurnaceGuiHandler());
+        registration.addGuiContainerHandler(CrusherScreen.class, new LavaCrusherGuiHandler());
     }
 }

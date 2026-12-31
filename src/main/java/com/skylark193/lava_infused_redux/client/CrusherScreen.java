@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -28,6 +29,8 @@ public final class CrusherScreen extends AbstractContainerScreen<CrusherMenu> {
     private static final Identifier LIT_PROGRESS_SPRITE = Identifier.withDefaultNamespace("container/furnace/lit_progress");
     private static final Identifier BURN_PROGRESS_SPRITE = Identifier.withDefaultNamespace("container/furnace/burn_progress");
     private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/furnace.png");
+    /** Standard slot recess — the vanilla panel texture has no recess at the bonus slot. */
+    private static final Identifier SLOT_RECESS_SPRITE = Identifier.withDefaultNamespace("container/slot");
 
     // fly-out geometry, matching LavaFurnaceScreen
     public static final int FLYOUT_GAP = 4;
@@ -88,6 +91,23 @@ public final class CrusherScreen extends AbstractContainerScreen<CrusherMenu> {
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BURN_PROGRESS_SPRITE,
                     24, 16, 0, 0, this.leftPos + 79, this.topPos + 34, burnProgressWidth, 16);
         }
+
+        // bonus output slot: the panel texture has no recess out here, so draw the
+        // standard one behind it (its item renders over this in the slot pass), with a
+        // faint gold "+" while it is empty
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_RECESS_SPRITE,
+                this.leftPos + CrusherMenu.BONUS_SLOT_X - 1,
+                this.topPos + CrusherMenu.BONUS_SLOT_Y - 1, 18, 18);
+        if (this.menu.slots.get(CrusherMenu.BONUS_SLOT).getItem().isEmpty()) {
+            drawBonusPlus(graphics, this.leftPos + CrusherMenu.BONUS_SLOT_X,
+                    this.topPos + CrusherMenu.BONUS_SLOT_Y);
+        }
+    }
+
+    /** Faint gold plus marking the bonus output slot while it is empty. */
+    static void drawBonusPlus(final GuiGraphicsExtractor graphics, final int x, final int y) {
+        graphics.fill(x + 7, y + 3, x + 9, y + 13, 0x59FFB84C);
+        graphics.fill(x + 3, y + 7, x + 13, y + 9, 0x59FFB84C);
     }
 
     void extractStatsFlyout(final GuiGraphicsExtractor graphics) {
@@ -136,5 +156,19 @@ public final class CrusherScreen extends AbstractContainerScreen<CrusherMenu> {
 
     public boolean isStatsOpen() {
         return statsOpen;
+    }
+
+    public int getGuiLeft() {
+        return this.leftPos;
+    }
+
+    public int getGuiTop() {
+        return this.topPos;
+    }
+
+    /** Absolute screen rectangle of the stats fly-out (used by the JEI area exclusion). */
+    public Rect2i statsFlyoutRect() {
+        return new Rect2i(this.leftPos + this.imageWidth + FLYOUT_GAP, this.topPos,
+                FLYOUT_WIDTH, this.imageHeight);
     }
 }

@@ -165,6 +165,21 @@ summary — keep `Unreleased` current and fold it into a version section when co
   `Fuel left`, `Time/item`, `Fuel: balanced` / `Fuel: speed bonus`) and the panel is a bit
   wider, so every line fits at worst-case values.
 
+### Added
+- **The bonus output slot is now visible in the furnace and crusher GUIs.** It always
+  existed in the menus but sat on blank panel texture, so it looked like an empty gap. It
+  now gets a standard slot recess plus a faint gold "+" while empty (which also hints at
+  the bonus-fuel double-output roll).
+- **Clicking the GUI art opens JEI.** In both machines, clicking the progress arrow shows
+  the recipes that machine runs (furnaces: smelting; crushers: the "Crushing" category),
+  and clicking the flame icon shows that machine's valid fuels — one JEI category per tier,
+  each furnace tier and each crusher tier listed with the fuel items it accepts.
+- **JEI fuel lists show live machine values.** Every fuel entry prints its base burn time,
+  the burn time inside that machine (honouring the speed-adjust config toggle), and how
+  many items one fuel processes there; bonus fuels say so and note their speed boost.
+  Values are computed from the current config at JEI (re)load — run `/jei reload` after
+  changing machine speeds to refresh them.
+
 ## [0.2.4] - 2026-12-31
 
 ### Changed

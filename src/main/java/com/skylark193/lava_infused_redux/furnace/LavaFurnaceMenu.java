@@ -30,8 +30,8 @@ public final class LavaFurnaceMenu extends AbstractFurnaceMenu {
     /** Menu slot index of the bonus output: after super's 3 machine + 36 player slots. */
     public static final int BONUS_MENU_SLOT = 39;
     /** GUI position of the bonus output slot, beside the vanilla result slot (116, 35). */
-    private static final int BONUS_SLOT_X = 138;
-    private static final int BONUS_SLOT_Y = 35;
+    public static final int BONUS_SLOT_X = 138;
+    public static final int BONUS_SLOT_Y = 35;
 
     private final LavaFurnaceTier tier;
     private final ContainerData coreData;
