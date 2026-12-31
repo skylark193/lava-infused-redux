@@ -9,6 +9,17 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ## [Unreleased]
 
+### Fixed
+- The crusher's stats fly-out (and its flame and progress arrow) never updated while the
+  crusher ran: the block entity's synced data never reached the client. Changed values are
+  now written back through the menu's data slots into the client-side block entity, exactly
+  like the furnaces do.
+
+### Changed
+- Animated textures are now 48-frame hard-cut strips for a continuous flow: lava veins and
+  furnace faces step 1/3 pixel every 6 ticks, and the crusher blender turns 7.5° every 2
+  ticks — small, frequent steps instead of visible jumps to the next frame.
+
 ### Added
 - Tiered Lava-Infused Crushers — Base (150%), Iron (175%), Golden (200%) and Diamond (225%)
   automatic raw-ore machines: 1 raw ore → 2 dust. They run on any furnace fuel (an idle

@@ -37,14 +37,15 @@ except ImportError:  # pragma: no cover
     sys.exit("Pillow is required: pip install -r tools/requirements.txt")
 
 SIZE = 16
-FRAMES = 16
+FRAMES = 48
 # Exactly one tile-width of flow per full loop keeps the animation loop seamless;
-# 16 frames puts every step on an integer pixel and doubles the step rate over the
-# old 12-frame strips.
+# 48 frames put each step at 1/3 of a pixel, so the continuous vein distance-field
+# shifts gradually instead of jumping a whole pixel per step.
 FLOW_PER_FRAME = SIZE / FRAMES
-# 16 frames @ 18 ticks -> 288 ticks (~14.4 s) loop: same crawl speed as before, but
-# with hard-cut frames (mcmeta interpolate=false) — no cross-fade blur between steps.
-FRAME_TIME = 18
+# 48 frames @ 6 ticks -> 288 ticks (~14.4 s) loop: same crawl speed as before, with
+# hard-cut frames (mcmeta interpolate=false — no cross-fade blur) but steps small
+# and frequent enough to read as one continuous flow.
+FRAME_TIME = 6
 
 def fract(x):
     return x - math.floor(x)
