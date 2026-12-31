@@ -18,8 +18,8 @@ drop family) with one addition: they **emit light level 4** from their lava vein
   `incorrect_for_wooden_tool` convention).
 - **Recipes:** smelting Lava-Infused Cobblestone → Lava-Infused Stone and Lava-Infused
   Cobbled Deepslate → Lava-Infused Deepslate (mirrors vanilla cobblestone → stone).
-- **Creative tab:** a dedicated **Lava Infused Redux** tab (before Building Blocks) holds all
-  four items.
+- **Creative tab:** a dedicated **Lava Infused Redux** tab holds all four items — positioned
+  after the vanilla content tabs, as is customary for mods.
 - **Textures:** each block has one master magma vein threading right through the rock (the
   orientation and path differ per block type) with thinner branches off it — short offshoots
   plus long runners that cross the whole block and continue into the next one — all in dark

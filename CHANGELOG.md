@@ -44,6 +44,8 @@ summary — keep `Unreleased` current and fold it into a version section when co
   Jade tooltips show speed, items left to burn, and remaining fuel time.
 
 ### Fixed
+- The Lava Infused Redux creative tab appeared at the very start of the tab list (before
+  Building Blocks); it now sits after the vanilla content tabs like other mods.
 - Creating or loading a world crashed during resource reload: the dust recipe injector
   resolved tag contents inside `ModifyRecipeJsonsEvent`, where tags are lazy proxies that
   bind only after recipes are prepared ("Trying to access unbound tag 'c:ingots/...'").

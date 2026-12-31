@@ -28,7 +28,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -285,12 +284,12 @@ public class LavaInfusedRedux {
         return Identifier.fromNamespaceAndPath(MODID, path);
     }
 
-    // Creative tab containing every block/item added by this mod, placed next to the
-    // Building Blocks tab.
+    // Creative tab containing every block/item added by this mod. No explicit ordering is
+    // declared: NeoForge's tab sorter places unordered mod tabs after all vanilla content
+    // tabs (and before the Search/Inventory utility tabs), the usual mod convention.
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> LAVA_INFUSED_TAB =
             CREATIVE_MODE_TABS.register("lava_infused_redux", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.lava_infused_redux"))
-                    .withTabsBefore(CreativeModeTabs.BUILDING_BLOCKS)
                     .icon(() -> new ItemStack(LAVA_INFUSED_STONE_ITEM.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(LAVA_INFUSED_STONE_ITEM.get());
