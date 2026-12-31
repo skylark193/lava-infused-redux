@@ -1,23 +1,39 @@
 package com.skylark193.lava_infused_redux;
 
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Set;
+
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 import com.skylark193.lava_infused_redux.datagen.ModDataGenerators;
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlock;
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -58,6 +74,98 @@ public class LavaInfusedRedux {
     public static final DeferredItem<BlockItem> LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM =
             ITEMS.registerSimpleBlockItem("lava_infused_cobbled_deepslate", LAVA_INFUSED_COBBLED_DEEPSLATE);
 
+    // Block-entity and menu type registers for the furnaces (registered on the mod bus below).
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    public static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, MODID);
+
+    // Tiered Lava-Infused furnaces: identical behaviour to the vanilla furnace (properties
+    // are a full copy, including the light-when-lit function) but smelting at a tier speed
+    // configurable from 100% to 400% (see Config.furnaceSpeed). The id overload re-binds the
+    // copied properties to our own registry id — vanilla's copy leaves it null, and the
+    // furnace's self-referential drop config requires an id at construction (26.1).
+    public static final DeferredBlock<LavaFurnaceBlock> LAVA_FURNACE =
+            BLOCKS.register(LavaFurnaceTier.BASE.blockName(),
+                    id -> new LavaFurnaceBlock(LavaFurnaceTier.BASE, furnaceProperties(id)));
+    public static final DeferredBlock<LavaFurnaceBlock> LAVA_FURNACE_IRON =
+            BLOCKS.register(LavaFurnaceTier.IRON.blockName(),
+                    id -> new LavaFurnaceBlock(LavaFurnaceTier.IRON, furnaceProperties(id)));
+    public static final DeferredBlock<LavaFurnaceBlock> LAVA_FURNACE_GOLD =
+            BLOCKS.register(LavaFurnaceTier.GOLD.blockName(),
+                    id -> new LavaFurnaceBlock(LavaFurnaceTier.GOLD, furnaceProperties(id)));
+    public static final DeferredBlock<LavaFurnaceBlock> LAVA_FURNACE_DIAMOND =
+            BLOCKS.register(LavaFurnaceTier.DIAMOND.blockName(),
+                    id -> new LavaFurnaceBlock(LavaFurnaceTier.DIAMOND, furnaceProperties(id)));
+
+    public static final DeferredItem<BlockItem> LAVA_FURNACE_ITEM =
+            ITEMS.registerSimpleBlockItem(LavaFurnaceTier.BASE.blockName(), LAVA_FURNACE);
+    public static final DeferredItem<BlockItem> LAVA_FURNACE_IRON_ITEM =
+            ITEMS.registerSimpleBlockItem(LavaFurnaceTier.IRON.blockName(), LAVA_FURNACE_IRON);
+    public static final DeferredItem<BlockItem> LAVA_FURNACE_GOLD_ITEM =
+            ITEMS.registerSimpleBlockItem(LavaFurnaceTier.GOLD.blockName(), LAVA_FURNACE_GOLD);
+    public static final DeferredItem<BlockItem> LAVA_FURNACE_DIAMOND_ITEM =
+            ITEMS.registerSimpleBlockItem(LavaFurnaceTier.DIAMOND.blockName(), LAVA_FURNACE_DIAMOND);
+
+    // Filled in the static block below; the entity factory lambdas reference the holders,
+    // which is only legal once the fields are being assigned (not in an initializer).
+    private static final Map<LavaFurnaceTier, DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<LavaFurnaceBlockEntity>>> FURNACE_BE_TYPES = new EnumMap<>(LavaFurnaceTier.class);
+    private static final Map<LavaFurnaceTier, DeferredHolder<MenuType<?>,
+            MenuType<LavaFurnaceMenu>>> FURNACE_MENU_TYPES = new EnumMap<>(LavaFurnaceTier.class);
+
+    static {
+        for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
+            FURNACE_BE_TYPES.put(tier, BLOCK_ENTITY_TYPES.register(tier.blockName(), () ->
+                    new BlockEntityType<LavaFurnaceBlockEntity>(
+                            (pos, state) -> new LavaFurnaceBlockEntity(
+                                    FURNACE_BE_TYPES.get(tier).get(), pos, state, tier),
+                            Set.of(blockFor(tier).get()))));
+            FURNACE_MENU_TYPES.put(tier, MENUS.register(tier.blockName(), () -> IMenuTypeExtension.create(
+                    (containerId, inventory, buf) -> {
+                        final BlockPos pos = buf.readBlockPos();
+                        final BlockEntity blockEntity = inventory.player.level().getBlockEntity(pos);
+                        if (blockEntity instanceof LavaFurnaceBlockEntity furnace) {
+                            return new LavaFurnaceMenu(containerId, inventory, furnace);
+                        }
+                        return new LavaFurnaceMenu(containerId, inventory, tier);
+                    })));
+        }
+    }
+
+    public static DeferredBlock<LavaFurnaceBlock> blockFor(final LavaFurnaceTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_FURNACE;
+            case IRON -> LAVA_FURNACE_IRON;
+            case GOLD -> LAVA_FURNACE_GOLD;
+            case DIAMOND -> LAVA_FURNACE_DIAMOND;
+        };
+    }
+
+    public static DeferredItem<BlockItem> itemFor(final LavaFurnaceTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_FURNACE_ITEM;
+            case IRON -> LAVA_FURNACE_IRON_ITEM;
+            case GOLD -> LAVA_FURNACE_GOLD_ITEM;
+            case DIAMOND -> LAVA_FURNACE_DIAMOND_ITEM;
+        };
+    }
+
+    public static BlockEntityType<LavaFurnaceBlockEntity> blockEntityTypeFor(final LavaFurnaceTier tier) {
+        return FURNACE_BE_TYPES.get(tier).get();
+    }
+
+    public static MenuType<LavaFurnaceMenu> menuTypeFor(final LavaFurnaceTier tier) {
+        return FURNACE_MENU_TYPES.get(tier).get();
+    }
+
+    private static BlockBehaviour.Properties furnaceProperties(final Identifier id) {
+        // full vanilla-furnace copy: hardness, sounds, requiresCorrectToolForDrops, and the
+        // lightLevel(litBlockEmission(13)) function, which our blocks keep via the shared LIT property
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.FURNACE)
+                .setId(ResourceKey.create(Registries.BLOCK, id));
+    }
+
     // Creative tab containing every block/item added by this mod, placed next to the
     // Building Blocks tab.
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> LAVA_INFUSED_TAB =
@@ -70,6 +178,10 @@ public class LavaInfusedRedux {
                         output.accept(LAVA_INFUSED_COBBLESTONE_ITEM.get());
                         output.accept(LAVA_INFUSED_DEEPSLATE_ITEM.get());
                         output.accept(LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM.get());
+                        output.accept(LAVA_FURNACE_ITEM.get());
+                        output.accept(LAVA_FURNACE_IRON_ITEM.get());
+                        output.accept(LAVA_FURNACE_GOLD_ITEM.get());
+                        output.accept(LAVA_FURNACE_DIAMOND_ITEM.get());
                     })
                     .build());
 
@@ -79,6 +191,8 @@ public class LavaInfusedRedux {
         // Register the Deferred Registers to the mod event bus so the mod's content gets registered
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
+        BLOCK_ENTITY_TYPES.register(modEventBus);
+        MENUS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us

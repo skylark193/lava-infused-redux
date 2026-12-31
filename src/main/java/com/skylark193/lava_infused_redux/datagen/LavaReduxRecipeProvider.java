@@ -1,14 +1,17 @@
 package com.skylark193.lava_infused_redux.datagen;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Smelting recipes mirroring vanilla stone crafting:
@@ -22,6 +25,8 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
 
     @Override
     protected void buildRecipes() {
+        buildFurnaceRecipes();
+
         SimpleCookingRecipeBuilder.smelting(
                         Ingredient.of(LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get()),
                         RecipeCategory.BUILDING_BLOCKS, CookingBookCategory.BLOCKS,
@@ -36,6 +41,47 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
                         LavaInfusedRedux.LAVA_INFUSED_DEEPSLATE.get(), 0.1F, 200)
                 .unlockedBy("has_lava_infused_cobbled_deepslate",
                         this.has(LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get()))
+                .save(this.output);
+    }
+
+    /**
+     * Furnace crafting: the base furnace is a ring of Lava-Infused Cobblestone and/or
+     * Cobbled Deepslate (any mix) around an empty centre; each upgrade wraps the previous
+     * tier's furnace in a ring of that tier's block.
+     */
+    private void buildFurnaceRecipes() {
+        // base: 8 Lava-Infused cobbles in a ring
+        Ingredient ring = Ingredient.of(
+                LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get(),
+                LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get());
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS, LavaInfusedRedux.LAVA_FURNACE.get())
+                .pattern("ccc")
+                .pattern("c c")
+                .pattern("ccc")
+                .define('c', ring)
+                .unlockedBy("has_lava_infused_cobblestone",
+                        this.has(LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get()))
+                .save(this.output);
+
+        buildUpgrade(LavaFurnaceTier.IRON, Blocks.IRON_BLOCK);
+        buildUpgrade(LavaFurnaceTier.GOLD, Blocks.GOLD_BLOCK);
+        buildUpgrade(LavaFurnaceTier.DIAMOND, Blocks.DIAMOND_BLOCK);
+    }
+
+    private void buildUpgrade(final LavaFurnaceTier tier, final net.minecraft.world.level.block.Block tierBlock) {
+        final LavaFurnaceTier previous = switch (tier) {
+            case IRON -> LavaFurnaceTier.BASE;
+            case GOLD -> LavaFurnaceTier.IRON;
+            case DIAMOND -> LavaFurnaceTier.GOLD;
+            default -> throw new IllegalArgumentException("no upgrade into " + tier);
+        };
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS, LavaInfusedRedux.blockFor(tier).get())
+                .pattern("ttt")
+                .pattern("tft")
+                .pattern("ttt")
+                .define('t', tierBlock)
+                .define('f', LavaInfusedRedux.blockFor(previous).get())
+                .unlockedBy("has_furnace", this.has(LavaInfusedRedux.blockFor(previous).get()))
                 .save(this.output);
     }
 }

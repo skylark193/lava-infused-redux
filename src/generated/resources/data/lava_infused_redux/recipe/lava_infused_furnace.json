@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "c": [
+      "lava_infused_redux:lava_infused_cobblestone",
+      "lava_infused_redux:lava_infused_cobbled_deepslate"
+    ]
+  },
+  "pattern": [
+    "ccc",
+    "c c",
+    "ccc"
+  ],
+  "result": {
+    "id": "lava_infused_redux:lava_infused_furnace"
+  }
+}

@@ -1,0 +1,29 @@
+package com.skylark193.lava_infused_redux.compat.jei;
+
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+
+import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+
+import mezz.jei.api.recipe.types.IRecipeType;
+
+/** Per-tier JEI recipe types for the speed-adjusted fuel listings. */
+public final class LavaJeiRecipeTypes {
+    private static final Map<LavaFurnaceTier, IRecipeType<LavaFuelRecipe>> TYPES =
+            new EnumMap<>(LavaFurnaceTier.class);
+
+    static {
+        for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
+            TYPES.put(tier, IRecipeType.create(LavaInfusedRedux.MODID,
+                    "lava_furnace_fuels_" + tier.name().toLowerCase(Locale.ROOT), LavaFuelRecipe.class));
+        }
+    }
+
+    private LavaJeiRecipeTypes() {}
+
+    public static IRecipeType<LavaFuelRecipe> of(final LavaFurnaceTier tier) {
+        return TYPES.get(tier);
+    }
+}

@@ -1,5 +1,7 @@
 package com.skylark193.lava_infused_redux;
 
+import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 // Central place for this mod's configuration. Add typed entries below, and remember to add
@@ -23,5 +25,42 @@ public class Config {
             .comment("Allow retroactive generation of Lava-Infused Deepslate (replaces plain Deepslate only).")
             .define("retroactiveDeepslateGeneration", false);
 
-    public static final ModConfigSpec SPEC = BUILDER.build();
+    // Furnace speeds. Values are percentages of vanilla smelting speed (100 = vanilla),
+    // allowed range 100-400. Read live every tick, so changes apply without a restart and
+    // are reflected in the furnace GUI's info panel.
+    public static final ModConfigSpec.IntValue BASE_FURNACE_SPEED = BUILDER
+            .push("furnaces")
+            .comment("Lava-Infused Furnace smelting speed as a percentage of vanilla (100-400).")
+            .defineInRange("baseFurnaceSpeedPercent", LavaFurnaceTier.BASE.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue IRON_FURNACE_SPEED = BUILDER
+            .comment("Iron Lava-Infused Furnace smelting speed as a percentage of vanilla (100-400).")
+            .defineInRange("ironFurnaceSpeedPercent", LavaFurnaceTier.IRON.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue GOLD_FURNACE_SPEED = BUILDER
+            .comment("Golden Lava-Infused Furnace smelting speed as a percentage of vanilla (100-400).")
+            .defineInRange("goldFurnaceSpeedPercent", LavaFurnaceTier.GOLD.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue DIAMOND_FURNACE_SPEED = BUILDER
+            .comment("Diamond Lava-Infused Furnace smelting speed as a percentage of vanilla (100-400).")
+            .defineInRange("diamondFurnaceSpeedPercent", LavaFurnaceTier.DIAMOND.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.BooleanValue ADJUST_FURNACE_FUEL_TO_SPEED = BUILDER
+            .comment("When true (default), each furnace tier burns fuel faster so that every tier",
+                    "smelts the same total number of items per fuel item as a vanilla furnace.",
+                    "When false, fuel burns at its normal rate and faster tiers smelt proportionally",
+                    "more items per fuel.")
+            .define("adjustFurnaceFuelToSpeed", true);
+
+    public static final ModConfigSpec SPEC = BUILDER.pop().build();
+
+    /** The configured smelting speed percentage (100-400) for a furnace tier. */
+    public static int furnaceSpeed(final LavaFurnaceTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_FURNACE_SPEED.get();
+            case IRON -> IRON_FURNACE_SPEED.get();
+            case GOLD -> GOLD_FURNACE_SPEED.get();
+            case DIAMOND -> DIAMOND_FURNACE_SPEED.get();
+        };
+    }
 }

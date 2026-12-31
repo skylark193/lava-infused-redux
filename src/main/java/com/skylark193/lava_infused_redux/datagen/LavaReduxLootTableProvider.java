@@ -47,6 +47,12 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
             this.add(LavaInfusedRedux.LAVA_INFUSED_DEEPSLATE.get(),
                     this::lavaDeepslateDrops);
             this.dropSelf(LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get());
+            // furnaces always drop themselves (contents spill via the block's container
+            // drop like vanilla; the drop table itself is a plain self-drop)
+            for (final com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier tier
+                    : com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier.values()) {
+                this.dropSelf(LavaInfusedRedux.blockFor(tier).get());
+            }
         }
 
         private LootTable.Builder lavaStoneDrops(final Block block) {
