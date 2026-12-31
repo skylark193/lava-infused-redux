@@ -10,6 +10,34 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Added
+- Lava-Infused materials: **Coal, Redstone, Lapis Lazuli and Diamond** each as a glowing,
+  veined ore block, a material item, and a storage block — exact copies of the vanilla
+  counterparts (same hardness, tool tier, drop counts and Fortune/silk behaviour). All are
+  in the creative tab.
+- Ore vein replacement worldgen: **25% of every vanilla coal/redstone/lapis/diamond vein**
+  in the overworld places the Lava-Infused ore instead — same positions, sizes and random
+  stream (a data-driven `random_selector` swap, no new veins, vanilla ore density
+  unchanged).
+- Material recipes: condense 9 items → storage block, unpack block → 9 items (vanilla
+  3×3/shapeless), smelt ore → 1 item (vanilla XP values), and crush ore block → 3 items in
+  the Crusher — more total yield per vein than smelting, at the cost of the XP.
+- **Bonus fuel**: Lava-Infused Coal in mod machines burns 16 items' worth (3200 ticks vs
+  the standard 12-item/2400-tick value vanilla furnaces also see), runs the machine +25%
+  faster while that fuel cycle burns, and rolls a 10% chance per finished recipe to also
+  fill the machine's new **bonus output slot** (the fourth slot beside the normal output;
+  hoppers drain it first). Recipes only start while both output slots have room, so bonus
+  results are never voided. The stats fly-out and Jade tooltips show a bonus-fuel line
+  while it is active.
+- Animated Lava-Infused textures for all 12 new blocks/items (same 48-frame vein pipeline;
+  item icons mask the veins to each item's shape).
+
+### Fixed
+- The crusher's saved inventory (and everything in its slots) was silently dropped when a
+  chunk reloaded: the load path cleared the fixed-size slot list before re-adding items,
+  and the slot loader skips every index beyond the list's (now-zero) size. The list is no
+  longer cleared.
+
+### Added
 - Dust continuity across mod changes: a dust this mod registered is never unregistered
   again, so `lava_infused_redux:dust_*` items in saves can never vanish — including when
   another mod (e.g. FTB Materials) provides its own dust for the same material, where both

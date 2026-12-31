@@ -1,0 +1,97 @@
+package com.skylark193.lava_infused_redux.material;
+
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+/**
+ * The four Lava-Infused materials that get the full treatment: an ore (veined, glowing),
+ * a raw material item (Lava-Infused Coal/Redstone/Lapis Lazuli/Diamond), and a storage
+ * block — each a copy of its vanilla counterpart with our animated lava-vein texture on
+ * top. Registration lives in {@code LavaInfusedRedux}; worldgen vein replacement in
+ * {@code OreVeinReplacement}; recipes/loot/tags in the datagen providers.
+ *
+ * <p>Vanilla counterparts are referenced exactly so copies (hardness, sounds, tool
+ * behaviour) and mirrored values (smelt experience, drop counts) stay honest.</p>
+ */
+public enum LavaInfusedMaterial {
+    COAL("lava_infused_coal_ore", "lava_infused_coal", "lava_infused_block_of_coal",
+            "Coal", Blocks.COAL_ORE, Blocks.COAL_BLOCK, Items.COAL, 0.1F),
+    REDSTONE("lava_infused_redstone_ore", "lava_infused_redstone", "lava_infused_block_of_redstone",
+            "Redstone", Blocks.REDSTONE_ORE, Blocks.REDSTONE_BLOCK, Items.REDSTONE, 0.3F),
+    LAPIS("lava_infused_lapis_ore", "lava_infused_lapis_lazuli", "lava_infused_block_of_lapis",
+            "Lapis Lazuli", Blocks.LAPIS_ORE, Blocks.LAPIS_BLOCK, Items.LAPIS_LAZULI, 0.2F),
+    DIAMOND("lava_infused_diamond_ore", "lava_infused_diamond", "lava_infused_block_of_diamond",
+            "Diamond", Blocks.DIAMOND_ORE, Blocks.DIAMOND_BLOCK, Items.DIAMOND, 1.0F);
+
+    private final String oreId;
+    private final String itemId;
+    private final String storageId;
+    private final String displayName;
+    private final Block vanillaOre;
+    private final Block vanillaStorage;
+    private final Item vanillaItem;
+    private final float smeltExperience;
+
+    LavaInfusedMaterial(final String oreId, final String itemId, final String storageId,
+                        final String displayName,
+                        final Block vanillaOre, final Block vanillaStorage,
+                        final Item vanillaItem, final float smeltExperience) {
+        this.oreId = oreId;
+        this.itemId = itemId;
+        this.storageId = storageId;
+        this.displayName = displayName;
+        this.vanillaOre = vanillaOre;
+        this.vanillaStorage = vanillaStorage;
+        this.vanillaItem = vanillaItem;
+        this.smeltExperience = smeltExperience;
+    }
+
+    /** Registry path of our ore block (and its block item). */
+    public String oreId() {
+        return oreId;
+    }
+
+    /** Registry path of our material item (Lava-Infused Coal etc.). */
+    public String itemId() {
+        return itemId;
+    }
+
+    /** Registry path of our storage block (and its block item). */
+    public String storageId() {
+        return storageId;
+    }
+
+    /** Material name used in display names ("Coal" -> "Lava-Infused Coal"). */
+    public String displayName() {
+        return displayName;
+    }
+
+    public Block vanillaOre() {
+        return vanillaOre;
+    }
+
+    public Block vanillaStorage() {
+        return vanillaStorage;
+    }
+
+    public Item vanillaItem() {
+        return vanillaItem;
+    }
+
+    /** Experience of the vanilla ore->material smelting recipe we mirror. */
+    public float smeltExperience() {
+        return smeltExperience;
+    }
+
+    /** Map a vanilla worldgen feature path (e.g. {@code ore_coal_upper}) to its material. */
+    public static LavaInfusedMaterial fromVanillaFeaturePath(final String path) {
+        for (final LavaInfusedMaterial material : values()) {
+            if (path.contains(material.name().toLowerCase(java.util.Locale.ROOT))) {
+                return material;
+            }
+        }
+        return null;
+    }
+}

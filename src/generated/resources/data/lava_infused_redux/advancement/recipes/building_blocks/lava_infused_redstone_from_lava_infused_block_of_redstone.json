@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_lava_infused_block_of_redstone": {
+      "conditions": {
+        "items": [
+          {
+            "items": "lava_infused_redux:lava_infused_block_of_redstone"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "lava_infused_redux:lava_infused_redstone_from_lava_infused_block_of_redstone"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_lava_infused_block_of_redstone"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "lava_infused_redux:lava_infused_redstone_from_lava_infused_block_of_redstone"
+    ]
+  }
+}

@@ -55,6 +55,7 @@ public final class LavaFurnaceJadePlugin implements IWailaPlugin {
                     ByteBufCodecs.VAR_INT, FurnaceStats::speedPercent,
                     ByteBufCodecs.VAR_INT, FurnaceStats::litTimeRemaining,
                     ByteBufCodecs.VAR_INT, FurnaceStats::itemsLeft,
+                    ByteBufCodecs.BOOL, FurnaceStats::bonusFuelActive,
                     FurnaceStats::new);
         }
 
@@ -82,6 +83,10 @@ public final class LavaFurnaceJadePlugin implements IWailaPlugin {
                         .translatable("lava_infused_redux.jade.items_left", furnace.itemsLeft()));
                 tooltip.add(net.minecraft.network.chat.Component
                         .translatable("lava_infused_redux.jade.fuel_time", furnace.litTimeRemaining() / 20));
+            }
+            if (furnace.bonusFuelActive()) {
+                tooltip.add(net.minecraft.network.chat.Component
+                        .translatable("lava_infused_redux.jade.fuel_bonus"));
             }
         }
 

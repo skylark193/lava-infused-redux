@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "lava_infused_redux:lava_infused_block_of_redstone"
+  ],
+  "result": {
+    "count": 9,
+    "id": "lava_infused_redux:lava_infused_redstone"
+  }
+}

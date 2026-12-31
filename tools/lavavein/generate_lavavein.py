@@ -83,6 +83,74 @@ PRESETS = {
         base="cobbled_deepslate", seed=1102, branches=(3, 5), width=1.05, wander=0.5, h_prob=0.35,
         ramp=((45, 11, 4), (120, 35, 10), (190, 70, 19), (230, 135, 52)),
     ),
+    # ---- Lava-Infused ores: veins flow through the vanilla ore texture (the ore blobs
+    # themselves are kept, the veins just flow over/around them; torus keeps tiling).
+    "lava-infused-coal-ore": dict(
+        base="coal_ore", seed=2026, branches=(2, 4), width=1.0, wander=0.5, h_prob=0.35,
+        ramp=((46, 11, 5), (122, 37, 11), (192, 73, 20), (230, 138, 55)),
+    ),
+    "lava-infused-redstone-ore": dict(
+        base="redstone_ore", seed=411, branches=(3, 5), width=1.0, wander=0.5, h_prob=0.35,
+        ramp=((52, 10, 5), (130, 36, 11), (198, 74, 20), (234, 140, 56)),
+    ),
+    "lava-infused-lapis-ore": dict(
+        base="lapis_ore", seed=918, branches=(3, 5), width=1.0, wander=0.5, h_prob=0.35,
+        ramp=((44, 12, 6), (120, 38, 12), (190, 76, 21), (228, 138, 55)),
+    ),
+    "lava-infused-diamond-ore": dict(
+        base="diamond_ore", seed=1727, branches=(2, 4), width=1.05, wander=0.5, h_prob=0.3,
+        ramp=((42, 11, 5), (118, 36, 10), (190, 72, 19), (230, 136, 54)),
+    ),
+    # ---- Lava-Infused storage blocks: veins over the solid block-of-<material> texture.
+    "lava-infused-block-of-coal": dict(
+        base="coal_block", seed=555, branches=(3, 5), width=1.15, wander=0.45, h_prob=0.35,
+        ramp=((50, 12, 5), (126, 38, 11), (196, 75, 20), (232, 140, 55)),
+    ),
+    "lava-infused-block-of-redstone": dict(
+        base="redstone_block", seed=3001, branches=(3, 6), width=1.05, wander=0.5, h_prob=0.4,
+        ramp=((58, 10, 5), (132, 36, 11), (199, 74, 20), (235, 140, 56)),
+    ),
+    "lava-infused-block-of-lapis": dict(
+        base="lapis_block", seed=6161, branches=(3, 6), width=1.05, wander=0.5, h_prob=0.4,
+        ramp=((43, 12, 7), (118, 38, 13), (188, 76, 22), (227, 138, 56)),
+    ),
+    "lava-infused-block-of-diamond": dict(
+        base="diamond_block", seed=8080, branches=(3, 5), width=1.1, wander=0.45, h_prob=0.35,
+        ramp=((41, 12, 6), (116, 37, 11), (188, 73, 20), (229, 137, 55)),
+    ),
+    # ---- Lava-Infused items (item mode: veins masked by the item's own alpha).
+    "lava-infused-coal-item": dict(
+        base="coal", dir="item", seed=3307, branches=(2, 3), width=1.0, wander=0.5, h_prob=0.4,
+        ramp=((52, 13, 5), (128, 39, 11), (197, 76, 20), (233, 141, 55)),
+    ),
+    "lava-infused-redstone-item": dict(
+        base="redstone", dir="item", seed=4121, branches=(2, 3), width=1.0, wander=0.5, h_prob=0.4,
+        ramp=((58, 12, 5), (133, 38, 11), (199, 76, 20), (235, 141, 56)),
+    ),
+    "lava-infused-lapis-item": dict(
+        base="lapis_lazuli", dir="item", seed=2468, branches=(2, 3), width=1.0, wander=0.5, h_prob=0.4,
+        ramp=((44, 13, 7), (119, 39, 13), (189, 77, 22), (228, 139, 56)),
+    ),
+    "lava-infused-diamond-item": dict(
+        base="diamond", dir="item", seed=5791, branches=(2, 3), width=1.0, wander=0.5, h_prob=0.4,
+        ramp=((42, 12, 6), (117, 38, 11), (189, 74, 20), (230, 138, 55)),
+    ),
+}
+
+# explicit output paths where the id-based default does not match the registry id
+OUT_PATHS = {
+    "lava-infused-coal-ore": "textures/block/lava_infused_coal_ore.png",
+    "lava-infused-redstone-ore": "textures/block/lava_infused_redstone_ore.png",
+    "lava-infused-lapis-ore": "textures/block/lava_infused_lapis_ore.png",
+    "lava-infused-diamond-ore": "textures/block/lava_infused_diamond_ore.png",
+    "lava-infused-block-of-coal": "textures/block/lava_infused_block_of_coal.png",
+    "lava-infused-block-of-redstone": "textures/block/lava_infused_block_of_redstone.png",
+    "lava-infused-block-of-lapis": "textures/block/lava_infused_block_of_lapis.png",
+    "lava-infused-block-of-diamond": "textures/block/lava_infused_block_of_diamond.png",
+    "lava-infused-coal-item": "textures/item/lava_infused_coal.png",
+    "lava-infused-redstone-item": "textures/item/lava_infused_redstone.png",
+    "lava-infused-lapis-item": "textures/item/lava_infused_lapis_lazuli.png",
+    "lava-infused-diamond-item": "textures/item/lava_infused_diamond.png",
 }
 
 # ---------------------------------------------------------------- geometry (torus)
@@ -241,9 +309,9 @@ def frames_to_image(frames, alpha_opaque):
 
 # ---------------------------------------------------------------- I/O
 
-def load_base_texture(jar_path, name):
+def load_base_texture(jar_path, name, directory="block"):
     with zipfile.ZipFile(jar_path) as z:
-        data = z.read(f"assets/minecraft/textures/block/{name}.png")
+        data = z.read(f"assets/minecraft/textures/{directory}/{name}.png")
     return Image.open(BytesIO(data)).convert("RGBA")
 
 def image_to_px(img):
@@ -345,28 +413,30 @@ def main(argv=None):
             if base_img.size != (SIZE, SIZE):
                 base_img = base_img.resize((SIZE, SIZE), Image.NEAREST)
         else:
-            base_img = load_base_texture(args.jar, base_name)
+            base_img = load_base_texture(args.jar, base_name, preset.get("dir", "block"))
         base = image_to_px(base_img)
 
         rng = random.Random(preset["seed"])
         # One master vein crosses the tile; branches grow off it at random points.
         # Layout, branch count and orientation are randomized per block; the torus keeps
         # the result tileable regardless (different block types need not align).
+        item_mode = args.item or preset.get("dir") == "item"
         master = make_master(rng, horizontal=rng.random() < preset["h_prob"])
         branches = make_branches(rng, master, rng.randint(*preset["branches"]))
         veins = [(master[0], master[1], master[2], 1.0)] + branches
-        frames = [render_frame(veins, base, preset, f, base if args.item else None)
+        frames = [render_frame(veins, base, preset, f, base if item_mode else None)
                   for f in range(FRAMES)]
 
-        img = frames_to_image(frames, alpha_opaque=not args.item)
-        out = args.out or f"src/main/resources/assets/lava_infused_redux/textures/block/lava_infused_{base_name}.png"
+        img = frames_to_image(frames, alpha_opaque=not item_mode)
+        out = args.out or ("src/main/resources/assets/lava_infused_redux/"
+                           + OUT_PATHS.get(name, f"textures/block/lava_infused_{base_name}.png"))
         write_png_strip(img, out)
         write_mcmeta(out)
         print(f"generated {out} ({SIZE}x{SIZE * FRAMES}, {FRAMES} frames, frametime {FRAME_TIME}t)")
 
         if args.verify:
             rep = verify(preset, base, frames)
-            if args.item:
+            if item_mode:
                 stray = sum(1 for b, f in zip(base, frames[0]) if b[3] == 0 and f[:3] != b[:3])
                 rep["stray_outside_item"] = stray
                 rep["checks"]["no_stray_pixels"] = stray == 0

@@ -19,6 +19,7 @@ import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlock;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +29,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -81,6 +83,57 @@ public class LavaInfusedRedux {
             ITEMS.registerSimpleBlockItem("lava_infused_deepslate", LAVA_INFUSED_DEEPSLATE);
     public static final DeferredItem<BlockItem> LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM =
             ITEMS.registerSimpleBlockItem("lava_infused_cobbled_deepslate", LAVA_INFUSED_COBBLED_DEEPSLATE);
+
+    // Lava-Infused materials (coal/redstone/lapis/diamond): ore, item and storage block,
+    // each an exact copy of its vanilla counterpart plus the glowingCopy lava light and our
+    // animated vein textures. Vanilla ores are never touched: worldgen swaps 25% of their
+    // veins for ours instead (see OreVeinReplacement).
+    private static final Map<LavaInfusedMaterial, DeferredBlock<Block>> MATERIAL_ORE_BLOCKS =
+            new EnumMap<>(LavaInfusedMaterial.class);
+    private static final Map<LavaInfusedMaterial, DeferredBlock<Block>> MATERIAL_STORAGE_BLOCKS =
+            new EnumMap<>(LavaInfusedMaterial.class);
+    private static final Map<LavaInfusedMaterial, DeferredItem<BlockItem>> MATERIAL_ORE_ITEMS =
+            new EnumMap<>(LavaInfusedMaterial.class);
+    private static final Map<LavaInfusedMaterial, DeferredItem<BlockItem>> MATERIAL_STORAGE_ITEMS =
+            new EnumMap<>(LavaInfusedMaterial.class);
+    private static final Map<LavaInfusedMaterial, DeferredItem<Item>> MATERIAL_ITEMS =
+            new EnumMap<>(LavaInfusedMaterial.class);
+
+    static {
+        for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+            final DeferredBlock<Block> ore = BLOCKS.registerSimpleBlock(material.oreId(),
+                    id -> glowingCopy(material.vanillaOre()));
+            final DeferredBlock<Block> storage = BLOCKS.registerSimpleBlock(material.storageId(),
+                    id -> glowingCopy(material.vanillaStorage()));
+            MATERIAL_ORE_BLOCKS.put(material, ore);
+            MATERIAL_STORAGE_BLOCKS.put(material, storage);
+            MATERIAL_ORE_ITEMS.put(material, ITEMS.registerSimpleBlockItem(material.oreId(), ore));
+            MATERIAL_STORAGE_ITEMS.put(material, ITEMS.registerSimpleBlockItem(material.storageId(), storage));
+            MATERIAL_ITEMS.put(material, ITEMS.register(material.itemId(),
+                    () -> new Item(new Item.Properties()
+                            .setId(ResourceKey.create(Registries.ITEM, id(material.itemId()))))));
+        }
+    }
+
+    public static DeferredBlock<Block> oreBlockFor(final LavaInfusedMaterial material) {
+        return MATERIAL_ORE_BLOCKS.get(material);
+    }
+
+    public static DeferredBlock<Block> storageBlockFor(final LavaInfusedMaterial material) {
+        return MATERIAL_STORAGE_BLOCKS.get(material);
+    }
+
+    public static DeferredItem<BlockItem> oreItemFor(final LavaInfusedMaterial material) {
+        return MATERIAL_ORE_ITEMS.get(material);
+    }
+
+    public static DeferredItem<BlockItem> storageItemFor(final LavaInfusedMaterial material) {
+        return MATERIAL_STORAGE_ITEMS.get(material);
+    }
+
+    public static DeferredItem<Item> itemFor(final LavaInfusedMaterial material) {
+        return MATERIAL_ITEMS.get(material);
+    }
 
     // Block-entity and menu type registers for the furnaces and crushers (mod bus below).
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
@@ -296,6 +349,16 @@ public class LavaInfusedRedux {
                         output.accept(LAVA_INFUSED_COBBLESTONE_ITEM.get());
                         output.accept(LAVA_INFUSED_DEEPSLATE_ITEM.get());
                         output.accept(LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM.get());
+                        // Lava-Infused materials: ores, then their items, then storage blocks
+                        for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+                            output.accept(oreItemFor(material).get());
+                        }
+                        for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+                            output.accept(itemFor(material).get());
+                        }
+                        for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+                            output.accept(storageItemFor(material).get());
+                        }
                         output.accept(LAVA_FURNACE_ITEM.get());
                         output.accept(LAVA_FURNACE_IRON_ITEM.get());
                         output.accept(LAVA_FURNACE_GOLD_ITEM.get());

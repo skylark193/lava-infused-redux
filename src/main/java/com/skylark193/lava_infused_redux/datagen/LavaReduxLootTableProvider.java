@@ -5,13 +5,23 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
+import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -59,6 +69,42 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
                     : com.skylark193.lava_infused_redux.crusher.CrusherTier.values()) {
                 this.dropSelf(LavaInfusedRedux.crusherBlockFor(tier).get());
             }
+            // Lava-Infused ores mirror their vanilla counterparts' drops (with Silk Touch
+            // on the ore and explosion decay/Fortune bonuses); storage blocks drop themselves
+            for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+                final Block ore = LavaInfusedRedux.oreBlockFor(material).get();
+                final Item drop = LavaInfusedRedux.itemFor(material).get();
+                switch (material) {
+                    case LAPIS -> this.add(ore, block -> this.lavaLapisOreDrops(block, drop));
+                    case REDSTONE -> this.add(ore, block -> this.lavaRedstoneOreDrops(block, drop));
+                    default -> this.add(ore, block -> this.createOreDrop(block, drop));
+                }
+                this.dropSelf(LavaInfusedRedux.storageBlockFor(material).get());
+            }
+        }
+
+        // vanilla createLapisOreDrops, re-pointed at our item: 4-9 + ore Fortune bonus
+        private LootTable.Builder lavaLapisOreDrops(final Block block, final Item drop) {
+            final HolderLookup.RegistryLookup<Enchantment> enchantments =
+                    this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+            return this.createSilkTouchDispatchTable(block,
+                    (LootPoolEntryContainer.Builder<?>) this.applyExplosionDecay(block,
+                            LootItem.lootTableItem(drop)
+                                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(4.0F, 9.0F)))
+                                    .apply(ApplyBonusCount.addOreBonusCount(
+                                            enchantments.getOrThrow(Enchantments.FORTUNE)))));
+        }
+
+        // vanilla createRedstoneOreDrops, re-pointed at our item: 4-5 + uniform Fortune bonus
+        private LootTable.Builder lavaRedstoneOreDrops(final Block block, final Item drop) {
+            final HolderLookup.RegistryLookup<Enchantment> enchantments =
+                    this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+            return this.createSilkTouchDispatchTable(block,
+                    (LootPoolEntryContainer.Builder<?>) this.applyExplosionDecay(block,
+                            LootItem.lootTableItem(drop)
+                                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(4.0F, 5.0F)))
+                                    .apply(ApplyBonusCount.addUniformBonusCount(
+                                            enchantments.getOrThrow(Enchantments.FORTUNE)))));
         }
 
         private LootTable.Builder lavaStoneDrops(final Block block) {

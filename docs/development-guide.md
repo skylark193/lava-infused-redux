@@ -74,6 +74,17 @@ so **all** providers — assets and datapack entries alike — are registered th
 registry objects (worldgen configured/placed features) go through
 `event.createDatapackRegistryObjects(...)` first so later providers can see them.
 
+!!! warning "Reading vanilla worldgen data during bootstrap"
+    Inside a `RegistrySetBuilder` bootstrap, vanilla dynamic-registry entries are *unbound
+    holder stubs*: `.value()` throws and foreign holders get rejected at serialization
+    ("not valid in current registry set"). Read vanilla vein **values** (placements, ore
+    configs) from `event.getLookupProvider().join()` instead (already resolved when
+    bootstraps run), and store only holders obtained from `context.lookup` into your own
+    feature configs. `OreVeinReplacement` additionally inlines its two vein steps directly
+    inside the `random_selector` config: referencing our own placed features from a
+    configured feature (and vice versa) in the same build would form a CF⇄PF bootstrap
+    cycle that `RegistrySetBuilder` cannot resolve.
+
 ## Lava-vein texture tool
 
 Block textures with flowing lava veins are produced by a reusable Pillow script, not painted
@@ -97,7 +108,9 @@ tile (48 frames × 1/3 px) per animation loop, so the loop is seamless too. `--v
 prints a report checking vein coverage, seam continuity, animation contrast, and loop
 continuity — keep it clean.
 Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
-`tools/README.md` for the full CLI.
+`tools/README.md` for the full CLI. The same pipeline also paints the animated **item**
+icons (the material-item presets use `dir: "item"`, or pass `--item`): veins are masked to
+the vanilla base item's alpha, so animation stays strictly inside the item's silhouette.
 
 ### Furnace texture recipe
 

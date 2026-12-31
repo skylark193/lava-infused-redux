@@ -56,6 +56,7 @@ public final class LavaCrusherJadePlugin implements IWailaPlugin {
                     ByteBufCodecs.VAR_INT, CrusherStats::speedPercent,
                     ByteBufCodecs.VAR_INT, CrusherStats::litTimeRemaining,
                     ByteBufCodecs.VAR_INT, CrusherStats::itemsLeft,
+                    ByteBufCodecs.BOOL, CrusherStats::bonusFuelActive,
                     CrusherStats::new);
         }
 
@@ -81,6 +82,9 @@ public final class LavaCrusherJadePlugin implements IWailaPlugin {
                 tooltip.add(Component.translatable("lava_infused_redux.jade.crusher.items_left", crusher.itemsLeft()));
                 tooltip.add(Component.translatable("lava_infused_redux.jade.crusher.fuel_time",
                         crusher.litTimeRemaining() / 20));
+            }
+            if (crusher.bonusFuelActive()) {
+                tooltip.add(Component.translatable("lava_infused_redux.jade.fuel_bonus"));
             }
         }
 
