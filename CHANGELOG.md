@@ -78,6 +78,31 @@ summary — keep `Unreleased` current and fold it into a version section when co
   while it is active.
 - Animated Lava-Infused textures for all 12 new blocks/items (same 48-frame vein pipeline;
   item icons mask the veins to each item's shape).
+- **A full Forge Energy (FE) power network — 4 Generators, 4 Batteries and 4 Energy
+  Cables.** Generators burn any furnace fuel and generate 128/256/512/1024 FE per tick
+  (transfer 2×), with Lava-Infused Coal as their best fuel (+50% output and +50% burn time);
+  Batteries buffer 256K/512K/1.024M/2.048M FE and move 256–2048 FE/t; Cables carry
+  1024/2048/4096/8192 FE/t and pick neighbours **First Found, Round-Robin or Random Fill**
+  (sneak-right-click to cycle). Generators and batteries configure **per-face I/O**
+  (sneak-right-click cycles In → Out → Off; plain right-click feeds generators fuel, hoppers
+  work too). **Anti-looping by construction**: batteries never push into cables or other
+  batteries, cables are zero-buffer and never send energy back out of the side it arrived
+  from, and generators refuse intake on output faces — two batteries on one network can
+  never charge each other, and cable rings are harmless. Every FE value is a per-tier, per-
+  block-type **config option** (24 new entries under Generators/Batteries/Cables), and the
+  machines read their config live. Jade tooltips show stored/capacity FE, generation and
+  transfer rates, burn time, side I/O counts and cable modes; four new JEI description pages
+  explain the FE families with the live configured numbers, joining new pages for the
+  glowing stone family and the legacy dusts so every block and item in the mod carries an
+  info page. Built on NeoForge 26.1's native `EnergyHandler` capability
+  (`Capabilities.Energy.BLOCK`) and transactional transfers — FE units interoperate with the
+  deprecated `IEnergyStorage` world. Blockstates do the rest: generators light a pulsing
+  bolt while burning, batteries fill the bolt on every face with stored charge (16 stages),
+  and cables connect glass-pane-style. Generators/batteries are a Lava-Infused Smooth Stone
+  ring around Lava-Infused Coal/Redstone with vanilla-block upgrade rings; cables craft as a
+  3-in-a-row for 6, upgrading 4-at-a-time. Two gametests prove the chain (generator → cable
+  → battery actually charges) and the anti-loop rule (a charged battery facing a cable never
+  moves a joule).
 
 ### Fixed
 - **The Crushing and Infusing JEI tabs were empty in a running game.** Those categories

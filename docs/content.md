@@ -203,6 +203,89 @@ and infusing ingredients never smelt in a furnace.
 - **Mining:** a pickaxe, at least stone tier; always drops itself (its slots' contents
   spill like the other machines').
 
+## Generators (Forge Energy)
+
+Four tiers of Lava-Infused Generator turn **any furnace fuel** into Forge Energy right out
+of the block, and push it out through the faces you configure.
+
+| Generator | Generation | Transfer out | Buffer |
+|---|---|---|---|
+| Lava-Infused Generator | 128 FE/t | 256 FE/t | 512 FE |
+| Iron Lava-Infused Generator | 256 FE/t | 512 FE/t | 1024 FE |
+| Golden Lava-Infused Generator | 512 FE/t | 1024 FE/t | 2048 FE |
+| Diamond Lava-Infused Generator | 1024 FE/t | 2048 FE/t | 4096 FE |
+
+- **Fuel:** everything that burns in a vanilla furnace burns here at its normal burn time.
+  **Lava-Infused Coal** is the best fuel: it generates **+50%** power and burns **+50%**
+  longer in generators. Right-click to feed fuel (hoppers work too; the fuel slot is
+  reachable from any face).
+- **Per-face I/O:** every face starts as **Out**. Sneak-right-click a face to cycle
+  **In → Out → Off**; the mode persists with the block. Output faces refuse energy pushed
+  in from outside, so two generators can never backfeed each other.
+- **Buffer and pause:** the internal buffer holds 2× the tier's rates; when it is full,
+  burning *pauses* (the burn timer freezes) instead of wasting fuel.
+- **Visuals:** a lightning bolt on the top face is hollow while idle and pulses yellow
+  while burning; the bolt texture is animated, so a running generator is obvious from
+  across a field.
+- **Crafting:** a ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Coal; upgrades
+  wrap the previous tier in a ring of Iron/Gold/Diamond Blocks.
+- **Mining:** a pickaxe, at least stone tier; always drops itself.
+
+## Batteries (Forge Energy)
+
+Four tiers of Lava-Infused Battery store FE and hand it out to adjacent devices.
+
+| Battery | Capacity | Transfer |
+|---|---|---|
+| Lava-Infused Battery | 256,000 FE | 256 FE/t |
+| Iron Lava-Infused Battery | 512,000 FE | 512 FE/t |
+| Golden Lava-Infused Battery | 1,024,000 FE | 1024 FE/t |
+| Diamond Lava-Infused Battery | 2,048,000 FE | 2048 FE/t |
+
+- **Per-face I/O:** every face starts as **In** — cables deliver energy to batteries.
+  Sneak-right-click cycles **In → Out → Off**; an Out face feeds adjacent machines and
+  other mods' devices directly.
+- **Anti-looping:** a battery **never** pushes into a cable or another battery. Two
+  batteries on the same cable network can therefore never charge each other — a battery
+  bank evens out through the generator feeding it, not by robbing its neighbour.
+- **Visuals:** a bolt on every face fills bottom-up as the battery charges (16 stages);
+  stored energy also shows in the [Jade](#mod-compatibility) tooltip.
+- **Crafting:** a ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Redstone;
+  upgrades wrap the previous tier in a ring of Iron/Gold/Diamond Blocks.
+- **Mining:** a pickaxe, at least stone tier; always drops itself, stored FE included.
+
+## Energy Cables (Forge Energy)
+
+Four tiers of Lava-Infused Energy Cable move FE between machines — glass-pane-style
+connection arms reach out to every energy-capable neighbour, and the sleeve carries a
+lava vein tinted per tier.
+
+| Cable | Transfer per tick |
+|---|---|
+| Lava-Infused Energy Cable | 1024 FE/t |
+| Iron Lava-Infused Energy Cable | 2048 FE/t |
+| Golden Lava-Infused Energy Cable | 4096 FE/t |
+| Diamond Lava-Infused Energy Cable | 8192 FE/t |
+
+- **Transfer modes:** sneak-right-click a cable to cycle **First Found** (fill the first
+  accepting neighbour first), **Round-Robin** (take turns between neighbours) and **Random
+  Fill** (shuffle each tick). The mode persists and shows in Jade tooltips.
+- **Zero buffer, no loops:** a cable holds nothing — what arrives leaves the same tick, and
+  it is never sent back out of the side it arrived from. Cable rings and meshes are
+  therefore harmless: only real consumers (generator In faces, batteries, other mods'
+  machines) absorb energy, and a ring can never feed the source feeding it. Cables also
+  refuse extraction — they deliver, they never drain.
+- **Crafting:** a row of Lava-Infused Smooth Stone + Lava-Infused Redstone + Smooth Stone
+  makes **6** cables; stacking a tier block over the previous cable makes **4** of the next
+  tier.
+- **Mining:** a pickaxe (any tier); always drops itself.
+
+All FE values above are defaults — see [Configuration](#configuration) — and every machine
+re-reads them live. The FE network uses NeoForge 26.1's native `EnergyHandler` capability
+(`#neoforge:energy_handler`), so generators, cables and batteries interoperate with any
+Forge Energy device from other mods (generators and machines of other mods, energy pipes,
+etc.).
+
 ## Dusts and crushing
 
 Raw-ore dust coverage is **automatic** and cross-mod:
@@ -260,9 +343,9 @@ Raw-ore dust coverage is **automatic** and cross-mod:
 
 ## Configuration
 
-Common config `config/lava_infused_redux-common.toml`. Furnace, crusher and infuser options
-apply live — no restart needed — and the GUIs and Jade tooltip always show the server's
-current values.
+Common config `config/lava_infused_redux-common.toml`. Furnace, crusher, infuser and all
+Forge Energy options apply live — no restart needed — and the GUIs, Jade tooltips and JEI
+pages always show the server's current values (FE pages refresh with `/jei reload`).
 
 | Option | Range / default | Effect |
 |---|---|---|
@@ -281,10 +364,35 @@ current values.
 | `goldInfuserSpeedPercent` | 100–400 / 150 | Golden infuser speed |
 | `diamondInfuserSpeedPercent` | 100–400 / 175 | Diamond infuser speed |
 | `adjustInfuserFuelToSpeed` | `true` | Divide infuser burn time by the speed factor so every tier infuses the same 2 items per coal |
+| `baseGeneratorFePerTick` | 1–100000 / 128 | Base generator FE produced per tick while burning |
+| `ironGeneratorFePerTick` | 1–100000 / 256 | Iron generator FE/t |
+| `goldGeneratorFePerTick` | 1–100000 / 512 | Golden generator FE/t |
+| `diamondGeneratorFePerTick` | 1–100000 / 1024 | Diamond generator FE/t |
+| `baseGeneratorTransferFePerTick` | 1–100000 / 256 | Base generator FE/t across its faces |
+| `ironGeneratorTransferFePerTick` | 1–100000 / 512 | Iron generator transfer FE/t |
+| `goldGeneratorTransferFePerTick` | 1–100000 / 1024 | Golden generator transfer FE/t |
+| `diamondGeneratorTransferFePerTick` | 1–100000 / 2048 | Diamond generator transfer FE/t |
+| `baseGeneratorCoalBonusPercent` | 0–1000 / 50 | Lava-Infused Coal output + burn-time bonus in the base generator |
+| `ironGeneratorCoalBonusPercent` | 0–1000 / 50 | …in the Iron generator |
+| `goldGeneratorCoalBonusPercent` | 0–1000 / 50 | …in the Golden generator |
+| `diamondGeneratorCoalBonusPercent` | 0–1000 / 50 | …in the Diamond generator |
+| `baseBatteryCapacityFe` | 1000–100000000 / 256000 | Base battery FE capacity (shrinking it keeps any leftover charge) |
+| `ironBatteryCapacityFe` | 1000–100000000 / 512000 | Iron battery capacity |
+| `goldBatteryCapacityFe` | 1000–100000000 / 1024000 | Golden battery capacity |
+| `diamondBatteryCapacityFe` | 1000–100000000 / 2048000 | Diamond battery capacity |
+| `baseBatteryTransferFePerTick` | 1–1000000 / 256 | Base battery FE/t accepted and pushed |
+| `ironBatteryTransferFePerTick` | 1–1000000 / 512 | Iron battery transfer FE/t |
+| `goldBatteryTransferFePerTick` | 1–1000000 / 1024 | Golden battery transfer FE/t |
+| `diamondBatteryTransferFePerTick` | 1–1000000 / 2048 | Diamond battery transfer FE/t |
+| `baseCableTransferFePerTick` | 1–1000000 / 1024 | Base cable FE/t carried past |
+| `ironCableTransferFePerTick` | 1–1000000 / 2048 | Iron cable FE/t |
+| `goldCableTransferFePerTick` | 1–1000000 / 4096 | Golden cable FE/t |
+| `diamondCableTransferFePerTick` | 1–1000000 / 8192 | Diamond cable FE/t |
 
 !!! note
-   JEI's speed-adjusted fuel lists are computed when JEI loads; after changing speeds or the
-   adjustment toggle, run `/jei reload` to refresh them.
+   JEI's speed-adjusted fuel lists and FE description pages are computed when JEI loads;
+   after changing speeds, the adjustment toggle or any FE option, run `/jei reload` to
+   refresh them.
 
 ## Mod compatibility
 
@@ -301,14 +409,24 @@ current values.
   them or any dust in JEI shows how it is processed. The JEI panel is kept clear of the
   stats fly-out while it is open. Pressing **i** on mod items opens themed **description
   pages** — Lava-Infused worldgen (on the ores), the raw/dust/ingot chain (on those
-  items), furnaces, crushers and infusers each at their live configured speed, the bonus
-  fuel (on Lava-Infused Coal), the tool rules (on all 20 tools), and the plain material
-  round-trips — so the mod's core knowledge is readable inside JEI itself. Run
-  `/jei reload` after config changes to refresh the machine pages' numbers.
+  items, including our legacy cross-mod dusts), the glowing stone family (on its five
+  blocks), furnaces, crushers and infusers each at their live configured speed, the bonus
+  fuel (on Lava-Infused Coal), the tool rules (on all 20 tools), the plain material
+  round-trips, and the Forge Energy **generators, batteries and cables** each at their
+  live configured FE rates — so every block and item in the mod carries an info page and
+  the mod's core knowledge is readable inside JEI itself. Run `/jei reload` after config
+  changes to refresh the machine and FE pages' numbers.
 - **Jade** (optional): looking at any furnace shows its smelting speed and — while lit — the
   items its current fuel can still finish and the remaining burn time; looking at any
   crusher or Lava-Infuser does the same for crushing and infusing. All three add a line
-  while Lava-Infused Coal bonus fuel is active.
+  while Lava-Infused Coal bonus fuel is active. The Forge Energy blocks have their own
+  tooltips: generators show stored FE/buffer, live generation and transfer rates and the
+  remaining burn time; batteries show stored FE/capacity, the transfer rate and how many
+  faces are In/Out/Off; cables show their transfer rate and current transfer mode.
+- **Forge Energy interop:** all FE content runs on NeoForge 26.1's native energy
+  capability (`EnergyHandler` at `#neoforge:energy_handler`, the transactional successor to
+  the deprecated `IEnergyStorage`), with plain FE units — so other mods' FE generators,
+  machines and conduits plug straight into lava cables, batteries and generator In faces.
 
 ## World generation
 

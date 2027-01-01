@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_0"
+    },
+    "charge=1": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_1"
+    },
+    "charge=10": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_10"
+    },
+    "charge=11": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_11"
+    },
+    "charge=12": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_12"
+    },
+    "charge=13": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_13"
+    },
+    "charge=14": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_14"
+    },
+    "charge=15": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_15"
+    },
+    "charge=2": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_2"
+    },
+    "charge=3": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_3"
+    },
+    "charge=4": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_4"
+    },
+    "charge=5": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_5"
+    },
+    "charge=6": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_6"
+    },
+    "charge=7": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_7"
+    },
+    "charge=8": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_8"
+    },
+    "charge=9": {
+      "model": "lava_infused_redux:block/lava_battery_gold_charge_9"
+    }
+  }
+}

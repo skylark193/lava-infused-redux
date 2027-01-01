@@ -6,6 +6,11 @@ import com.mojang.serialization.MapCodec;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherBlockEntity;
 import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
+import com.skylark193.lava_infused_redux.fe.BatteryBlockEntity;
+import com.skylark193.lava_infused_redux.fe.BatteryTier;
+import com.skylark193.lava_infused_redux.fe.CableTier;
+import com.skylark193.lava_infused_redux.fe.GeneratorBlockEntity;
+import com.skylark193.lava_infused_redux.fe.GeneratorTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
 import com.skylark193.lava_infused_redux.infuser.InfusingRecipe;
@@ -70,6 +75,14 @@ public final class ModGameTests {
                         Identifier.withDefaultNamespace("empty"),
                         // the run() below ticks the machine through a real 800-tick infusion
                         1000, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("fe_chain"),
+                new FeChainTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("fe_battery_anti_loop"),
+                new FeBatteryAntiLoopTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
     }
 
     private static final class FurnaceBonusSlotTest extends BaseCodeTest {
@@ -360,6 +373,98 @@ public final class ModGameTests {
                 helper.assertContainerContains(pos, LavaInfusedRedux.itemFor(LavaInfusedMaterial.IRON).get());
                 helper.assertTrue(infuser.countItem(Items.IRON_INGOT) == 0,
                         "an infusion must consume exactly one input, not run on it forever");
+            });
+        }
+    }
+
+    /**
+     * Forge Energy chain check: a base generator fed coal must push energy through a base
+     * cable into a base battery (all default face modes) within the tick budget. Covers
+     * capability registration, the generator's burn/push loop, the cable's zero-buffer
+     * forwarding, and the battery's accepting face in one live end-to-end run.
+     */
+    private static final class FeChainTest extends BaseCodeTest {
+        FeChainTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final BlockPos generatorPos = new BlockPos(0, 1, 0);
+            final BlockPos cablePos = new BlockPos(1, 1, 0);
+            final BlockPos batteryPos = new BlockPos(2, 1, 0);
+            helper.setBlock(generatorPos, LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(cablePos, LavaInfusedRedux.cableBlockFor(CableTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(batteryPos, LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE)
+                    .get().defaultBlockState());
+
+            final var level = helper.getLevel();
+            final var generator = level.getBlockEntity(helper.absolutePos(generatorPos));
+            final var battery = level.getBlockEntity(helper.absolutePos(batteryPos));
+            if (!(generator instanceof GeneratorBlockEntity generatorEntity)
+                    || !(battery instanceof BatteryBlockEntity batteryEntity)) {
+                helper.fail("placing a generator/cable/battery should create their block entities",
+                        batteryPos);
+                return;
+            }
+            generatorEntity.setFuelForTesting(new ItemStack(Items.COAL));
+            helper.succeedWhen(() -> helper.assertTrue(batteryEntity.getEnergyStored() > 0,
+                    "energy should flow generator -> cable -> battery (stored after "
+                            + "a burning coal: " + batteryEntity.getEnergyStored() + " FE)"));
+        }
+    }
+
+    /**
+     * Anti-looping guard: a charged battery with its cable-facing side set to OUTPUT must
+     * never push into the cable or the second battery behind it, and must not drain. Two
+     * batteries can share a network, but one can never charge the other — the loop-free
+     * rule that keeps cable rings and battery banks stable.
+     */
+    private static final class FeBatteryAntiLoopTest extends BaseCodeTest {
+        FeBatteryAntiLoopTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final BlockPos sourcePos = new BlockPos(0, 1, 0);
+            final BlockPos cablePos = new BlockPos(1, 1, 0);
+            final BlockPos targetPos = new BlockPos(2, 1, 0);
+            helper.setBlock(sourcePos, LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(cablePos, LavaInfusedRedux.cableBlockFor(CableTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(targetPos, LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE)
+                    .get().defaultBlockState());
+
+            final var level = helper.getLevel();
+            final var source = level.getBlockEntity(helper.absolutePos(sourcePos));
+            final var target = level.getBlockEntity(helper.absolutePos(targetPos));
+            if (!(source instanceof BatteryBlockEntity sourceEntity)
+                    || !(target instanceof BatteryBlockEntity targetEntity)) {
+                helper.fail("placing batteries should create their block entities", targetPos);
+                return;
+            }
+            sourceEntity.cycleIoMode(Direction.EAST); // INPUT -> OUTPUT, facing the cable
+            sourceEntity.setEnergyForTesting(10_000);
+
+            // let the source run many push attempts (base transfer is 256 FE/t, so 40
+            // ticks would be ~10k FE if the anti-loop rule were broken), then assert
+            // nothing moved
+            final int[] checks = {0};
+            helper.succeedWhen(() -> {
+                if (++checks[0] < 4) { // succeedWhen retries every 10 ticks
+                    helper.fail("waiting for the battery to attempt pushes");
+                    return;
+                }
+                helper.assertTrue(targetEntity.getEnergyStored() == 0,
+                        "a battery must never feed a cable or another battery (received "
+                                + targetEntity.getEnergyStored() + " FE)");
+                helper.assertTrue(sourceEntity.getEnergyStored() == 10_000,
+                        "a battery facing a cable must not drain (lost "
+                                + (10_000 - sourceEntity.getEnergyStored()) + " FE)");
             });
         }
     }

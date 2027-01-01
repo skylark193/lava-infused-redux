@@ -17,6 +17,16 @@ import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
 import com.skylark193.lava_infused_redux.datagen.ModDataGenerators;
 import com.skylark193.lava_infused_redux.dust.DustItems;
 import com.skylark193.lava_infused_redux.dust.DustRecipeJsons;
+import com.skylark193.lava_infused_redux.fe.BatteryBlock;
+import com.skylark193.lava_infused_redux.fe.BatteryBlockEntity;
+import com.skylark193.lava_infused_redux.fe.BatteryTier;
+import com.skylark193.lava_infused_redux.fe.EnergyCableBlock;
+import com.skylark193.lava_infused_redux.fe.EnergyCableBlockEntity;
+import com.skylark193.lava_infused_redux.fe.CableTier;
+import com.skylark193.lava_infused_redux.fe.FeCapabilities;
+import com.skylark193.lava_infused_redux.fe.GeneratorBlock;
+import com.skylark193.lava_infused_redux.fe.GeneratorBlockEntity;
+import com.skylark193.lava_infused_redux.fe.GeneratorTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlock;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
@@ -472,6 +482,208 @@ public class LavaInfusedRedux {
         return CRUSHER_MENU_TYPES.get(tier).get();
     }
 
+    // ---------------------------------------------------------------- Forge Energy content
+
+    // Tiered Lava-Infused Generators: burn any furnace fuel (right-click in, or hopper it
+    // in) and emit Forge Energy at 128/256/512/1024 FE/t (doubled per tier, all per-tier
+    // config), transferring at 2x that. Lava-Infused Coal gives +50% output and burns 50%
+    // longer (both per-tier config). Sneak right-click cycles each face's energy role
+    // (INPUT/OUTPUT/OFF); the lightning-bolt top pulses while burning.
+    public static final DeferredBlock<GeneratorBlock> LAVA_GENERATOR =
+            BLOCKS.register(GeneratorTier.BASE.blockName(),
+                    id -> new GeneratorBlock(GeneratorTier.BASE, feMachineProperties(id)));
+    public static final DeferredBlock<GeneratorBlock> LAVA_GENERATOR_IRON =
+            BLOCKS.register(GeneratorTier.IRON.blockName(),
+                    id -> new GeneratorBlock(GeneratorTier.IRON, feMachineProperties(id)));
+    public static final DeferredBlock<GeneratorBlock> LAVA_GENERATOR_GOLD =
+            BLOCKS.register(GeneratorTier.GOLD.blockName(),
+                    id -> new GeneratorBlock(GeneratorTier.GOLD, feMachineProperties(id)));
+    public static final DeferredBlock<GeneratorBlock> LAVA_GENERATOR_DIAMOND =
+            BLOCKS.register(GeneratorTier.DIAMOND.blockName(),
+                    id -> new GeneratorBlock(GeneratorTier.DIAMOND, feMachineProperties(id)));
+
+    public static final DeferredItem<BlockItem> LAVA_GENERATOR_ITEM =
+            ITEMS.registerSimpleBlockItem(GeneratorTier.BASE.blockName(), LAVA_GENERATOR);
+    public static final DeferredItem<BlockItem> LAVA_GENERATOR_IRON_ITEM =
+            ITEMS.registerSimpleBlockItem(GeneratorTier.IRON.blockName(), LAVA_GENERATOR_IRON);
+    public static final DeferredItem<BlockItem> LAVA_GENERATOR_GOLD_ITEM =
+            ITEMS.registerSimpleBlockItem(GeneratorTier.GOLD.blockName(), LAVA_GENERATOR_GOLD);
+    public static final DeferredItem<BlockItem> LAVA_GENERATOR_DIAMOND_ITEM =
+            ITEMS.registerSimpleBlockItem(GeneratorTier.DIAMOND.blockName(), LAVA_GENERATOR_DIAMOND);
+
+    // Tiered Lava-Infused Batteries: persistent FE buffers (256K..2,048K FE, per-tier
+    // config) that charge from generators through cables and feed adjacent consumers from
+    // their OUTPUT faces. They never push into cables or other batteries, so batteries on
+    // one network cannot loop energy between themselves. The bolt on the sides fills with
+    // the buffer (16 blockstate charge stages).
+    public static final DeferredBlock<BatteryBlock> LAVA_BATTERY =
+            BLOCKS.register(BatteryTier.BASE.blockName(),
+                    id -> new BatteryBlock(BatteryTier.BASE, feMachineProperties(id)));
+    public static final DeferredBlock<BatteryBlock> LAVA_BATTERY_IRON =
+            BLOCKS.register(BatteryTier.IRON.blockName(),
+                    id -> new BatteryBlock(BatteryTier.IRON, feMachineProperties(id)));
+    public static final DeferredBlock<BatteryBlock> LAVA_BATTERY_GOLD =
+            BLOCKS.register(BatteryTier.GOLD.blockName(),
+                    id -> new BatteryBlock(BatteryTier.GOLD, feMachineProperties(id)));
+    public static final DeferredBlock<BatteryBlock> LAVA_BATTERY_DIAMOND =
+            BLOCKS.register(BatteryTier.DIAMOND.blockName(),
+                    id -> new BatteryBlock(BatteryTier.DIAMOND, feMachineProperties(id)));
+
+    public static final DeferredItem<BlockItem> LAVA_BATTERY_ITEM =
+            ITEMS.registerSimpleBlockItem(BatteryTier.BASE.blockName(), LAVA_BATTERY);
+    public static final DeferredItem<BlockItem> LAVA_BATTERY_IRON_ITEM =
+            ITEMS.registerSimpleBlockItem(BatteryTier.IRON.blockName(), LAVA_BATTERY_IRON);
+    public static final DeferredItem<BlockItem> LAVA_BATTERY_GOLD_ITEM =
+            ITEMS.registerSimpleBlockItem(BatteryTier.GOLD.blockName(), LAVA_BATTERY_GOLD);
+    public static final DeferredItem<BlockItem> LAVA_BATTERY_DIAMOND_ITEM =
+            ITEMS.registerSimpleBlockItem(BatteryTier.DIAMOND.blockName(), LAVA_BATTERY_DIAMOND);
+
+    // Tiered Lava-Infused Energy Cables: zero-buffer conductors carrying 1024..8192 FE/t
+    // (doubled per tier, per-tier config). They connect visually and physically to other
+    // cables and to any block exposing the FE capability, and cycle a transfer mode
+    // (First Found / Round-Robin / Random Fill) with a sneak right-click.
+    public static final DeferredBlock<EnergyCableBlock> LAVA_CABLE =
+            BLOCKS.register(CableTier.BASE.blockName(),
+                    id -> new EnergyCableBlock(CableTier.BASE, cableProperties(id)));
+    public static final DeferredBlock<EnergyCableBlock> LAVA_CABLE_IRON =
+            BLOCKS.register(CableTier.IRON.blockName(),
+                    id -> new EnergyCableBlock(CableTier.IRON, cableProperties(id)));
+    public static final DeferredBlock<EnergyCableBlock> LAVA_CABLE_GOLD =
+            BLOCKS.register(CableTier.GOLD.blockName(),
+                    id -> new EnergyCableBlock(CableTier.GOLD, cableProperties(id)));
+    public static final DeferredBlock<EnergyCableBlock> LAVA_CABLE_DIAMOND =
+            BLOCKS.register(CableTier.DIAMOND.blockName(),
+                    id -> new EnergyCableBlock(CableTier.DIAMOND, cableProperties(id)));
+
+    public static final DeferredItem<BlockItem> LAVA_CABLE_ITEM =
+            ITEMS.registerSimpleBlockItem(CableTier.BASE.blockName(), LAVA_CABLE);
+    public static final DeferredItem<BlockItem> LAVA_CABLE_IRON_ITEM =
+            ITEMS.registerSimpleBlockItem(CableTier.IRON.blockName(), LAVA_CABLE_IRON);
+    public static final DeferredItem<BlockItem> LAVA_CABLE_GOLD_ITEM =
+            ITEMS.registerSimpleBlockItem(CableTier.GOLD.blockName(), LAVA_CABLE_GOLD);
+    public static final DeferredItem<BlockItem> LAVA_CABLE_DIAMOND_ITEM =
+            ITEMS.registerSimpleBlockItem(CableTier.DIAMOND.blockName(), LAVA_CABLE_DIAMOND);
+
+    // Same EnumMap pattern as the machines: filled in a static block because the entity
+    // factory lambdas reference the holders (legal only once the fields are assigned).
+    private static final Map<GeneratorTier, DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<GeneratorBlockEntity>>> GENERATOR_BE_TYPES = new EnumMap<>(GeneratorTier.class);
+    private static final Map<BatteryTier, DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<BatteryBlockEntity>>> BATTERY_BE_TYPES = new EnumMap<>(BatteryTier.class);
+    private static final Map<CableTier, DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<EnergyCableBlockEntity>>> CABLE_BE_TYPES = new EnumMap<>(CableTier.class);
+
+    static {
+        for (final GeneratorTier tier : GeneratorTier.values()) {
+            GENERATOR_BE_TYPES.put(tier, BLOCK_ENTITY_TYPES.register(tier.blockName(), () ->
+                    new BlockEntityType<GeneratorBlockEntity>(
+                            (pos, state) -> new GeneratorBlockEntity(
+                                    GENERATOR_BE_TYPES.get(tier).get(), pos, state, tier),
+                            Set.of(generatorBlockFor(tier).get()))));
+        }
+        for (final BatteryTier tier : BatteryTier.values()) {
+            BATTERY_BE_TYPES.put(tier, BLOCK_ENTITY_TYPES.register(tier.blockName(), () ->
+                    new BlockEntityType<BatteryBlockEntity>(
+                            (pos, state) -> new BatteryBlockEntity(
+                                    BATTERY_BE_TYPES.get(tier).get(), pos, state, tier),
+                            Set.of(batteryBlockFor(tier).get()))));
+        }
+        for (final CableTier tier : CableTier.values()) {
+            CABLE_BE_TYPES.put(tier, BLOCK_ENTITY_TYPES.register(tier.blockName(), () ->
+                    new BlockEntityType<EnergyCableBlockEntity>(
+                            (pos, state) -> new EnergyCableBlockEntity(
+                                    CABLE_BE_TYPES.get(tier).get(), pos, state, tier),
+                            Set.of(cableBlockFor(tier).get()))));
+        }
+    }
+
+    public static DeferredBlock<GeneratorBlock> generatorBlockFor(final GeneratorTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_GENERATOR;
+            case IRON -> LAVA_GENERATOR_IRON;
+            case GOLD -> LAVA_GENERATOR_GOLD;
+            case DIAMOND -> LAVA_GENERATOR_DIAMOND;
+        };
+    }
+
+    public static DeferredItem<BlockItem> generatorItemFor(final GeneratorTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_GENERATOR_ITEM;
+            case IRON -> LAVA_GENERATOR_IRON_ITEM;
+            case GOLD -> LAVA_GENERATOR_GOLD_ITEM;
+            case DIAMOND -> LAVA_GENERATOR_DIAMOND_ITEM;
+        };
+    }
+
+    public static BlockEntityType<GeneratorBlockEntity> generatorBlockEntityTypeFor(final GeneratorTier tier) {
+        return GENERATOR_BE_TYPES.get(tier).get();
+    }
+
+    public static DeferredBlock<BatteryBlock> batteryBlockFor(final BatteryTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_BATTERY;
+            case IRON -> LAVA_BATTERY_IRON;
+            case GOLD -> LAVA_BATTERY_GOLD;
+            case DIAMOND -> LAVA_BATTERY_DIAMOND;
+        };
+    }
+
+    public static DeferredItem<BlockItem> batteryItemFor(final BatteryTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_BATTERY_ITEM;
+            case IRON -> LAVA_BATTERY_IRON_ITEM;
+            case GOLD -> LAVA_BATTERY_GOLD_ITEM;
+            case DIAMOND -> LAVA_BATTERY_DIAMOND_ITEM;
+        };
+    }
+
+    public static BlockEntityType<BatteryBlockEntity> batteryBlockEntityTypeFor(final BatteryTier tier) {
+        return BATTERY_BE_TYPES.get(tier).get();
+    }
+
+    public static DeferredBlock<EnergyCableBlock> cableBlockFor(final CableTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_CABLE;
+            case IRON -> LAVA_CABLE_IRON;
+            case GOLD -> LAVA_CABLE_GOLD;
+            case DIAMOND -> LAVA_CABLE_DIAMOND;
+        };
+    }
+
+    public static DeferredItem<BlockItem> cableItemFor(final CableTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_CABLE_ITEM;
+            case IRON -> LAVA_CABLE_IRON_ITEM;
+            case GOLD -> LAVA_CABLE_GOLD_ITEM;
+            case DIAMOND -> LAVA_CABLE_DIAMOND_ITEM;
+        };
+    }
+
+    public static BlockEntityType<EnergyCableBlockEntity> cableBlockEntityTypeFor(final CableTier tier) {
+        return CABLE_BE_TYPES.get(tier).get();
+    }
+
+    /** Shared properties for generators and batteries (machine-grade stone/metal body). */
+    private static BlockBehaviour.Properties feMachineProperties(final Identifier id) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                .strength(3.5F)
+                .requiresCorrectToolForDrops()
+                .sound(net.minecraft.world.level.block.SoundType.METAL)
+                .setId(ResourceKey.create(Registries.BLOCK, id));
+    }
+
+    /** Cable properties: lighter body, see-through geometry, same tool requirement. */
+    private static BlockBehaviour.Properties cableProperties(final Identifier id) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                .strength(2.5F)
+                .requiresCorrectToolForDrops()
+                .noOcclusion()
+                .sound(net.minecraft.world.level.block.SoundType.METAL)
+                .setId(ResourceKey.create(Registries.BLOCK, id));
+    }
+
     public static DeferredBlock<LavaFurnaceBlock> blockFor(final LavaFurnaceTier tier) {
         return switch (tier) {
             case BASE -> LAVA_FURNACE;
@@ -559,6 +771,16 @@ public class LavaInfusedRedux {
                         for (final LavaInfuserTier tier : LavaInfuserTier.values()) {
                             output.accept(infuserItemFor(tier).get());
                         }
+                        // Forge Energy machinery: generators, batteries, cables (tier order)
+                        for (final GeneratorTier tier : GeneratorTier.values()) {
+                            output.accept(generatorItemFor(tier).get());
+                        }
+                        for (final BatteryTier tier : BatteryTier.values()) {
+                            output.accept(batteryItemFor(tier).get());
+                        }
+                        for (final CableTier tier : CableTier.values()) {
+                            output.accept(cableItemFor(tier).get());
+                        }
                         // dusts this mod registered itself (auto-detected materials); reused
                         // cross-mod dusts stay in their own mods' tabs
                         DustItems.ourDustItems().forEach(dust -> output.accept(new ItemStack(dust)));
@@ -578,6 +800,9 @@ public class LavaInfusedRedux {
         RECIPE_TYPES.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+
+        // Forge Energy capability registrations for the generators/batteries/cables
+        FeCapabilities.registerOn(modEventBus);
 
         // Auto raw-ore dust support: dust items get registered once every mod's item
         // registrations are in (see DustItems), and their crushing/smelting recipe JSONs are

@@ -1,0 +1,57 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "lava_infused_redux:block/lava_cable_core"
+      }
+    },
+    {
+      "apply": {
+        "model": "lava_infused_redux:block/lava_cable_arm_down"
+      },
+      "when": {
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "lava_infused_redux:block/lava_cable_arm_up"
+      },
+      "when": {
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "lava_infused_redux:block/lava_cable_arm_north"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "lava_infused_redux:block/lava_cable_arm_south"
+      },
+      "when": {
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "lava_infused_redux:block/lava_cable_arm_west"
+      },
+      "when": {
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "lava_infused_redux:block/lava_cable_arm_east"
+      },
+      "when": {
+        "east": "true"
+      }
+    }
+  ]
+}

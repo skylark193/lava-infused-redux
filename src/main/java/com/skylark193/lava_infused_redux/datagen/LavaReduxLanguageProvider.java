@@ -48,6 +48,29 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("block.lava_infused_redux.lava_infuser_gold", "Golden Lava-Infuser");
         add("block.lava_infused_redux.lava_infuser_diamond", "Diamond Lava-Infuser");
 
+        // Forge Energy machinery: generators, batteries, energy cables
+        for (final com.skylark193.lava_infused_redux.fe.GeneratorTier tier
+                : com.skylark193.lava_infused_redux.fe.GeneratorTier.values()) {
+            add("block.lava_infused_redux." + tier.blockName(),
+                    tier.name().toLowerCase(java.util.Locale.ROOT).equals("base")
+                            ? "Lava-Infused Generator"
+                            : tierAdjective(tier.name()) + " Lava-Infused Generator");
+        }
+        for (final com.skylark193.lava_infused_redux.fe.BatteryTier tier
+                : com.skylark193.lava_infused_redux.fe.BatteryTier.values()) {
+            add("block.lava_infused_redux." + tier.blockName(),
+                    tier.name().toLowerCase(java.util.Locale.ROOT).equals("base")
+                            ? "Lava-Infused Battery"
+                            : tierAdjective(tier.name()) + " Lava-Infused Battery");
+        }
+        for (final com.skylark193.lava_infused_redux.fe.CableTier tier
+                : com.skylark193.lava_infused_redux.fe.CableTier.values()) {
+            add("block.lava_infused_redux." + tier.blockName(),
+                    tier.name().toLowerCase(java.util.Locale.ROOT).equals("base")
+                            ? "Lava-Infused Energy Cable"
+                            : tierAdjective(tier.name()) + " Lava-Infused Energy Cable");
+        }
+
         // Lava-Infused materials: names mirror the vanilla counterparts' display names
         // ("Lapis Lazuli Ore" but "Block of Lapis", "Iron Ingot") with the Lava-Infused
         // prefix added
@@ -148,6 +171,24 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jade.infuser.items_left", "Items left to infuse: %s");
         add("lava_infused_redux.jade.infuser.fuel_time", "Fuel remaining: %ss");
 
+        // Jade: Forge Energy machinery
+        add("lava_infused_redux.jade.fe.stored", "Energy: %s / %s FE");
+        add("lava_infused_redux.jade.fe.generator.rate", "Generation: %s FE/t");
+        add("lava_infused_redux.jade.fe.generator.burning", "Fuel remaining: %ss");
+        add("lava_infused_redux.jade.fe.transfer", "Transfer: %s FE/t");
+        add("lava_infused_redux.jade.fe.battery.sides", "Sides: %s in, %s out, %s off");
+        add("lava_infused_redux.jade.fe.cable.mode", "Transfer mode: %s");
+
+        // In-world feedback for the sneak-click mode cycling
+        add("lava_infused_redux.fe.io.input", "In");
+        add("lava_infused_redux.fe.io.output", "Out");
+        add("lava_infused_redux.fe.io.off", "Off");
+        add("lava_infused_redux.fe.io_set", "Face energy mode: %s");
+        add("lava_infused_redux.fe.cable_mode.first_found", "First Found");
+        add("lava_infused_redux.fe.cable_mode.round_robin", "Round-Robin");
+        add("lava_infused_redux.fe.cable_mode.random_fill", "Random Fill");
+        add("lava_infused_redux.fe.cable_mode_set", "Cable transfer mode: %s");
+
         // JEI categories and fuel tooltips
         add("lava_infused_redux.jei.category.fuels.base", "Lava-Infused Furnace Fuels");
         add("lava_infused_redux.jei.category.fuels.iron", "Iron Lava-Infused Furnace Fuels");
@@ -198,6 +239,41 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.configuration.goldInfuserSpeedPercent", "Golden Infuser Speed (%)");
         add("lava_infused_redux.configuration.diamondInfuserSpeedPercent", "Diamond Infuser Speed (%)");
         add("lava_infused_redux.configuration.adjustInfuserFuelToSpeed", "Adjust Infuser Fuel to Speed");
+        add("lava_infused_redux.configuration.generators", "Generators");
+        add("lava_infused_redux.configuration.baseGeneratorFePerTick", "Base Generator (FE/t)");
+        add("lava_infused_redux.configuration.ironGeneratorFePerTick", "Iron Generator (FE/t)");
+        add("lava_infused_redux.configuration.goldGeneratorFePerTick", "Golden Generator (FE/t)");
+        add("lava_infused_redux.configuration.diamondGeneratorFePerTick", "Diamond Generator (FE/t)");
+        add("lava_infused_redux.configuration.baseGeneratorTransferFePerTick", "Base Generator Transfer (FE/t)");
+        add("lava_infused_redux.configuration.ironGeneratorTransferFePerTick", "Iron Generator Transfer (FE/t)");
+        add("lava_infused_redux.configuration.goldGeneratorTransferFePerTick", "Golden Generator Transfer (FE/t)");
+        add("lava_infused_redux.configuration.diamondGeneratorTransferFePerTick", "Diamond Generator Transfer (FE/t)");
+        add("lava_infused_redux.configuration.baseGeneratorCoalBonusPercent", "Base Generator Lava-Coal Bonus (%)");
+        add("lava_infused_redux.configuration.ironGeneratorCoalBonusPercent", "Iron Generator Lava-Coal Bonus (%)");
+        add("lava_infused_redux.configuration.goldGeneratorCoalBonusPercent", "Golden Generator Lava-Coal Bonus (%)");
+        add("lava_infused_redux.configuration.diamondGeneratorCoalBonusPercent", "Diamond Generator Lava-Coal Bonus (%)");
+        add("lava_infused_redux.configuration.batteries", "Batteries");
+        add("lava_infused_redux.configuration.baseBatteryCapacityFe", "Base Battery Capacity (FE)");
+        add("lava_infused_redux.configuration.ironBatteryCapacityFe", "Iron Battery Capacity (FE)");
+        add("lava_infused_redux.configuration.goldBatteryCapacityFe", "Golden Battery Capacity (FE)");
+        add("lava_infused_redux.configuration.diamondBatteryCapacityFe", "Diamond Battery Capacity (FE)");
+        add("lava_infused_redux.configuration.baseBatteryTransferFePerTick", "Base Battery Transfer (FE/t)");
+        add("lava_infused_redux.configuration.ironBatteryTransferFePerTick", "Iron Battery Transfer (FE/t)");
+        add("lava_infused_redux.configuration.goldBatteryTransferFePerTick", "Golden Battery Transfer (FE/t)");
+        add("lava_infused_redux.configuration.diamondBatteryTransferFePerTick", "Diamond Battery Transfer (FE/t)");
+        add("lava_infused_redux.configuration.cables", "Cables");
+        add("lava_infused_redux.configuration.baseCableTransferFePerTick", "Base Cable Transfer (FE/t)");
+        add("lava_infused_redux.configuration.ironCableTransferFePerTick", "Iron Cable Transfer (FE/t)");
+        add("lava_infused_redux.configuration.goldCableTransferFePerTick", "Golden Cable Transfer (FE/t)");
+        add("lava_infused_redux.configuration.diamondCableTransferFePerTick", "Diamond Cable Transfer (FE/t)");
+    }
+
+    /** Tier enum name -> vanilla-flavored adjective ("GOLD" -> "Golden"). */
+    private static String tierAdjective(final String tier) {
+        return switch (tier.toUpperCase(java.util.Locale.ROOT)) {
+            case "GOLD" -> "Golden";
+            default -> titleCase(tier.toLowerCase(java.util.Locale.ROOT));
+        };
     }
 
     /** "raw material name" style id -> "Raw Material" display text. */

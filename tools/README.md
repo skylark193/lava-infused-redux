@@ -47,3 +47,6 @@ regenerate them whenever a preset changes, then rebuild the mod.
 - `lavavein/make_crushers.py` — crusher tiers with animated blender tops, plus the generic
   dust icon. See the
   [crusher texture recipe](../docs/development-guide.md#crusher-texture-recipe).
+- `lavavein/make_fe_blocks.py` — Forge Energy tiers: generator bolt tops (idle + pulsing
+  active), 16-stage battery bolt fills, and tinted cable sleeves with transparent corners.
+  See the [FE texture recipe](../docs/development-guide.md#forge-energy-texture-recipe).

@@ -3,6 +3,9 @@ package com.skylark193.lava_infused_redux.datagen;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
+import com.skylark193.lava_infused_redux.fe.BatteryTier;
+import com.skylark193.lava_infused_redux.fe.CableTier;
+import com.skylark193.lava_infused_redux.fe.GeneratorTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 import com.skylark193.lava_infused_redux.infuser.InfusingRecipe;
 import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
@@ -46,6 +49,9 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
         buildInfusingRecipes();
         buildMaterialRecipes();
         buildToolRecipes();
+        buildGeneratorRecipes();
+        buildBatteryRecipes();
+        buildCableRecipes();
 
         SimpleCookingRecipeBuilder.smelting(
                         Ingredient.of(LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get()),
@@ -339,6 +345,130 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
         }
         builder.unlockedBy(unlockName, this.has(LavaInfusedRedux.toolTierRepairItems(tier).get(0)))
                 .save(this.output);
+    }
+
+    /** Vanilla block a tier is named for (upgrade rings/columns). */
+    private static Block tierBlock(final String tier) {
+        return switch (tier) {
+            case "IRON" -> Blocks.IRON_BLOCK;
+            case "GOLD" -> Blocks.GOLD_BLOCK;
+            default -> Blocks.DIAMOND_BLOCK;
+        };
+    }
+
+    /**
+     * Generator crafting: the base generator is a ring of Lava-Infused Smooth Stone around
+     * a Lava-Infused Coal — the fuel it burns sits at its heart. Each upgrade wraps the
+     * previous tier's generator in a ring of the vanilla block the tier is named for, the
+     * same shape language as the furnace/crusher upgrades.
+     */
+    private void buildGeneratorRecipes() {
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS,
+                        LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE).get())
+                .pattern("sss")
+                .pattern("scs")
+                .pattern("sss")
+                .define('s', LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get())
+                .define('c', LavaInfusedRedux.itemFor(LavaInfusedMaterial.COAL).get())
+                .unlockedBy("has_lava_infused_smooth_stone",
+                        this.has(LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get()))
+                .save(this.output);
+
+        for (final GeneratorTier tier : GeneratorTier.values()) {
+            final GeneratorTier previous = previousTier(tier.name(),
+                    GeneratorTier.BASE, GeneratorTier.IRON, GeneratorTier.GOLD);
+            if (previous != null) {
+                ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS,
+                                LavaInfusedRedux.generatorBlockFor(tier).get())
+                        .pattern("ttt")
+                        .pattern("tgt")
+                        .pattern("ttt")
+                        .define('t', tierBlock(tier.name()))
+                        .define('g', LavaInfusedRedux.generatorBlockFor(previous).get())
+                        .unlockedBy("has_generator",
+                                this.has(LavaInfusedRedux.generatorBlockFor(previous).get()))
+                        .save(this.output);
+            }
+        }
+    }
+
+    /**
+     * Battery crafting: the base battery is a ring of Lava-Infused Smooth Stone around a
+     * Lava-Infused Redstone — the stored charge at its core; upgrades mirror the
+     * generator upgrades.
+     */
+    private void buildBatteryRecipes() {
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS,
+                        LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE).get())
+                .pattern("sss")
+                .pattern("srs")
+                .pattern("sss")
+                .define('s', LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get())
+                .define('r', LavaInfusedRedux.itemFor(LavaInfusedMaterial.REDSTONE).get())
+                .unlockedBy("has_lava_infused_smooth_stone",
+                        this.has(LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get()))
+                .save(this.output);
+
+        for (final BatteryTier tier : BatteryTier.values()) {
+            final BatteryTier previous = previousTier(tier.name(),
+                    BatteryTier.BASE, BatteryTier.IRON, BatteryTier.GOLD);
+            if (previous != null) {
+                ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS,
+                                LavaInfusedRedux.batteryBlockFor(tier).get())
+                        .pattern("ttt")
+                        .pattern("tbt")
+                        .pattern("ttt")
+                        .define('t', tierBlock(tier.name()))
+                        .define('b', LavaInfusedRedux.batteryBlockFor(previous).get())
+                        .unlockedBy("has_battery",
+                                this.has(LavaInfusedRedux.batteryBlockFor(previous).get()))
+                        .save(this.output);
+            }
+        }
+    }
+
+    /**
+     * Cable crafting: a row of Lava-Infused Smooth Stone, Lava-Infused Redstone and more
+     * smooth stone yields a bundle of six base cables; each tier upgrade stacks the tier's
+     * vanilla block over the previous cable and yields four (upgrading rewires, it does not
+     * multiply — the 4 keeps the material cost honest).
+     */
+    private void buildCableRecipes() {
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS,
+                        LavaInfusedRedux.cableBlockFor(CableTier.BASE).get(), 6)
+                .pattern("srs")
+                .define('s', LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get())
+                .define('r', LavaInfusedRedux.itemFor(LavaInfusedMaterial.REDSTONE).get())
+                .unlockedBy("has_lava_infused_smooth_stone",
+                        this.has(LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get()))
+                .save(this.output);
+
+        for (final CableTier tier : CableTier.values()) {
+            final CableTier previous = previousTier(tier.name(),
+                    CableTier.BASE, CableTier.IRON, CableTier.GOLD);
+            if (previous != null) {
+                ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS,
+                                LavaInfusedRedux.cableBlockFor(tier).get(), 4)
+                        .pattern("t")
+                        .pattern("c")
+                        .define('t', tierBlock(tier.name()))
+                        .define('c', LavaInfusedRedux.cableBlockFor(previous).get())
+                        .unlockedBy("has_cable",
+                                this.has(LavaInfusedRedux.cableBlockFor(previous).get()))
+                        .save(this.output);
+            }
+        }
+    }
+
+    /** The tier a non-base tier upgrades from; null for the base tier. */
+    private static <T extends Enum<T>> T previousTier(final String tierName,
+                                                      final T base, final T iron, final T gold) {
+        return switch (tierName) {
+            case "IRON" -> base;
+            case "GOLD" -> iron;
+            case "DIAMOND" -> gold;
+            default -> null;
+        };
     }
 
     /** Recipe registry key in this mod's namespace. */

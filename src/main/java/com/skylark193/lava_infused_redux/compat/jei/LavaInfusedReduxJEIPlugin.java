@@ -12,6 +12,10 @@ import com.skylark193.lava_infused_redux.client.LavaFurnaceScreen;
 import com.skylark193.lava_infused_redux.client.LavaInfuserScreen;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
+import com.skylark193.lava_infused_redux.dust.DustItems;
+import com.skylark193.lava_infused_redux.fe.BatteryTier;
+import com.skylark193.lava_infused_redux.fe.CableTier;
+import com.skylark193.lava_infused_redux.fe.GeneratorTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 import com.skylark193.lava_infused_redux.infuser.InfusingRecipe;
 import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
@@ -49,10 +53,11 @@ import org.slf4j.Logger;
  *   <li>each infuser is a catalyst for an infusing category showing every
  *       {@code lava_infused_redux:infusing} recipe, and for its own fuel list — arrow
  *       and flame in the infuser GUI open them;</li>
- *   <li>eight themed description pages (JEI's info page on an item) explain worldgen,
+ *   <li>twelve themed description pages (JEI's info page on an item) explain worldgen,
  *       the iron/gold chain, each machine kind at its live configured speed, the bonus
- *       fuel, the tool rules, and the plain material round-trips — attached to the items
- *       they are about.</li>
+ *       fuel, the tool rules, the plain material round-trips, the glowing stone family,
+ *       and the Forge Energy generators/batteries/cables at their live configured FE
+ *       rates — attached to the items they are about.</li>
  * </ul>
  * Fuel listings are computed from the config when JEI (re)loads; change machine speeds or
  * the fuel-adjustment toggles then run {@code /jei reload} to refresh them.
@@ -173,14 +178,15 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
     private static final int SMELT_ITEM_TICKS = 200;
 
     /**
-     * JEI description pages (the info page shown by pressing <b>i</b> on an item). Eight
+     * JEI description pages (the info page shown by pressing <b>i</b> on an item). Twelve
      * themed pages, each attached to the items it is about so the right page surfaces for
      * the right lookup: worldgen on the ores, the iron/gold raw-dust-ingot chain on its
-     * items, one page per machine kind carrying that tier's live configured speed, the
-     * bonus fuel page on Lava-Infused Coal, the tool rules on all 20 tools, and the plain
-     * material round-trips on the coal/redstone/lapis/diamond items and storage blocks.
-     * Machine page numbers follow the config — run {@code /jei reload} after changing
-     * speeds.
+     * items (including our legacy dusts), the stone family on its five blocks, one page
+     * per machine kind carrying that tier's live configured speed, the bonus fuel page on
+     * Lava-Infused Coal, the tool rules on all 20 tools, the plain material round-trips on
+     * the coal/redstone/lapis/diamond items and storage blocks, and one page per Forge
+     * Energy family carrying that tier's live configured FE rates. Machine and FE page
+     * numbers follow the config — run {@code /jei reload} after changing them.
      */
     private static void registerDescriptions(final IRecipeRegistration registration) {
         final List<ItemStack> ores = new ArrayList<>();
@@ -204,7 +210,17 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
                 chain.add(new ItemStack(dust));
             }
         }
+        // legacy/auto-detected dusts we register ourselves also belong to this page
+        DustItems.ourDustItems().forEach(dust -> chain.add(new ItemStack(dust)));
         registration.addItemStackInfo(chain, page("desc.chain"));
+
+        final List<ItemStack> stones = List.of(
+                new ItemStack(LavaInfusedRedux.LAVA_INFUSED_STONE_ITEM.get()),
+                new ItemStack(LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE_ITEM.get()),
+                new ItemStack(LavaInfusedRedux.LAVA_INFUSED_DEEPSLATE_ITEM.get()),
+                new ItemStack(LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM.get()),
+                new ItemStack(LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE_ITEM.get()));
+        registration.addItemStackInfo(stones, page("desc.stone"));
 
         for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
             registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.itemFor(tier).get()),
@@ -223,6 +239,23 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
                             com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT,
                             (int) Math.round(com.skylark193.lava_infused_redux.machine.MachineBonus
                                     .DOUBLE_OUTPUT_CHANCE * 100)));
+        }
+
+        for (final GeneratorTier tier : GeneratorTier.values()) {
+            final int generation = Config.generatorGeneration(tier);
+            final int transfer = Config.generatorTransfer(tier);
+            registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.generatorItemFor(tier).get()),
+                    page("desc.generator", generation,
+                            Config.generatorCoalBonus(tier), Config.generatorCoalBonus(tier),
+                            2 * Math.max(generation, transfer)));
+        }
+        for (final BatteryTier tier : BatteryTier.values()) {
+            registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.batteryItemFor(tier).get()),
+                    page("desc.battery", Config.batteryCapacity(tier), Config.batteryTransfer(tier)));
+        }
+        for (final CableTier tier : CableTier.values()) {
+            registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.cableItemFor(tier).get()),
+                    page("desc.cable", Config.cableTransfer(tier)));
         }
 
         registration.addIngredientInfo(LavaInfusedRedux.itemFor(

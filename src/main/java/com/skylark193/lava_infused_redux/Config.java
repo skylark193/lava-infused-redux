@@ -1,6 +1,9 @@
 package com.skylark193.lava_infused_redux;
 
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
+import com.skylark193.lava_infused_redux.fe.BatteryTier;
+import com.skylark193.lava_infused_redux.fe.CableTier;
+import com.skylark193.lava_infused_redux.fe.GeneratorTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
 
@@ -111,8 +114,119 @@ public class Config {
                     "more items per fuel.")
             .define("adjustInfuserFuelToSpeed", true);
 
+    // Forge Energy blocks. Generators: FE/t produced while burning fuel (fuel burn time
+    // itself is unchanged, so higher tiers convert the same fuel faster), the FE/t the
+    // machine can push/accept, and the Lava-Infused Coal bonus percent (output + burn-time
+    // extension share it). Read live like every other number here.
+    public static final ModConfigSpec.IntValue BASE_GENERATOR_GENERATION = BUILDER
+            .pop() // leave "infusers" and open the sibling "generators" section
+            .push("generators")
+            .comment("Lava-Infused Generator FE produced per tick while burning fuel.")
+            .defineInRange("baseGeneratorFePerTick", GeneratorTier.BASE.defaultGenerationFePerTick(), 1, 100000);
+
+    public static final ModConfigSpec.IntValue IRON_GENERATOR_GENERATION = BUILDER
+            .comment("Iron Lava-Infused Generator FE produced per tick while burning fuel.")
+            .defineInRange("ironGeneratorFePerTick", GeneratorTier.IRON.defaultGenerationFePerTick(), 1, 100000);
+
+    public static final ModConfigSpec.IntValue GOLD_GENERATOR_GENERATION = BUILDER
+            .comment("Golden Lava-Infused Generator FE produced per tick while burning fuel.")
+            .defineInRange("goldGeneratorFePerTick", GeneratorTier.GOLD.defaultGenerationFePerTick(), 1, 100000);
+
+    public static final ModConfigSpec.IntValue DIAMOND_GENERATOR_GENERATION = BUILDER
+            .comment("Diamond Lava-Infused Generator FE produced per tick while burning fuel.")
+            .defineInRange("diamondGeneratorFePerTick", GeneratorTier.DIAMOND.defaultGenerationFePerTick(), 1, 100000);
+
+    public static final ModConfigSpec.IntValue BASE_GENERATOR_TRANSFER = BUILDER
+            .comment("Lava-Infused Generator FE/t it can push out and accept across all faces.")
+            .defineInRange("baseGeneratorTransferFePerTick", GeneratorTier.BASE.defaultTransferFePerTick(), 1, 100000);
+
+    public static final ModConfigSpec.IntValue IRON_GENERATOR_TRANSFER = BUILDER
+            .comment("Iron Lava-Infused Generator FE/t it can push out and accept across all faces.")
+            .defineInRange("ironGeneratorTransferFePerTick", GeneratorTier.IRON.defaultTransferFePerTick(), 1, 100000);
+
+    public static final ModConfigSpec.IntValue GOLD_GENERATOR_TRANSFER = BUILDER
+            .comment("Golden Lava-Infused Generator FE/t it can push out and accept across all faces.")
+            .defineInRange("goldGeneratorTransferFePerTick", GeneratorTier.GOLD.defaultTransferFePerTick(), 1, 100000);
+
+    public static final ModConfigSpec.IntValue DIAMOND_GENERATOR_TRANSFER = BUILDER
+            .comment("Diamond Lava-Infused Generator FE/t it can push out and accept across all faces.")
+            .defineInRange("diamondGeneratorTransferFePerTick", GeneratorTier.DIAMOND.defaultTransferFePerTick(), 1, 100000);
+
+    public static final ModConfigSpec.IntValue BASE_GENERATOR_COAL_BONUS = BUILDER
+            .comment("Lava-Infused Coal bonus for this generator tier: multiplies FE output by",
+                    "(100 + this)% and extends the coal's burn time by the same amount.")
+            .defineInRange("baseGeneratorCoalBonusPercent", 50, 0, 1000);
+
+    public static final ModConfigSpec.IntValue IRON_GENERATOR_COAL_BONUS = BUILDER
+            .comment("Lava-Infused Coal bonus for the Iron generator tier (output and burn %).")
+            .defineInRange("ironGeneratorCoalBonusPercent", 50, 0, 1000);
+
+    public static final ModConfigSpec.IntValue GOLD_GENERATOR_COAL_BONUS = BUILDER
+            .comment("Lava-Infused Coal bonus for the Golden generator tier (output and burn %).")
+            .defineInRange("goldGeneratorCoalBonusPercent", 50, 0, 1000);
+
+    public static final ModConfigSpec.IntValue DIAMOND_GENERATOR_COAL_BONUS = BUILDER
+            .comment("Lava-Infused Coal bonus for the Diamond generator tier (output and burn %).")
+            .defineInRange("diamondGeneratorCoalBonusPercent", 50, 0, 1000);
+
+    // Batteries: stored FE ceiling and the FE/t they accept/push. Capacity changes shrink
+    // (never destroy) the stored amount on the fly; the bolt fill re-syncs automatically.
+    public static final ModConfigSpec.IntValue BASE_BATTERY_CAPACITY = BUILDER
+            .pop() // leave "generators" and open the sibling "batteries" section
+            .push("batteries")
+            .comment("Lava-Infused Battery FE buffer capacity.")
+            .defineInRange("baseBatteryCapacityFe", BatteryTier.BASE.defaultCapacityFe(), 1000, 100000000);
+
+    public static final ModConfigSpec.IntValue IRON_BATTERY_CAPACITY = BUILDER
+            .comment("Iron Lava-Infused Battery FE buffer capacity.")
+            .defineInRange("ironBatteryCapacityFe", BatteryTier.IRON.defaultCapacityFe(), 1000, 100000000);
+
+    public static final ModConfigSpec.IntValue GOLD_BATTERY_CAPACITY = BUILDER
+            .comment("Golden Lava-Infused Battery FE buffer capacity.")
+            .defineInRange("goldBatteryCapacityFe", BatteryTier.GOLD.defaultCapacityFe(), 1000, 100000000);
+
+    public static final ModConfigSpec.IntValue DIAMOND_BATTERY_CAPACITY = BUILDER
+            .comment("Diamond Lava-Infused Battery FE buffer capacity.")
+            .defineInRange("diamondBatteryCapacityFe", BatteryTier.DIAMOND.defaultCapacityFe(), 1000, 100000000);
+
+    public static final ModConfigSpec.IntValue BASE_BATTERY_TRANSFER = BUILDER
+            .comment("Lava-Infused Battery FE/t accepted into and pushed out of the buffer.")
+            .defineInRange("baseBatteryTransferFePerTick", BatteryTier.BASE.defaultTransferFePerTick(), 1, 1000000);
+
+    public static final ModConfigSpec.IntValue IRON_BATTERY_TRANSFER = BUILDER
+            .comment("Iron Lava-Infused Battery FE/t accepted into and pushed out of the buffer.")
+            .defineInRange("ironBatteryTransferFePerTick", BatteryTier.IRON.defaultTransferFePerTick(), 1, 1000000);
+
+    public static final ModConfigSpec.IntValue GOLD_BATTERY_TRANSFER = BUILDER
+            .comment("Golden Lava-Infused Battery FE/t accepted into and pushed out of the buffer.")
+            .defineInRange("goldBatteryTransferFePerTick", BatteryTier.GOLD.defaultTransferFePerTick(), 1, 1000000);
+
+    public static final ModConfigSpec.IntValue DIAMOND_BATTERY_TRANSFER = BUILDER
+            .comment("Diamond Lava-Infused Battery FE/t accepted into and pushed out of the buffer.")
+            .defineInRange("diamondBatteryTransferFePerTick", BatteryTier.DIAMOND.defaultTransferFePerTick(), 1, 1000000);
+
+    // Cables: FE/t carried past per insert. The transfer mode (First Found / Round-Robin
+    // / Random Fill) is set in-world per cable with a sneak right-click, not in config.
+    public static final ModConfigSpec.IntValue BASE_CABLE_TRANSFER = BUILDER
+            .pop() // leave "batteries" and open the sibling "cables" section
+            .push("cables")
+            .comment("Lava-Infused Energy Cable FE/t carried past in one insert.")
+            .defineInRange("baseCableTransferFePerTick", CableTier.BASE.defaultTransferFePerTick(), 1, 1000000);
+
+    public static final ModConfigSpec.IntValue IRON_CABLE_TRANSFER = BUILDER
+            .comment("Iron Lava-Infused Energy Cable FE/t carried past in one insert.")
+            .defineInRange("ironCableTransferFePerTick", CableTier.IRON.defaultTransferFePerTick(), 1, 1000000);
+
+    public static final ModConfigSpec.IntValue GOLD_CABLE_TRANSFER = BUILDER
+            .comment("Golden Lava-Infused Energy Cable FE/t carried past in one insert.")
+            .defineInRange("goldCableTransferFePerTick", CableTier.GOLD.defaultTransferFePerTick(), 1, 1000000);
+
+    public static final ModConfigSpec.IntValue DIAMOND_CABLE_TRANSFER = BUILDER
+            .comment("Diamond Lava-Infused Energy Cable FE/t carried past in one insert.")
+            .defineInRange("diamondCableTransferFePerTick", CableTier.DIAMOND.defaultTransferFePerTick(), 1, 1000000);
+
     static {
-        BUILDER.pop(); // closes the "infusers" section (crushers was closed above)
+        BUILDER.pop(); // closes the "cables" section (generators/batteries closed above)
     }
 
     public static final ModConfigSpec SPEC = BUILDER.pop().build();
@@ -144,6 +258,66 @@ public class Config {
             case IRON -> IRON_INFUSER_SPEED.get();
             case GOLD -> GOLD_INFUSER_SPEED.get();
             case DIAMOND -> DIAMOND_INFUSER_SPEED.get();
+        };
+    }
+
+    /** Configured FE/t produced while burning fuel by a generator tier. */
+    public static int generatorGeneration(final GeneratorTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_GENERATOR_GENERATION.get();
+            case IRON -> IRON_GENERATOR_GENERATION.get();
+            case GOLD -> GOLD_GENERATOR_GENERATION.get();
+            case DIAMOND -> DIAMOND_GENERATOR_GENERATION.get();
+        };
+    }
+
+    /** Configured FE/t a generator tier can move across its faces. */
+    public static int generatorTransfer(final GeneratorTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_GENERATOR_TRANSFER.get();
+            case IRON -> IRON_GENERATOR_TRANSFER.get();
+            case GOLD -> GOLD_GENERATOR_TRANSFER.get();
+            case DIAMOND -> DIAMOND_GENERATOR_TRANSFER.get();
+        };
+    }
+
+    /** Configured Lava-Infused Coal bonus percent (output and burn time) for a generator tier. */
+    public static int generatorCoalBonus(final GeneratorTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_GENERATOR_COAL_BONUS.get();
+            case IRON -> IRON_GENERATOR_COAL_BONUS.get();
+            case GOLD -> GOLD_GENERATOR_COAL_BONUS.get();
+            case DIAMOND -> DIAMOND_GENERATOR_COAL_BONUS.get();
+        };
+    }
+
+    /** Configured FE buffer capacity of a battery tier. */
+    public static int batteryCapacity(final BatteryTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_BATTERY_CAPACITY.get();
+            case IRON -> IRON_BATTERY_CAPACITY.get();
+            case GOLD -> GOLD_BATTERY_CAPACITY.get();
+            case DIAMOND -> DIAMOND_BATTERY_CAPACITY.get();
+        };
+    }
+
+    /** Configured FE/t a battery tier accepts and pushes. */
+    public static int batteryTransfer(final BatteryTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_BATTERY_TRANSFER.get();
+            case IRON -> IRON_BATTERY_TRANSFER.get();
+            case GOLD -> GOLD_BATTERY_TRANSFER.get();
+            case DIAMOND -> DIAMOND_BATTERY_TRANSFER.get();
+        };
+    }
+
+    /** Configured FE/t a cable tier carries past in one insert. */
+    public static int cableTransfer(final CableTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_CABLE_TRANSFER.get();
+            case IRON -> IRON_CABLE_TRANSFER.get();
+            case GOLD -> GOLD_CABLE_TRANSFER.get();
+            case DIAMOND -> DIAMOND_CABLE_TRANSFER.get();
         };
     }
 }

@@ -3,20 +3,31 @@ package com.skylark193.lava_infused_redux.datagen;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherBlock;
 import com.skylark193.lava_infused_redux.dust.DustItems;
+import com.skylark193.lava_infused_redux.fe.BatteryBlock;
+import com.skylark193.lava_infused_redux.fe.EnergyCableBlock;
+import com.skylark193.lava_infused_redux.fe.GeneratorBlock;
 
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -88,6 +99,18 @@ public final class LavaReduxModels extends ModelProvider {
                 generateCrusher(blockModels, crusher);
                 continue;
             }
+            if (block.value() instanceof GeneratorBlock generator) {
+                generateGenerator(blockModels, generator);
+                continue;
+            }
+            if (block.value() instanceof BatteryBlock battery) {
+                generateBattery(blockModels, battery);
+                continue;
+            }
+            if (block.value() instanceof EnergyCableBlock cable) {
+                generateCable(blockModels, itemModels, cable);
+                continue;
+            }
             // every plain mod block is a full cube using its own animated lava-vein texture
             blockModels.createTrivialBlock(block.value(), TexturedModel.CUBE);
         }
@@ -144,6 +167,122 @@ public final class LavaReduxModels extends ModelProvider {
                 .with(BlockModelGenerators.createBooleanModelDispatch(CrusherBlock.RUNNING,
                         BlockModelGenerators.plainVariant(runningModel),
                         BlockModelGenerators.plainVariant(idleModel))));
+    }
+
+    private static void generateGenerator(final BlockModelGenerators blockModels,
+                                          final GeneratorBlock generator) {
+        // cube_bottom_top with an ACTIVE swap: idle top carries the hollow lightning bolt,
+        // active top the yellow bolt pulsing through its animated strip
+        // (all drawn by tools/lavavein/make_fe_blocks.py)
+        final TextureMapping idle = new TextureMapping()
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(generator, "_top"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(generator, "_side"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(generator, "_bottom"));
+        final TextureMapping active = new TextureMapping()
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(generator, "_top_active"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(generator, "_side"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(generator, "_bottom"));
+        final Identifier idleModel = ModelTemplates.CUBE_BOTTOM_TOP.create(generator, idle, blockModels.modelOutput);
+        final Identifier activeModel =
+                ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(generator, "_active", active, blockModels.modelOutput);
+        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(generator)
+                .with(BlockModelGenerators.createBooleanModelDispatch(GeneratorBlock.ACTIVE,
+                        BlockModelGenerators.plainVariant(activeModel),
+                        BlockModelGenerators.plainVariant(idleModel))));
+    }
+
+    private static void generateBattery(final BlockModelGenerators blockModels,
+                                        final BatteryBlock battery) {
+        // cube_bottom_top, 16 charge variants: the side texture's lightning bolt fills
+        // bottom-to-top with the FE buffer (BatteryBlock.CHARGE, 0..15)
+        final PropertyDispatch.C1<net.minecraft.client.data.models.MultiVariant, Integer> dispatch =
+                PropertyDispatch.initial(BatteryBlock.CHARGE);
+        for (int stage = 0; stage <= 15; stage++) {
+            final TextureMapping mapping = new TextureMapping()
+                    .put(TextureSlot.TOP, TextureMapping.getBlockTexture(battery, "_top"))
+                    .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(battery, "_bottom"))
+                    .put(TextureSlot.SIDE,
+                            TextureMapping.getBlockTexture(battery, String.format("_side_%02d", stage)));
+            final Identifier model = ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(
+                    battery, "_charge_" + stage, mapping, blockModels.modelOutput);
+            dispatch.select(stage, BlockModelGenerators.plainVariant(model));
+        }
+        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(battery).with(dispatch));
+    }
+
+    /** Core box and the six arm boxes of the cable, matching the block's collision shape. */
+    private static final Map<Direction, int[]> CABLE_BOXES = Map.of(
+            Direction.DOWN, new int[]{5, 0, 5, 11, 5, 11},
+            Direction.UP, new int[]{5, 11, 5, 11, 16, 11},
+            Direction.NORTH, new int[]{5, 5, 0, 11, 11, 5},
+            Direction.SOUTH, new int[]{5, 5, 11, 11, 11, 16},
+            Direction.WEST, new int[]{0, 5, 5, 5, 11, 11},
+            Direction.EAST, new int[]{11, 5, 5, 16, 11, 11});
+
+    private static void generateCable(final BlockModelGenerators blockModels,
+                                      final ItemModelGenerators itemModels,
+                                      final EnergyCableBlock cable) {
+        // vanilla glass-pane style multipart: a core cube plus one arm per connected face
+        // (the same 6px sleeve geometry, drawn by tools/lavavein/make_fe_blocks.py, one
+        // tinted texture per tier). The item shows the all-connected "inventory" model.
+        final Material texture = TextureMapping.getBlockTexture(cable);
+        final Identifier coreModel = writeElementModel(blockModels,
+                ModelLocationUtils.getModelLocation(cable, "_core"), texture,
+                java.util.List.of(new int[]{5, 5, 5, 11, 11, 11}));
+
+        final MultiPartGenerator parts = MultiPartGenerator.multiPart(cable)
+                .with(BlockModelGenerators.plainVariant(coreModel));
+        for (final Direction dir : Direction.values()) {
+            final Identifier armModel = writeElementModel(blockModels,
+                    ModelLocationUtils.getModelLocation(cable, "_arm_" + dir.getName()), texture,
+                    java.util.List.of(CABLE_BOXES.get(dir)));
+            parts.with(new ConditionBuilder().term(EnergyCableBlock.propertyFor(dir), true),
+                    BlockModelGenerators.plainVariant(armModel));
+        }
+        blockModels.blockStateOutput.accept(parts);
+
+        // item model: core + six arms, so cable items read as fully connected pieces
+        final Identifier inventoryModel = writeElementModel(blockModels,
+                ModelLocationUtils.getModelLocation(cable, "_inventory"), texture,
+                java.util.stream.Stream.concat(
+                        java.util.stream.Stream.of(new int[]{5, 5, 5, 11, 11, 11}),
+                        CABLE_BOXES.values().stream()).toList());
+        itemModels.itemModelOutput.accept(cable.asItem(), ItemModelUtils.plainModel(inventoryModel));
+    }
+
+    /** Writes a raw "elements" model (one box per int[6]) sharing a single texture slot. */
+    private static Identifier writeElementModel(final BlockModelGenerators blockModels,
+                                                final Identifier modelId, final Material texture,
+                                                final java.util.List<int[]> boxes) {
+        blockModels.modelOutput.accept(modelId, () -> {
+            final JsonObject model = new JsonObject();
+            final JsonObject textures = new JsonObject();
+            textures.addProperty("cable", texture.sprite().toString());
+            model.add("textures", textures);
+            final JsonArray elements = new JsonArray();
+            for (final int[] box : boxes) {
+                final JsonObject element = new JsonObject();
+                final JsonArray from = new JsonArray();
+                final JsonArray to = new JsonArray();
+                for (int i = 0; i < 3; i++) {
+                    from.add(box[i]);
+                    to.add(box[i + 3]);
+                }
+                element.add("from", from);
+                element.add("to", to);
+                final JsonObject faces = new JsonObject();
+                for (final String face : new String[]{"down", "up", "north", "south", "west", "east"}) {
+                    final JsonObject faceObj = new JsonObject();
+                    faceObj.addProperty("texture", "#cable");
+                    faces.add(face, faceObj);
+                }
+                element.add("faces", faces);
+                elements.add(element);
+            }
+            model.add("elements", elements);
+            return model;
+        });
+        return modelId;
     }
 
     private static void generateMaterialItemModels(final ItemModelGenerators itemModels) {
