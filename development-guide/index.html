@@ -919,12 +919,16 @@ conventions:</p>
   neighbours, cables are zero-buffer and never return energy out of the face it entered
   (re-entrancy guarded per cable), and generators refuse intake on OUTPUT faces. Cable
   transfer modes are per-network: cycling one cable BFS-applies the mode across the whole
-  connected run, and placement inherits the adjacent run's mode. Stored FE and the packed
+  connected run, and placement inherits the adjacent run's mode. Connection properties sync
+  through vanilla's neighbour shape-update pass (<code>getStateForPlacement</code> + <code>updateShape</code>, the
+  pane mechanism) — never re-<code>setBlock</code> the cable from <code>onPlace</code>: with the state already
+  changed, <code>Level#setBlock</code> skips the neighbour notifications and the run stops connecting. Stored FE and the packed
   six-face config survive break→place via <code>FeDataComponents</code> implicit components + the
   loot table's <code>copy_components</code>; the generator/battery GUIs (menus with a synced
-  <code>ContainerData</code> slice and click-menu-button face cycling) ride on the same packing. Five
+  <code>ContainerData</code> slice and click-menu-button face cycling) ride on the same packing. Six
   gametests (<code>fe_chain</code>, <code>fe_battery_anti_loop</code>, <code>fe_menus_persistence</code>, <code>fe_in_out_faces</code>,
-  <code>fe_cable_network</code>) keep that contract honest — extend them when touching transfer logic.</li>
+  <code>fe_cable_network</code>, <code>fe_cable_connections</code>) keep that contract honest — extend them when
+  touching transfer logic.</li>
 </ul>
 <h2 id="data-generation">Data generation<a class="headerlink" href="#data-generation" title="Permanent link">&para;</a></h2>
 <p>Prefer data generators over hand-written JSON. Run:</p>
