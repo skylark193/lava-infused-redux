@@ -54,6 +54,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -584,6 +585,11 @@ public class LavaInfusedRedux {
         DustItems.registerOn(modEventBus);
         DustRecipeJsons.registerOn(NeoForge.EVENT_BUS);
 
+        // 26.1 syncs no recipe objects to clients by default (display data only); NeoForge
+        // sends the full recipes of only the types we opt into here, which the JEI plugin
+        // reads back to fill the Crushing and Infusing categories
+        NeoForge.EVENT_BUS.addListener(LavaInfusedRedux::onDatapackSync);
+
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
@@ -595,6 +601,18 @@ public class LavaInfusedRedux {
         if (GameTestHooks.isGametestEnabled()) {
             modEventBus.addListener(ModGameTests::register);
         }
+    }
+
+    /**
+     * 26.1's vanilla client never receives recipe objects — only display data — so
+     * NeoForge sends the real recipes of exactly the recipe types a mod opts into on
+     * this event (fires on join and on every datapack reload). Our JEI plugin listens
+     * for the resulting {@code RecipesReceivedEvent} to fill the Crushing and Infusing
+     * categories, so both custom types must be opted into here; without this, the two
+     * categories sit empty no matter how often the player runs /jei reload.
+     */
+    private static void onDatapackSync(final OnDatapackSyncEvent event) {
+        event.sendRecipes(CRUSHING.get(), INFUSING.get());
     }
 
     // Copies all vanilla block behaviour (hardness, resistance, map colour, tool requirements,
