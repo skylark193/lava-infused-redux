@@ -40,7 +40,7 @@
                   "function": "minecraft:explosion_decay"
                 }
               ],
-              "name": "lava_infused_redux:lava_infused_gold_ingot"
+              "name": "lava_infused_redux:raw_lava_infused_gold"
             }
           ]
         }

@@ -178,8 +178,8 @@ public final class ModGameTests {
     /**
      * Iron/Gold content checks: the new ores carry their vanilla counterparts' mining
      * tiers (iron stone-tier, gold iron-tier in 26.1), tools get +50% durability and a
-     * Tool component, and the datagen'd smelting/crushing recipes resolve in the live
-     * recipe manager.
+     * Tool component, and the ore/raw/dust smelting, blasting and crushing recipes all
+     * resolve in the live recipe manager (ore -> 3 dust, raw -> 2 dust, dust -> ingot).
      */
     private static final class IronGoldContentTest extends BaseCodeTest {
         IronGoldContentTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
@@ -216,7 +216,7 @@ public final class ModGameTests {
             helper.assertTrue(new ItemStack(Items.IRON_PICKAXE).getMaxDamage() == 250,
                     "vanilla iron pickaxe baseline should be 250");
 
-            // generated recipes resolve: ore -> ingot smelting and ore -> 3x crushing
+            // generated recipes resolve: ore -> ingot smelting and ore -> 3x dust crushing
             final var recipeManager = level.recipeAccess();
             final var smeltInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
                     new ItemStack(LavaInfusedRedux.oreItemFor(LavaInfusedMaterial.IRON).get()));
@@ -226,6 +226,9 @@ public final class ModGameTests {
                             && smelt.get().value().assemble(smeltInput)
                                     .is(LavaInfusedRedux.itemFor(LavaInfusedMaterial.IRON).get()),
                     "lava-infused iron ore should smelt into the lava-infused iron ingot");
+            final var goldDust = LavaInfusedRedux.lavaDustItem(LavaInfusedMaterial.GOLD);
+            helper.assertTrue(goldDust != null, "the dust census should have registered the "
+                    + "lava-infused gold dust for our raw gold");
             final var crushInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
                     new ItemStack(LavaInfusedRedux.oreItemFor(LavaInfusedMaterial.GOLD).get()));
             final var crush = recipeManager.getRecipeFor(
@@ -236,9 +239,38 @@ public final class ModGameTests {
                 return;
             }
             final var crushed = crush.get().value().assemble(crushInput);
-            helper.assertTrue(crushed.is(LavaInfusedRedux.itemFor(LavaInfusedMaterial.GOLD).get())
-                            && crushed.getCount() == 3,
-                    "lava-infused gold ore should crush into three lava-infused gold ingots");
+            helper.assertTrue(crushed.is(goldDust) && crushed.getCount() == 3,
+                    "lava-infused gold ore should crush into three lava-infused gold dust, got "
+                            + net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                    .getKey(crushed.getItem()) + " x" + crushed.getCount()
+                            + " (recipe " + crush.get().id().identifier()
+                            + ", dust " + net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                    .getKey(goldDust) + ")");
+
+            // raw chain: our raw gold gets the census' 1 raw -> 2 dust crushing recipe,
+            // and the datagen'd dust -> ingot smelting/blasting resolve
+            final var rawInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
+                    new ItemStack(LavaInfusedRedux.rawItemFor(LavaInfusedMaterial.GOLD).get()));
+            final var rawCrush = recipeManager.getRecipeFor(
+                    LavaInfusedRedux.CRUSHING.get(), rawInput, level);
+            helper.assertTrue(rawCrush.isPresent()
+                            && rawCrush.get().value().assemble(rawInput).is(goldDust)
+                            && rawCrush.get().value().assemble(rawInput).getCount() == 2,
+                    "raw lava-infused gold should crush into two lava-infused gold dust");
+            final var dustInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
+                    new ItemStack(goldDust));
+            final var dustSmelt = recipeManager.getRecipeFor(
+                    net.minecraft.world.item.crafting.RecipeType.SMELTING, dustInput, level);
+            helper.assertTrue(dustSmelt.isPresent()
+                            && dustSmelt.get().value().assemble(dustInput)
+                                    .is(LavaInfusedRedux.itemFor(LavaInfusedMaterial.GOLD).get()),
+                    "lava-infused gold dust should smelt into the lava-infused gold ingot");
+            final var dustBlast = recipeManager.getRecipeFor(
+                    net.minecraft.world.item.crafting.RecipeType.BLASTING, dustInput, level);
+            helper.assertTrue(dustBlast.isPresent()
+                            && dustBlast.get().value().assemble(dustInput)
+                                    .is(LavaInfusedRedux.itemFor(LavaInfusedMaterial.GOLD).get()),
+                    "lava-infused gold dust should blast into the lava-infused gold ingot");
             helper.succeed();
         }
     }

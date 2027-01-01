@@ -70,10 +70,13 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
                 this.dropSelf(LavaInfusedRedux.crusherBlockFor(tier).get());
             }
             // Lava-Infused ores mirror their vanilla counterparts' drops (with Silk Touch
-            // on the ore and explosion decay/Fortune bonuses); storage blocks drop themselves
+            // on the ore and explosion decay/Fortune bonuses); the ingot materials drop their
+            // raw ore exactly like vanilla iron/gold ore do; storage blocks drop themselves
             for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
                 final Block ore = LavaInfusedRedux.oreBlockFor(material).get();
-                final Item drop = LavaInfusedRedux.itemFor(material).get();
+                final Item drop = material.rawId() != null
+                        ? LavaInfusedRedux.rawItemFor(material).get()
+                        : LavaInfusedRedux.itemFor(material).get();
                 switch (material) {
                     case LAPIS -> this.add(ore, block -> this.lavaLapisOreDrops(block, drop));
                     case REDSTONE -> this.add(ore, block -> this.lavaRedstoneOreDrops(block, drop));

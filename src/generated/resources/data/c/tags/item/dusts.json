@@ -2,6 +2,8 @@
   "values": [
     "lava_infused_redux:dust_copper",
     "lava_infused_redux:dust_gold",
-    "lava_infused_redux:dust_iron"
+    "lava_infused_redux:dust_iron",
+    "lava_infused_redux:dust_lava_infused_gold",
+    "lava_infused_redux:dust_lava_infused_iron"
   ]
 }

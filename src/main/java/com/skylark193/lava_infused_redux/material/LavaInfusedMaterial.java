@@ -25,11 +25,16 @@ public enum LavaInfusedMaterial {
     DIAMOND("lava_infused_diamond_ore", "lava_infused_diamond", "lava_infused_block_of_diamond",
             "Diamond", Blocks.DIAMOND_ORE, Blocks.DIAMOND_BLOCK, Items.DIAMOND, 1.0F),
     // ingot materials: smelt experience mirrors the vanilla raw->ingot furnace smelts the
-    // single-step ore->ingot recipe replaces
+    // single-step ore->ingot recipe replaces. They also get the raw-ore item (veined copy
+    // of vanilla raw iron/gold; the ores drop it like vanilla, and the dust census picks
+    // it up as material "lava_infused_iron"/"lava_infused_gold", which drives the
+    // raw->dust crushing and the dust->ingot smelting/blasting)
     IRON("lava_infused_iron_ore", "lava_infused_iron_ingot", "lava_infused_block_of_iron",
-            "Iron", Blocks.IRON_ORE, Blocks.IRON_BLOCK, Items.IRON_INGOT, 0.7F),
+            "Iron", Blocks.IRON_ORE, Blocks.IRON_BLOCK, Items.IRON_INGOT, 0.7F,
+            "raw_lava_infused_iron"),
     GOLD("lava_infused_gold_ore", "lava_infused_gold_ingot", "lava_infused_block_of_gold",
-            "Gold", Blocks.GOLD_ORE, Blocks.GOLD_BLOCK, Items.GOLD_INGOT, 1.0F);
+            "Gold", Blocks.GOLD_ORE, Blocks.GOLD_BLOCK, Items.GOLD_INGOT, 1.0F,
+            "raw_lava_infused_gold");
 
     private final String oreId;
     private final String itemId;
@@ -39,11 +44,21 @@ public enum LavaInfusedMaterial {
     private final Block vanillaStorage;
     private final Item vanillaItem;
     private final float smeltExperience;
+    private final String rawId;
 
     LavaInfusedMaterial(final String oreId, final String itemId, final String storageId,
                         final String displayName,
                         final Block vanillaOre, final Block vanillaStorage,
                         final Item vanillaItem, final float smeltExperience) {
+        this(oreId, itemId, storageId, displayName, vanillaOre, vanillaStorage, vanillaItem,
+                smeltExperience, null);
+    }
+
+    LavaInfusedMaterial(final String oreId, final String itemId, final String storageId,
+                        final String displayName,
+                        final Block vanillaOre, final Block vanillaStorage,
+                        final Item vanillaItem, final float smeltExperience,
+                        final String rawId) {
         this.oreId = oreId;
         this.itemId = itemId;
         this.storageId = storageId;
@@ -52,6 +67,7 @@ public enum LavaInfusedMaterial {
         this.vanillaStorage = vanillaStorage;
         this.vanillaItem = vanillaItem;
         this.smeltExperience = smeltExperience;
+        this.rawId = rawId;
     }
 
     /** Registry path of our ore block (and its block item). */
@@ -100,6 +116,24 @@ public enum LavaInfusedMaterial {
     /** Experience of the vanilla ore->material smelting recipe we mirror. */
     public float smeltExperience() {
         return smeltExperience;
+    }
+
+    /**
+     * Raw-ore item id for the ingot materials ({@code raw_lava_infused_iron}), else null.
+     * The {@code raw_} prefix is what the dust census keys on, so the matching
+     * {@code dust_<key>} item and the raw->dust crushing recipe come along automatically.
+     */
+    public String rawId() {
+        return rawId;
+    }
+
+    /**
+     * Census/dust material key of our raw ore (the raw id without its {@code raw_} prefix,
+     * e.g. {@code lava_infused_iron} for the census dust {@code dust_lava_infused_iron}
+     * and the ingot fallback {@code <key>_ingot}), else null.
+     */
+    public String dustKey() {
+        return rawId == null ? null : rawId.substring("raw_".length());
     }
 
     /** Map a vanilla worldgen feature path (e.g. {@code ore_coal_upper}) to its material. */

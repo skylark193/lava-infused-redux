@@ -104,6 +104,12 @@ public class LavaInfusedRedux {
             new EnumMap<>(LavaInfusedMaterial.class);
     private static final Map<LavaInfusedMaterial, DeferredItem<Item>> MATERIAL_ITEMS =
             new EnumMap<>(LavaInfusedMaterial.class);
+    // ingot materials also get a raw-ore item (veined copy of vanilla raw iron/gold, and
+    // vanilla raws are plain items in 26.1): the ores drop it like vanilla does, the dust
+    // census picks it up (raw_<key> -> dust_<key> crushing), and it smelts/blasts to the
+    // ingot like its vanilla counterpart
+    private static final Map<LavaInfusedMaterial, DeferredItem<Item>> MATERIAL_RAW_ITEMS =
+            new EnumMap<>(LavaInfusedMaterial.class);
 
     static {
         for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
@@ -118,6 +124,11 @@ public class LavaInfusedRedux {
             MATERIAL_ITEMS.put(material, ITEMS.register(material.itemId(),
                     () -> new Item(new Item.Properties()
                             .setId(ResourceKey.create(Registries.ITEM, id(material.itemId()))))));
+            if (material.rawId() != null) {
+                MATERIAL_RAW_ITEMS.put(material, ITEMS.register(material.rawId(),
+                        () -> new Item(new Item.Properties()
+                                .setId(ResourceKey.create(Registries.ITEM, id(material.rawId()))))));
+            }
         }
     }
 
@@ -139,6 +150,26 @@ public class LavaInfusedRedux {
 
     public static DeferredItem<Item> itemFor(final LavaInfusedMaterial material) {
         return MATERIAL_ITEMS.get(material);
+    }
+
+    /** Our raw-ore item for the ingot materials, else null. */
+    public static DeferredItem<Item> rawItemFor(final LavaInfusedMaterial material) {
+        return MATERIAL_RAW_ITEMS.get(material);
+    }
+
+    /**
+     * The dust census' item for an ingot material's raw ore ({@code dust_lava_infused_iron}
+     * etc.). Registered dynamically by {@code DustItems} during the creative-tab registry
+     * event, which datagen and game tests run before any provider or test executes;
+     * resolved by id so recipe/lang/model providers can reference it.
+     */
+    public static Item lavaDustItem(final LavaInfusedMaterial material) {
+        if (material.rawId() == null) {
+            return null;
+        }
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .get(id("dust_" + material.dustKey()))
+                .map(net.minecraft.core.Holder.Reference::value).orElse(null);
     }
 
     // Lava-Infused tools: pickaxe/shovel/axe/sword/hoe per tier (stone/iron/gold/diamond),
@@ -402,11 +433,15 @@ public class LavaInfusedRedux {
                         output.accept(LAVA_INFUSED_COBBLESTONE_ITEM.get());
                         output.accept(LAVA_INFUSED_DEEPSLATE_ITEM.get());
                         output.accept(LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM.get());
-                        // Lava-Infused materials: ores, then their items, then storage blocks
+                        // Lava-Infused materials: ores, then their raw ores/items, then storage
+                        // blocks (dusts ride in with the auto-detected dust loop below)
                         for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
                             output.accept(oreItemFor(material).get());
                         }
                         for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+                            if (material.rawId() != null) {
+                                output.accept(rawItemFor(material).get());
+                            }
                             output.accept(itemFor(material).get());
                         }
                         for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {

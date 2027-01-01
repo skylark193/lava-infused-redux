@@ -183,11 +183,11 @@ summary — keep `Unreleased` current and fold it into a version section when co
   Block of Iron / Block of Gold storage blocks — each an exact copy of its vanilla
   counterpart (hardness, sounds, mining tier: iron ore and block are stone-tier, gold ore
   and block iron-tier like 26.1 vanilla) that glows with light 4 and carries the animated
-  lava veins. Mining drops the Lava-Infused item with vanilla's Silk Touch/Fortune
+  lava veins. Mining drops their Raw Lava-Infused ore with vanilla's Silk Touch/Fortune
   behaviour, and 25% of the vanilla iron and gold overworld veins (including the
   badlands-only `ore_gold_extra`) become the Lava-Infused ores, same positions and rates.
   Condense/unpack, smelting (ore → 1 ingot at vanilla's 0.7/1.0 XP) and crushing
-  (ore → 3 ingots) recipes all included.
+  (ore → 3 dust) recipes all included.
 - **Full Lava-Infused tool sets:** pickaxe, shovel, axe, sword and hoe for each of the
   Stone, Iron, Gold and Diamond tiers (20 tools, all in the creative tab). Vanilla mining
   levels and attack damage, **+50% durability**, **+25% mining speed**, and gold-tool
@@ -195,6 +195,29 @@ summary — keep `Unreleased` current and fold it into a version section when co
   Lava-Infused materials (stone tier: Lava-Infused Cobblestone/Cobbled Deepslate), and
   repairable only with the mod's own `lava_infused_<tier>_tool_materials` tags — never
   vanilla materials, and never on vanilla tools.
+- **Raw Lava-Infused Iron and Gold:** veined copies of the vanilla raw ores, dropped by the
+  Lava-Infused iron/gold ores with vanilla's Silk Touch/Fortune behaviour, and smeltable
+  and blastable straight to the ingot at vanilla's values.
+- **Lava-Infused Iron Dust and Gold Dust:** the iron/gold raw chain's dust step. They are
+  the census dusts of our own raw ores (`raw_lava_infused_iron` → `dust_lava_infused_iron`,
+  1 raw → 2 dust in the Crusher like every other raw ore), they smelt/blast to the ingot,
+  and they get dedicated **veined powder icons** (material colour baked in) instead of the
+  generic tinted dust icon.
+
+### Changed
+- **Lava-Infused iron/gold ore now drops its Raw Lava-Infused ore** (exactly like vanilla
+  iron/gold ore drops raw iron/gold) instead of the finished ingot.
+- **Crushing a Lava-Infused iron/gold ore block now gives 3 of its dust** instead of 3
+  ingots — re-smelting the dust recovers the same 3-ingot yield, at the cost of furnace XP.
+- The texture generator's item-mode centroid pin now lands on the vein's actual cross axis
+  (it was swapped), and all item textures were regenerated with it; the dust icons also
+  use the generator's new `base_file`/`tint` preset options and a horizontal master vein
+  tuned for the wide, low powder silhouette.
+
+### Fixed
+- **All 20 Lava-Infused tools showed broken (missing) textures.** Their generated item
+  models referenced the texture id without the `item/` folder, so the lookup missed the
+  actual `textures/item/…` files and rendered the missing-texture checkerboard.
 
 ## [0.2.4] - 2026-12-31
 

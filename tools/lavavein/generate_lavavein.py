@@ -162,6 +162,34 @@ PRESETS = {
         base="gold_ingot", dir="item", seed=7734, branches=(3, 4), width=1.05, wander=0.5, h_prob=0.4,
         ramp=((50, 11, 5), (128, 37, 11), (197, 74, 20), (234, 140, 55)),
     ),
+    # ---- Lava-Infused raw ores: veined vanilla raw-item silhouettes.
+    "lava-infused-raw-iron-item": dict(
+        base="raw_iron", dir="item", seed=5150, branches=(3, 4), width=1.05, wander=0.5, h_prob=0.4,
+        ramp=((48, 12, 6), (124, 38, 12), (194, 75, 21), (232, 139, 56)),
+    ),
+    "lava-infused-raw-gold-item": dict(
+        base="raw_gold", dir="item", seed=6069, branches=(3, 4), width=1.05, wander=0.5, h_prob=0.4,
+        ramp=((50, 11, 5), (128, 37, 11), (197, 74, 20), (234, 140, 55)),
+    ),
+    # ---- Lava-Infused dusts: the mod's own generic powder icon pre-tinted to the
+    # material's DUST_TINTS colour (tint baked into the texture so the item model needs
+    # no tint override — the veins would otherwise multiply along with the tint). Hotter
+    # ramp like the tools: the tinted powder base is mid-bright and the dark magma tones
+    # barely read against it at glow-wave troughs.
+    # the powder pile is a wide low band (rows 8-14): a horizontal master pinned to its
+    # centroid crosses every drawn row, vertical masters would only graze it (h_prob=1.0)
+    "lava-infused-iron-dust-item": dict(
+        base_file="src/main/resources/assets/lava_infused_redux/textures/item/dust.png",
+        dir="item", seed=3141, branches=(3, 4), width=1.05, wander=0.5, h_prob=1.0,
+        tint=(190, 167, 120),
+        ramp=((52, 14, 7), (140, 46, 14), (208, 90, 26), (245, 165, 78)),
+    ),
+    "lava-infused-gold-dust-item": dict(
+        base_file="src/main/resources/assets/lava_infused_redux/textures/item/dust.png",
+        dir="item", seed=9533, branches=(3, 4), width=1.05, wander=0.5, h_prob=1.0,
+        tint=(232, 197, 90),
+        ramp=((52, 14, 7), (140, 46, 14), (208, 90, 26), (245, 165, 78)),
+    ),
 }
 
 # ---- Lava-Infused tools: veined vanilla tool silhouettes (item mode). Thin tools can't
@@ -207,6 +235,10 @@ OUT_PATHS = {
     "lava-infused-block-of-gold": "textures/block/lava_infused_block_of_gold.png",
     "lava-infused-iron-ingot-item": "textures/item/lava_infused_iron_ingot.png",
     "lava-infused-gold-ingot-item": "textures/item/lava_infused_gold_ingot.png",
+    "lava-infused-raw-iron-item": "textures/item/raw_lava_infused_iron.png",
+    "lava-infused-raw-gold-item": "textures/item/raw_lava_infused_gold.png",
+    "lava-infused-iron-dust-item": "textures/item/dust_lava_infused_iron.png",
+    "lava-infused-gold-dust-item": "textures/item/dust_lava_infused_gold.png",
 }
 
 for _tier, _ in _TOOL_TIERS:
@@ -247,7 +279,9 @@ def make_master(rng, horizontal=False, center=None):
     Returns (pts, lengths, axis) where axis is "v" (flows down) or "h" (flows right).
     """
     if center is not None:
-        base = center[1] if not horizontal else center[0]
+        # pin on the vein's cross axis: a vertical master's cross axis is x, a
+        # horizontal master's is y
+        base = center[0] if not horizontal else center[1]
     else:
         base = rng.uniform(0.0, SIZE)
     phase = rng.uniform(0.0, math.tau)
@@ -500,15 +534,22 @@ def main(argv=None):
         preset = PRESETS[name]
         if args.seed is not None:
             preset = dict(preset, seed=args.seed)
-        base_name = args.base or preset["base"]
+        base_name = args.base or preset.get("base")
 
         if args.base_file:
             base_img = Image.open(args.base_file).convert("RGBA")
-            if base_img.size != (SIZE, SIZE):
-                base_img = base_img.resize((SIZE, SIZE), Image.NEAREST)
+        elif preset.get("base_file"):
+            base_img = Image.open(preset["base_file"]).convert("RGBA")
         else:
             base_img = load_base_texture(args.jar, base_name, preset.get("dir", "block"))
+        if base_img.size != (SIZE, SIZE):
+            base_img = base_img.resize((SIZE, SIZE), Image.NEAREST)
         base = image_to_px(base_img)
+        # baked-in tint (material-coloured dust icons): the same multiply the item model's
+        # tint applies, done before veining so the veins keep their own magma colours
+        if preset.get("tint"):
+            tr, tg, tb = preset["tint"]
+            base = [[r * tr // 255, g * tg // 255, b * tb // 255, a] for r, g, b, a in base]
 
         rng = random.Random(preset["seed"])
         # One master vein crosses the tile; branches grow off it at random points.
