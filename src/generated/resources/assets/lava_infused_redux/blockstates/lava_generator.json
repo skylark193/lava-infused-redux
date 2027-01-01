@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "lava_infused_redux:block/lava_generator"
+    },
+    "active=true": {
+      "model": "lava_infused_redux:block/lava_generator_active"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "r": "lava_infused_redux:lava_infused_redstone",
+    "s": "lava_infused_redux:lava_infused_smooth_stone"
+  },
+  "pattern": [
+    "srs"
+  ],
+  "result": {
+    "count": 6,
+    "id": "lava_infused_redux:lava_cable"
+  }
+}

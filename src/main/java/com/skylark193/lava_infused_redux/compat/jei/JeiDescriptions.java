@@ -105,6 +105,49 @@ public final class JeiDescriptions {
                 + "XP, and a Crusher turns an ore block into 3 — more total yield per vein, at the "
                 + "cost of the furnace XP.\n\n"
                 + "Lava-Infused Coal has a second job: it is the mod's bonus fuel — see its page.");
+        TEXT.put("desc.stone", "Lava-Infused Stone");
+        TEXT.put("desc.stone.body",
+                "The glowing stone family: Lava-Infused Stone, Cobblestone, Deepslate and Cobbled "
+                + "Deepslate form their own veins in place of plain stone, and drop each other like "
+                + "their vanilla counterparts (the stone→cobble step included).\n\n"
+                + "Lava-Infused Smooth Stone is the crafting heart of the Forge Energy machinery — "
+                + "generators, batteries and cables are built around it. Cobblestone and Cobbled "
+                + "Deepslate stand in for vanilla's when crafting Lava-Infused tools.\n\n"
+                + "Retroactive generation for chunks you have already visited can be enabled in the "
+                + "config (off by default).");
+        TEXT.put("desc.generator", "Lava-Infused Generator");
+        TEXT.put("desc.generator.body",
+                "Burns any furnace fuel at its normal burn time and generates %s FE per tick — each "
+                + "tier doubles the one below, every value configurable.\n\n"
+                + "Lava-Infused Coal is the best fuel here: it generates %s%% more power and burns "
+                + "%s%% longer.\n\n"
+                + "Right-click to feed fuel (hoppers work too). Faces output energy by default; "
+                + "sneak-right-click a face to cycle it In → Out → Off. Output faces refuse energy "
+                + "from outside, so two generators can never backfeed each other.\n\n"
+                + "The internal buffer holds %s FE; burning pauses while it is full. Numbers follow "
+                + "the config — run /jei reload after changing it.");
+        TEXT.put("desc.battery", "Lava-Infused Battery");
+        TEXT.put("desc.battery.body",
+                "Stores up to %s FE and moves up to %s FE per tick — capacity and rate double per "
+                + "tier and are configurable.\n\n"
+                + "Faces accept energy by default; sneak-right-click a face to cycle it In → Out → "
+                + "Off. An Out face feeds adjacent machines and devices directly.\n\n"
+                + "Anti-looping by design: a battery never feeds cables or other batteries, so two "
+                + "batteries on the same cable network can never charge each other — cables bring "
+                + "energy in, batteries hand it out to real consumers.\n\n"
+                + "Stored energy shows in the bolt on every face. Numbers follow the config — run "
+                + "/jei reload after changing it.");
+        TEXT.put("desc.cable", "Lava-Infused Energy Cable");
+        TEXT.put("desc.cable.body",
+                "Carries up to %s FE per tick between the blocks it touches — each tier doubles the "
+                + "one below, and the limit is configurable.\n\n"
+                + "Sneak-right-click a cable to cycle its transfer mode: First Found, Round-Robin or "
+                + "Random Fill.\n\n"
+                + "Cables hold no energy: what arrives leaves in the same tick, and it is never sent "
+                + "back out of the side it came in — so cable loops are harmless, and a ring can "
+                + "never feed the source that feeds it. Only real consumers (generators' In faces, "
+                + "batteries, other mods' machines) absorb the energy.\n\n"
+                + "Numbers follow the config — run /jei reload after changing it.");
     }
 
     private JeiDescriptions() {

@@ -77,6 +77,20 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
                     : com.skylark193.lava_infused_redux.infuser.LavaInfuserTier.values()) {
                 this.dropSelf(LavaInfusedRedux.infuserBlockFor(tier).get());
             }
+            // Forge Energy machinery drops itself (fuel/energy stays in the block entity,
+            // which persists; fuel in the generator's slot spills via the inventory drop)
+            for (final com.skylark193.lava_infused_redux.fe.GeneratorTier tier
+                    : com.skylark193.lava_infused_redux.fe.GeneratorTier.values()) {
+                this.dropSelf(LavaInfusedRedux.generatorBlockFor(tier).get());
+            }
+            for (final com.skylark193.lava_infused_redux.fe.BatteryTier tier
+                    : com.skylark193.lava_infused_redux.fe.BatteryTier.values()) {
+                this.dropSelf(LavaInfusedRedux.batteryBlockFor(tier).get());
+            }
+            for (final com.skylark193.lava_infused_redux.fe.CableTier tier
+                    : com.skylark193.lava_infused_redux.fe.CableTier.values()) {
+                this.dropSelf(LavaInfusedRedux.cableBlockFor(tier).get());
+            }
             // Lava-Infused ores mirror their vanilla counterparts' drops (with Silk Touch
             // on the ore and explosion decay/Fortune bonuses); the ingot materials drop their
             // raw ore exactly like vanilla iron/gold ore do; storage blocks drop themselves

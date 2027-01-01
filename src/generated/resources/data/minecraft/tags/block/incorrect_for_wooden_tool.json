@@ -16,6 +16,14 @@
     "lava_infused_redux:lava_infuser",
     "lava_infused_redux:lava_infuser_iron",
     "lava_infused_redux:lava_infuser_gold",
-    "lava_infused_redux:lava_infuser_diamond"
+    "lava_infused_redux:lava_infuser_diamond",
+    "lava_infused_redux:lava_generator",
+    "lava_infused_redux:lava_generator_iron",
+    "lava_infused_redux:lava_generator_gold",
+    "lava_infused_redux:lava_generator_diamond",
+    "lava_infused_redux:lava_battery",
+    "lava_infused_redux:lava_battery_iron",
+    "lava_infused_redux:lava_battery_gold",
+    "lava_infused_redux:lava_battery_diamond"
   ]
 }

@@ -17,6 +17,7 @@ lava-infused-redux/
     │   │   ├── LavaInfusedReduxClient.java    # client-only entrypoint (@Mod dist = CLIENT)
     │   │   ├── Config.java                    # ModConfigSpec definition (retrogen toggles)
     │   │   ├── datagen/                       # data providers (models, loot, recipes, tags, lang, worldgen JSON)
+    │   │   ├── fe/                            # Forge Energy: generators, batteries, cables, per-face I/O, capability wiring
     │   │   └── worldgen/                      # ore feature constants + retrogen handler/saved data
     │   ├── resources/
     │   │   ├── lava_infused_redux.mixins.json # mixin configuration (currently empty)
@@ -57,6 +58,27 @@ public static final DeferredItem<BlockItem> MOLTEN_ORE_ITEM =
 `BLOCKS`, `ITEMS`, and `CREATIVE_MODE_TABS` are already wired to the mod event bus. For items and
 blocks, also add translations to `en_us.json` (`block.lava_infused_redux.<name>` /
 `item.lava_infused_redux.<name>`) and prefer **convention tags** (`#c:...`) for cross-mod compat.
+
+## Forge Energy (`fe/`)
+
+All FE blocks expose NeoForge 26.1's **native `EnergyHandler` capability**
+(`Capabilities.Energy.BLOCK`, id `neoforge:energy_handler`) via `FeCapabilities.registerOn(modEventBus)`;
+the legacy `IEnergyStorage` is deprecated-for-removal since 1.21.9, so do not build on it. Key
+conventions:
+
+- Transfers are **transactional**: wrap changes in `Transaction.open(null)` and commit, and pass a
+  real `TransactionContext` to `insert`/`extract` — `SimpleEnergyHandler` journals through it and
+  throws an NPE on `null`. Moves between handlers use `EnergyHandlerUtil.move(from, to, max, tx)`.
+- Neighbour queries use `BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, pos, face)`
+  (self-invalidating) or `level.getCapability(...)`; capabilities are registered per block-entity
+  type, and each entity returns a per-face handler that enforces its In/Out/Off mode.
+- Tier defaults live in the `GeneratorTier` / `BatteryTier` / `CableTier` enums and double as the
+  `Config` defaults; block entities re-read config values every tick (buffer resize included).
+- Anti-looping is structural: batteries never push into `EnergyCableBlock`/`BatteryBlock`
+  neighbours, cables are zero-buffer and never return energy out of the face it entered
+  (re-entrancy guarded per cable), and generators refuse intake on OUTPUT faces. Two gametests
+  (`fe_chain`, `fe_battery_anti_loop`) keep that contract honest — extend them when touching
+  transfer logic.
 
 ## Data generation
 
@@ -162,6 +184,31 @@ entity flips it while it is actually crushing, so the blender only spins when th
 is working. The side strip gets the tier's veins, and the bottom reuses the side. The
 script also writes the grayscale `textures/item/dust.png` powder-mound icon used by
 auto-registered dusts (see below); visually inspect the PNGs after regenerating.
+
+### Forge Energy texture recipe
+
+The twelve FE block textures come from a third companion script:
+
+```bash
+.venv-tools/Scripts/python -I tools/lavavein/make_fe_blocks.py --verify
+```
+
+- **Generators** (`lava_generator[_tier]`): animated veined sides/bottom over the tier's
+  base block (stone for the base, iron/gold/diamond blocks for the tiers) plus a static
+  `_top` bolt and an 8-frame yellow `_top_active` pulse (frame_time 5); the blockstate
+  dispatches on the block's `active` boolean.
+- **Batteries** (`lava_battery[_tier]`): static veined `_top`/`_bottom` and sixteen side
+  textures `_side_00..15` — the bolt on the side fills bottom-up by `(stage+1)/16`, so the
+  16-stage `charge` IntProperty in the blockstate maps stored FE straight onto a painted
+  bolt level.
+- **Cables** (`lava_cable[_tier]`): a single 16×16 sleeve texture (6px metal gradient with
+  a thin lava vein; tier tints on the metal only, `alpha_opaque: false` so the corners stay
+  transparent). The multipart blockstate composes a `_core` cube plus one `_arm_<dir>` per
+  connected face — all raw element models sharing that one texture; the item uses an
+  all-connected `_inventory` model.
+
+`--verify` checks vein coverage, bolt fill monotonicity and cable alpha; visually inspect
+the PNGs after regenerating.
 
 ## Dusts and recipe injection
 

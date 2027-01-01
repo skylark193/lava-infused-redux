@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "c": "lava_infused_redux:lava_cable_iron",
+    "t": "minecraft:gold_block"
+  },
+  "pattern": [
+    "t",
+    "c"
+  ],
+  "result": {
+    "count": 4,
+    "id": "lava_infused_redux:lava_cable_gold"
+  }
+}

@@ -29,6 +29,15 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
   where a vanilla furnace smelts 8. Built on a new **Lava-Infused Smooth Stone** block
   (the smelted Lava-Infused Stone); JEI shows an Infusing category and per-tier fuel lists,
   and Jade tooltips report live speed, items left and fuel time.
+- **Forge Energy (FE) power network** — four **Generator** tiers (128–1024 FE/t from any
+  furnace fuel, Lava-Infused Coal +50%), four **Battery** tiers (256K–2.048M FE storage) and
+  four **Energy Cable** tiers (1024–8192 FE/t) with **First Found / Round-Robin / Random
+  Fill** transfer modes. Per-face **In/Out/Off** configuration on generators and batteries
+  (sneak-right-click), built-in **anti-looping** (batteries never feed cables or other
+  batteries; cables are zero-buffer and never backfeed the side they came from), all rates
+  per-tier configurable, **Jade** tooltips for stored FE, rates, modes and side config, and
+  JEI pages carrying the live numbers. Built on NeoForge 26.1's native `EnergyHandler`
+  capability, interoperable with Forge Energy.
 - **Lava-Infused materials** — Coal, Redstone, Lapis Lazuli, Diamond, Iron and Gold each as
   ore, item and storage block, glowing and veined copies of the vanilla versions; Iron and
   Gold run the full ore → raw ore → dust → ingot chain (their ores drop veined raw ores, and

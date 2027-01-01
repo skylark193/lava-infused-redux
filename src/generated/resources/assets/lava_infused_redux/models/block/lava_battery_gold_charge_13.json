@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "lava_infused_redux:block/lava_battery_gold_bottom",
+    "side": "lava_infused_redux:block/lava_battery_gold_side_13",
+    "top": "lava_infused_redux:block/lava_battery_gold_top"
+  }
+}

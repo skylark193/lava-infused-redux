@@ -63,6 +63,24 @@ public final class LavaReduxBlockTags extends IntrinsicHolderTagsProvider<Block>
             this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.infuserBlockFor(tier).get());
         }
 
+        // Forge Energy machinery: generators and batteries follow the machine rule (stone
+        // pickaxe minimum); cables are pickaxe-minable but drop with any tool, like the
+        // machine-grade wiring they resemble
+        for (final com.skylark193.lava_infused_redux.fe.GeneratorTier tier
+                : com.skylark193.lava_infused_redux.fe.GeneratorTier.values()) {
+            this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.generatorBlockFor(tier).get());
+            this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.generatorBlockFor(tier).get());
+        }
+        for (final com.skylark193.lava_infused_redux.fe.BatteryTier tier
+                : com.skylark193.lava_infused_redux.fe.BatteryTier.values()) {
+            this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.batteryBlockFor(tier).get());
+            this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.batteryBlockFor(tier).get());
+        }
+        for (final com.skylark193.lava_infused_redux.fe.CableTier tier
+                : com.skylark193.lava_infused_redux.fe.CableTier.values()) {
+            this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.cableBlockFor(tier).get());
+        }
+
         // Lava-Infused ores/storage: pickaxe-minable, with the same tier requirements as
         // their vanilla counterparts (vanilla derives incorrect_for_* from these). Coal
         // (ore and block) and the redstone block stay any-pickaxe, exactly like vanilla.

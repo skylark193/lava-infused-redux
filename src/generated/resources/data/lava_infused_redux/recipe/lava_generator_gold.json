@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "g": "lava_infused_redux:lava_generator_iron",
+    "t": "minecraft:gold_block"
+  },
+  "pattern": [
+    "ttt",
+    "tgt",
+    "ttt"
+  ],
+  "result": {
+    "id": "lava_infused_redux:lava_generator_gold"
+  }
+}
