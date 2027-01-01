@@ -136,6 +136,29 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jei.fuel.bonus_note", "Bonus fuel: runs %s%% faster and rolls bonus outputs");
         add("lava_infused_redux.jei.category.crushing", "Crushing");
 
+        // JEI description pages (press i on an item): seven themed pages
+        add("lava_infused_redux.jei.desc.worldgen", "Lava-Infused Worldgen");
+        add("lava_infused_redux.jei.desc.worldgen.body",
+                "Lava-Infused ores never add new veins: 25%% of every vanilla coal, redstone, lapis, diamond, iron and gold vein attempt in the overworld places the glowing Lava-Infused ore instead — same positions, sizes and rates.\n\nMining them behaves exactly like their vanilla counterpart: Silk Touch keeps the ore, Fortune applies, and iron/gold ores drop their Raw Lava-Infused ore.\n\nThe Lava-Infused stone family forms its own glowing veins and only ever replaces plain stone or deepslate. Retroactive generation for existing chunks can be enabled in the config (all off by default).");
+        add("lava_infused_redux.jei.desc.chain", "Raw, Dust and Ingots");
+        add("lava_infused_redux.jei.desc.chain.body",
+                "Lava-Infused iron and gold follow vanilla's raw-ore cycle, every step shown in JEI:\n\nOre block — drops Raw Lava-Infused ore (silk keeps the ore, Fortune boosts it); crushes for 3 dust\nRaw ore — smelt or blast into the ingot, or crush for 2 dust\nDust — smelt or blast into the ingot\n\n9 ingots pack into a glowing storage block and unpack back. Crushers run on dust recipes automatically — see the Crusher page.");
+        add("lava_infused_redux.jei.desc.furnace", "Lava-Infused Furnace");
+        add("lava_infused_redux.jei.desc.furnace.body",
+                "Smelts at %s%% speed — every tier configurable; fuel burn scales with the speed by default, so one coal still finishes 12 items.\n\nFueled with Lava-Infused Coal it runs %s%% faster while that fuel burns and rolls a %s%% chance of a second output in the bonus slot beside the normal one.\n\nClick the progress arrow in its GUI to see its recipes in JEI; click the flame to see its fuels with live burn times.");
+        add("lava_infused_redux.jei.desc.crusher", "Lava-Infused Crusher");
+        add("lava_infused_redux.jei.desc.crusher.body",
+                "Turns 1 raw ore into 2 dust at %s%% speed — configurable, and it keeps pace with the same-tier furnace.\n\nRaw ores and dusts from every mod are detected automatically, including 1:1 dust conversions between this mod's dusts and another mod's. Lava-Infused ore blocks crush for a bonus yield: 3 of their material (3 dust for iron/gold).\n\nHoppers feed ore in from above and pull dust out below (bonus slot first). Click the arrow in its GUI to browse every crushing recipe; click the flame for its fuels.");
+        add("lava_infused_redux.jei.desc.fuel", "Bonus Fuel");
+        add("lava_infused_redux.jei.desc.fuel.body",
+                "Lava-Infused Coal is this mod's bonus fuel. In vanilla furnaces it burns like normal coal, for 12 items.\n\nIn Lava-Infused furnaces and crushers it:\n— burns for %s items,\n— runs the machine %s%% faster while that fuel burns,\n— rolls a %s%% chance of a second output into the bonus slot for every finished recipe.\n\nRecipes only start while both output slots have room, so bonus results are never voided.");
+        add("lava_infused_redux.jei.desc.tools", "Lava-Infused Tools");
+        add("lava_infused_redux.jei.desc.tools.body",
+                "Every Lava-Infused tool keeps its vanilla tier's mining level and attack damage, but gets:\n— +50%% durability,\n— +25%% mining speed,\n— enchantability 22 (gold-tier) on every tier.\n\nCrafted with vanilla's patterns from Lava-Infused materials (stone tier: Lava-Infused Cobblestone or Cobbled Deepslate). Tools repair only with their Lava-Infused material — and vanilla tools never accept Lava-Infused ones.");
+        add("lava_infused_redux.jei.desc.material", "Lava-Infused Materials");
+        add("lava_infused_redux.jei.desc.material.body",
+                "Coal, redstone, lapis lazuli and diamond come from their Lava-Infused ores as glowing copies of the vanilla items.\n\n9 pack into a storage block and unpack back to 9. Ores smelt to the item at vanilla XP, and a Crusher turns an ore block into 3 — more total yield per vein, at the cost of the furnace XP.\n\nLava-Infused Coal has a second job: it is the mod's bonus fuel — see its page.");
+
         // player-facing info lines appended to every mod item's tooltip (inventories and JEI)
         add("lava_infused_redux.tooltip.stone.glow", "Glows with light level 4");
         add("lava_infused_redux.tooltip.cobble.smelt", "Smelts into %s; glows with light level 4");

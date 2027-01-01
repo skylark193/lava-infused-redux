@@ -270,7 +270,12 @@ speed change.
   flagged as a bonus fuel there, with its machine-only burn time and speed boost. Every
   furnace and crusher is a catalyst for its own categories, so looking up any of them or
   any dust in JEI shows how it is processed. The JEI panel is kept clear of the stats
-  fly-out while it is open.
+  fly-out while it is open. Pressing **i** on mod items opens themed **description
+  pages** — Lava-Infused worldgen (on the ores), the raw/dust/ingot chain (on those
+  items), furnaces and crushers each at their live configured speed, the bonus fuel (on
+  Lava-Infused Coal), the tool rules (on all 20 tools), and the plain material
+  round-trips — so the mod's core knowledge is readable inside JEI itself. Run
+  `/jei reload` after config changes to refresh the machine pages' numbers.
 - **Jade** (optional): looking at any furnace shows its smelting speed and — while lit — the
   items its current fuel can still finish and the remaining burn time; looking at any
   crusher does the same for crushing. Both add a line while Lava-Infused Coal bonus fuel is

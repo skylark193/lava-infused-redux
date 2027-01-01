@@ -18,6 +18,7 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
@@ -40,7 +41,11 @@ import org.slf4j.Logger;
  *   <li>each crusher is a catalyst for a crushing category showing every
  *       {@code lava_infused_redux:crushing} recipe — including the runtime-injected
  *       raw-ore and cross-mod dust-conversion recipes — and clicking the progress arrow
- *       in the crusher GUI opens it.</li>
+ *       in the crusher GUI opens it;</li>
+ *   <li>seven themed description pages (JEI's info page on an item) explain worldgen,
+ *       the iron/gold chain, each machine kind at its live configured speed, the bonus
+ *       fuel, the tool rules, and the plain material round-trips — attached to the items
+ *       they are about.</li>
  * </ul>
  * Fuel listings are computed from the config when JEI (re)loads; change machine speeds or
  * the fuel-adjustment toggles then run {@code /jei reload} to refresh them.
@@ -93,6 +98,8 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(final IRecipeRegistration registration) {
+        registerDescriptions(registration);
+
         final ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             LOGGER.info("[lava_infused_redux] no client level during JEI recipe registration; "
@@ -122,6 +129,85 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
         } else {
             registration.addRecipes(LavaJeiRecipeTypes.CRUSHING, crushing);
         }
+    }
+
+    /**
+     * JEI description pages (the info page shown by pressing <b>i</b> on an item). Seven
+     * themed pages, each attached to the items it is about so the right page surfaces for
+     * the right lookup: worldgen on the ores, the iron/gold raw-dust-ingot chain on its
+     * items, one page per machine kind carrying that tier's live configured speed, the
+     * bonus fuel page on Lava-Infused Coal, the tool rules on all 20 tools, and the plain
+     * material round-trips on the coal/redstone/lapis/diamond items and storage blocks.
+     * Machine page numbers follow the config — run {@code /jei reload} after changing
+     * speeds.
+     */
+    private static void registerDescriptions(final IRecipeRegistration registration) {
+        final List<ItemStack> ores = new ArrayList<>();
+        for (final com.skylark193.lava_infused_redux.material.LavaInfusedMaterial material
+                : com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.values()) {
+            ores.add(new ItemStack(LavaInfusedRedux.oreItemFor(material).get()));
+        }
+        registration.addItemStackInfo(ores, page("desc.worldgen"));
+
+        final List<ItemStack> chain = new ArrayList<>();
+        for (final com.skylark193.lava_infused_redux.material.LavaInfusedMaterial material
+                : com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.values()) {
+            if (material.rawId() == null) {
+                continue;
+            }
+            chain.add(new ItemStack(LavaInfusedRedux.rawItemFor(material).get()));
+            chain.add(new ItemStack(LavaInfusedRedux.itemFor(material).get()));
+            chain.add(new ItemStack(LavaInfusedRedux.storageItemFor(material).get()));
+            final var dust = LavaInfusedRedux.lavaDustItem(material);
+            if (dust != null) {
+                chain.add(new ItemStack(dust));
+            }
+        }
+        registration.addItemStackInfo(chain, page("desc.chain"));
+
+        for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
+            registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.itemFor(tier).get()),
+                    page("desc.furnace", Config.furnaceSpeed(tier),
+                            com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT,
+                            (int) Math.round(com.skylark193.lava_infused_redux.machine.MachineBonus
+                                    .DOUBLE_OUTPUT_CHANCE * 100)));
+        }
+        for (final CrusherTier tier : CrusherTier.values()) {
+            registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.crusherItemFor(tier).get()),
+                    page("desc.crusher", Config.crusherSpeed(tier)));
+        }
+
+        registration.addIngredientInfo(LavaInfusedRedux.itemFor(
+                        com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.COAL).get(),
+                page("desc.fuel",
+                        com.skylark193.lava_infused_redux.machine.MachineBonus.BONUS_BURN_TICKS / 200,
+                        com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT,
+                        (int) Math.round(com.skylark193.lava_infused_redux.machine.MachineBonus
+                                .DOUBLE_OUTPUT_CHANCE * 100)));
+
+        final List<ItemStack> tools = new ArrayList<>();
+        LavaInfusedRedux.allToolItems().forEach(tool -> tools.add(new ItemStack(tool)));
+        registration.addItemStackInfo(tools, page("desc.tools"));
+
+        final List<ItemStack> materials = new ArrayList<>();
+        for (final com.skylark193.lava_infused_redux.material.LavaInfusedMaterial material
+                : java.util.List.of(com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.COAL,
+                        com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.REDSTONE,
+                        com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.LAPIS,
+                        com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.DIAMOND)) {
+            materials.add(new ItemStack(LavaInfusedRedux.itemFor(material).get()));
+            materials.add(new ItemStack(LavaInfusedRedux.storageItemFor(material).get()));
+        }
+        registration.addItemStackInfo(materials, page("desc.material"));
+    }
+
+    /** Title + body components for one JEI description page from its lang keys. */
+    private static Component[] page(final String key, final Object... bodyArgs) {
+        return new Component[]{
+                Component.translatable("lava_infused_redux.jei." + key).withStyle(ChatFormatting.GOLD),
+                Component.translatable("lava_infused_redux.jei." + key + ".body", bodyArgs)
+                        .withStyle(ChatFormatting.GRAY),
+        };
     }
 
     /**

@@ -203,6 +203,14 @@ summary — keep `Unreleased` current and fold it into a version section when co
   1 raw → 2 dust in the Crusher like every other raw ore), they smelt/blast to the ingot,
   and they get dedicated **veined powder icons** (material colour baked in) instead of the
   generic tinted dust icon.
+- **JEI description pages.** Pressing i on mod items now opens themed info pages inside
+  JEI: Lava-Infused worldgen (on every ore), the raw → dust → ingot chain (on raws,
+  dusts, ingots and storage blocks), furnaces and crushers (each showing that tier's
+  live configured speed, bonus slot, hopper and GUI-click behaviour), the bonus fuel (on
+  Lava-Infused Coal, values from the machine constants), the tool rules (on all 20
+  tools), and the plain material round-trips (on coal/redstone/lapis/diamond items and
+  their blocks). Long text wraps and paginates automatically; run `/jei reload` after
+  config changes to refresh machine numbers.
 - **Player-facing tooltips on every mod item** (inventories and JEI alike, no mod
   required): ores explain their 25% vein replacement, drops and both processing routes;
   Lava-Infused Coal shows its vanilla and in-mod fuel values (16 items, +25% speed, 10%
