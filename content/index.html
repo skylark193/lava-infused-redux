@@ -1303,13 +1303,19 @@ of the block, and push it out through the faces you configure.</p>
 </tbody>
 </table>
 <ul>
+<li><strong>GUI:</strong> right-click opens the generator GUI — a fuel slot, a vertical energy bar that
+  fills with the internal buffer, six labelled face buttons (U/D/N/S/W/E) outlined in their
+  mode's colour, and the "i"-style live stats fly-out like the other machines (stored FE,
+  generation and transfer rates, burn time, side summary).</li>
 <li><strong>Fuel:</strong> everything that burns in a vanilla furnace burns here at its normal burn time.
   <strong>Lava-Infused Coal</strong> is the best fuel: it generates <strong>+50%</strong> power and burns <strong>+50%</strong>
-  longer in generators. Right-click to feed fuel (hoppers work too; the fuel slot is
-  reachable from any face).</li>
-<li><strong>Per-face I/O:</strong> every face starts as <strong>Out</strong>. Sneak-right-click a face to cycle
-  <strong>In → Out → Off</strong>; the mode persists with the block. Output faces refuse energy pushed
-  in from outside, so two generators can never backfeed each other.</li>
+  longer in generators. Feed it through the GUI's fuel slot (hoppers work too; the fuel
+  slot is reachable from any face).</li>
+<li><strong>Per-face I/O:</strong> every face starts as <strong>Out</strong>. Click a face button in the GUI — or
+  sneak-right-click the face in-world — to cycle <strong>In → Out → In/Out → Off</strong>; the mode
+  persists with the block. An In/Out face both accepts pushed energy and lets neighbours
+  extract, but the generator's own push only ever uses Out faces, so two generators can
+  never backfeed each other.</li>
 <li><strong>Buffer and pause:</strong> the internal buffer holds 2× the tier's rates; when it is full,
   burning <em>pauses</em> (the burn timer freezes) instead of wasting fuel.</li>
 <li><strong>Visuals:</strong> a lightning bolt on the top face is hollow while idle and pulses yellow
@@ -1317,7 +1323,9 @@ of the block, and push it out through the faces you configure.</p>
   across a field.</li>
 <li><strong>Crafting:</strong> a ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Coal; upgrades
   wrap the previous tier in a ring of Iron/Gold/Diamond Blocks.</li>
-<li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself.</li>
+<li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself — <strong>stored FE and the face
+  configuration ride on the drop</strong> and are restored when you place it again (creative
+  pick-block copies them too).</li>
 </ul>
 <h2 id="batteries-forge-energy">Batteries (Forge Energy)<a class="headerlink" href="#batteries-forge-energy" title="Permanent link">&para;</a></h2>
 <p>Four tiers of Lava-Infused Battery store FE and hand it out to adjacent devices.</p>
@@ -1353,9 +1361,16 @@ of the block, and push it out through the faces you configure.</p>
 </tbody>
 </table>
 <ul>
+<li><strong>GUI:</strong> right-click opens the battery GUI — a vertical energy bar that fills with the
+  stored charge, a <strong>charge slot</strong> that accepts any energy-bearing item and tops it up at
+  up to the tier's transfer rate (sharing the per-tick budget with the battery's output
+  faces), six labelled face buttons (U/D/N/S/W/E) outlined in their mode's colour, and the
+  "i"-style live stats fly-out like the other machines.</li>
 <li><strong>Per-face I/O:</strong> every face starts as <strong>In</strong> — cables deliver energy to batteries.
-  Sneak-right-click cycles <strong>In → Out → Off</strong>; an Out face feeds adjacent machines and
-  other mods' devices directly.</li>
+  Click a face button in the GUI — or sneak-right-click the face in-world — to cycle
+  <strong>In → Out → In/Out → Off</strong>; an Out face feeds adjacent machines and other mods' devices
+  directly, and an In/Out face does both (while the battery's own push still only uses Out
+  faces).</li>
 <li><strong>Anti-looping:</strong> a battery <strong>never</strong> pushes into a cable or another battery. Two
   batteries on the same cable network can therefore never charge each other — a battery
   bank evens out through the generator feeding it, not by robbing its neighbour.</li>
@@ -1363,7 +1378,9 @@ of the block, and push it out through the faces you configure.</p>
   stored energy also shows in the <a href="#mod-compatibility">Jade</a> tooltip.</li>
 <li><strong>Crafting:</strong> a ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Redstone;
   upgrades wrap the previous tier in a ring of Iron/Gold/Diamond Blocks.</li>
-<li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself, stored FE included.</li>
+<li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself — <strong>stored FE and the face
+  configuration ride on the drop</strong> and are restored when you place it again (creative
+  pick-block copies them too).</li>
 </ul>
 <h2 id="energy-cables-forge-energy">Energy Cables (Forge Energy)<a class="headerlink" href="#energy-cables-forge-energy" title="Permanent link">&para;</a></h2>
 <p>Four tiers of Lava-Infused Energy Cable move FE between machines — glass-pane-style
@@ -1398,7 +1415,9 @@ lava vein tinted per tier.</p>
 <ul>
 <li><strong>Transfer modes:</strong> sneak-right-click a cable to cycle <strong>First Found</strong> (fill the first
   accepting neighbour first), <strong>Round-Robin</strong> (take turns between neighbours) and <strong>Random
-  Fill</strong> (shuffle each tick). The mode persists and shows in Jade tooltips.</li>
+  Fill</strong> (shuffle each tick) — <strong>for the whole connected run at once</strong>, mixed tiers
+  included, and a cable placed against an existing run starts with that run's mode. The
+  mode persists and shows in Jade tooltips.</li>
 <li><strong>Zero buffer, no loops:</strong> a cable holds nothing — what arrives leaves the same tick, and
   it is never sent back out of the side it arrived from. Cable rings and meshes are
   therefore harmless: only real consumers (generator In faces, batteries, other mods'

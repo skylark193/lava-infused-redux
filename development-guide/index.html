@@ -911,14 +911,20 @@ conventions:</p>
   throws an NPE on <code>null</code>. Moves between handlers use <code>EnergyHandlerUtil.move(from, to, max, tx)</code>.</li>
 <li>Neighbour queries use <code>BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, pos, face)</code>
   (self-invalidating) or <code>level.getCapability(...)</code>; capabilities are registered per block-entity
-  type, and each entity returns a per-face handler that enforces its In/Out/Off mode.</li>
+  type, and each entity returns a per-face handler that enforces its In/Out/In-Out/Off mode
+  (the block's own per-tick push only uses pure OUTPUT faces).</li>
 <li>Tier defaults live in the <code>GeneratorTier</code> / <code>BatteryTier</code> / <code>CableTier</code> enums and double as the
   <code>Config</code> defaults; block entities re-read config values every tick (buffer resize included).</li>
 <li>Anti-looping is structural: batteries never push into <code>EnergyCableBlock</code>/<code>BatteryBlock</code>
   neighbours, cables are zero-buffer and never return energy out of the face it entered
-  (re-entrancy guarded per cable), and generators refuse intake on OUTPUT faces. Two gametests
-  (<code>fe_chain</code>, <code>fe_battery_anti_loop</code>) keep that contract honest — extend them when touching
-  transfer logic.</li>
+  (re-entrancy guarded per cable), and generators refuse intake on OUTPUT faces. Cable
+  transfer modes are per-network: cycling one cable BFS-applies the mode across the whole
+  connected run, and placement inherits the adjacent run's mode. Stored FE and the packed
+  six-face config survive break→place via <code>FeDataComponents</code> implicit components + the
+  loot table's <code>copy_components</code>; the generator/battery GUIs (menus with a synced
+  <code>ContainerData</code> slice and click-menu-button face cycling) ride on the same packing. Five
+  gametests (<code>fe_chain</code>, <code>fe_battery_anti_loop</code>, <code>fe_menus_persistence</code>, <code>fe_in_out_faces</code>,
+  <code>fe_cable_network</code>) keep that contract honest — extend them when touching transfer logic.</li>
 </ul>
 <h2 id="data-generation">Data generation<a class="headerlink" href="#data-generation" title="Permanent link">&para;</a></h2>
 <p>Prefer data generators over hand-written JSON. Run:</p>
