@@ -123,34 +123,38 @@ public final class CrusherScreen extends AbstractContainerScreen<CrusherMenu> {
 
         final CrusherMenu menu = this.menu;
         final int textX = x + 8;
+        final int textWidth = width - 16;
         int textY = y + 9;
         final int titleColor = 0xFFFFB84C;
         final int lineColor = 0xFFE0DCD6;
 
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.stats"), textX, textY, titleColor);
-        textY += 14;
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.speed", menu.getSpeedPercent()),
-                textX, textY, lineColor);
-        textY += 12;
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.items_left", menu.getItemsLeft()),
-                textX, textY, lineColor);
-        textY += 12;
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.fuel_time", menu.getFuelSeconds()),
-                textX, textY, lineColor);
-        textY += 12;
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.crusher.crush_time",
+        textY = LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.crusher.stats"), textX, textY, titleColor,
+                textWidth) + 4;
+        textY = LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.crusher.speed", menu.getSpeedPercent()),
+                textX, textY, lineColor, textWidth) + 2;
+        textY = LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.crusher.items_left", menu.getItemsLeft()),
+                textX, textY, lineColor, textWidth) + 2;
+        textY = LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.crusher.fuel_time", menu.getFuelSeconds()),
+                textX, textY, lineColor, textWidth) + 2;
+        textY = LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.crusher.crush_time",
                         String.format("%.1f", menu.getCrushSeconds())),
-                textX, textY, lineColor);
-        textY += 12;
-        graphics.text(this.font, Component.translatable(Config.ADJUST_CRUSHER_FUEL_TO_SPEED.get()
+                textX, textY, lineColor, textWidth) + 2;
+        textY = LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
+                Component.translatable(Config.ADJUST_CRUSHER_FUEL_TO_SPEED.get()
                         ? "lava_infused_redux.gui.crusher.fuel_adjustment.on"
                         : "lava_infused_redux.gui.crusher.fuel_adjustment.off"),
-                textX, textY, 0xFFA8A29C);
+                textX, textY, 0xFFA8A29C, textWidth);
         if (menu.isBonusFuelActive()) {
             textY += 12;
-            graphics.text(this.font, Component.translatable("lava_infused_redux.gui.fuel_bonus",
+            LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
+                    Component.translatable("lava_infused_redux.gui.fuel_bonus",
                             com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT),
-                    textX, textY, 0xFFFFB84C);
+                    textX, textY, 0xFFFFB84C, textWidth);
         }
     }
 

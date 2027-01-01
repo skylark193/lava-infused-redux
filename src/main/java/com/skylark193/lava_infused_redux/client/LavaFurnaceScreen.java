@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.SearchRecipeBookCategory;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Items;
@@ -114,35 +116,53 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
 
         final LavaFurnaceMenu menu = this.menu;
         final int textX = x + 8;
+        final int textWidth = width - 16;
         int textY = y + 9;
         final int titleColor = 0xFFFFB84C;
         final int lineColor = 0xFFE0DCD6;
 
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.furnace.stats"), textX, textY, titleColor);
-        textY += 14;
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.furnace.speed", menu.getSpeedPercent()),
-                textX, textY, lineColor);
-        textY += 12;
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.furnace.items_left", menu.getItemsLeft()),
-                textX, textY, lineColor);
-        textY += 12;
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.furnace.fuel_time", menu.getFuelSeconds()),
-                textX, textY, lineColor);
-        textY += 12;
-        graphics.text(this.font, Component.translatable("lava_infused_redux.gui.furnace.cook_time",
+        textY = drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.furnace.stats"), textX, textY, titleColor,
+                textWidth) + 4;
+        textY = drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.furnace.speed", menu.getSpeedPercent()),
+                textX, textY, lineColor, textWidth) + 2;
+        textY = drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.furnace.items_left", menu.getItemsLeft()),
+                textX, textY, lineColor, textWidth) + 2;
+        textY = drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.furnace.fuel_time", menu.getFuelSeconds()),
+                textX, textY, lineColor, textWidth) + 2;
+        textY = drawFlyoutLine(graphics, this.font,
+                Component.translatable("lava_infused_redux.gui.furnace.cook_time",
                         String.format("%.1f", menu.getCookSeconds())),
-                textX, textY, lineColor);
-        textY += 12;
-        graphics.text(this.font, Component.translatable(fuelAdjustmentEnabled()
+                textX, textY, lineColor, textWidth) + 2;
+        textY = drawFlyoutLine(graphics, this.font, Component.translatable(fuelAdjustmentEnabled()
                         ? "lava_infused_redux.gui.furnace.fuel_adjustment.on"
                         : "lava_infused_redux.gui.furnace.fuel_adjustment.off"),
-                textX, textY, 0xFFA8A29C);
+                textX, textY, 0xFFA8A29C, textWidth);
         if (menu.isBonusFuelActive()) {
             textY += 12;
-            graphics.text(this.font, Component.translatable("lava_infused_redux.gui.fuel_bonus",
+            drawFlyoutLine(graphics, this.font, Component.translatable("lava_infused_redux.gui.fuel_bonus",
                             com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT),
-                    textX, textY, 0xFFFFB84C);
+                    textX, textY, 0xFFFFB84C, textWidth);
         }
+    }
+
+    /**
+     * Draws one fly-out text line, wrapped to the panel's text width so long lines and
+     * translations never run past the panel border. Returns the y just below the drawn
+     * text (callers add the small inter-line gap on top). Shared with the crusher and
+     * infuser fly-outs.
+     */
+    static int drawFlyoutLine(final GuiGraphicsExtractor graphics, final Font font, final Component text,
+                              final int x, final int y, final int color, final int maxWidth) {
+        int lineY = y;
+        for (final FormattedCharSequence line : font.split(text, maxWidth)) {
+            graphics.text(font, line, x, lineY, color);
+            lineY += font.lineHeight + 1;
+        }
+        return lineY;
     }
 
     private static boolean fuelAdjustmentEnabled() {
