@@ -4,7 +4,6 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -64,11 +63,9 @@ public final class LavaFuelCategory implements IRecipeCategory<LavaFuelRecipe> {
                 .add(recipe.fuel());
     }
 
-    @Override
-    public void getTooltip(final ITooltipBuilder tooltip, final LavaFuelRecipe recipe,
-                           final IRecipeSlotsView recipeSlotsView, final double mouseX, final double mouseY) {
-        addValues(tooltip, recipe);
-    }
+    // No category-level getTooltip on purpose: JEI only calls the slot's rich callback when
+    // the mouse is exactly over the slot, but fires getTooltip everywhere else in the card —
+    // which showed a second, item-name-less copy of the stats above/below the fuel item.
 
     private static void addValues(final ITooltipBuilder tooltip, final LavaFuelRecipe recipe) {
         tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.base_time", recipe.baseBurnTicks()));

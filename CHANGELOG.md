@@ -10,6 +10,16 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Fixed
+- **The JEI fuel lists showed the burn-time stats twice, once as a nameless ghost tooltip.**
+  Each fuel card attached its stats both to the fuel slot's tooltip (with the item's name)
+  and to the whole card via the category's tooltip hook — and JEI fires that hook everywhere
+  in the card *except* over the slot, so sweeping the mouse above or below a fuel item
+  popped up an unnamed "burnable item stats" block. The card-level copy is gone; hovering a
+  fuel item shows one tooltip with its name and stats, and the empty card shows nothing.
+- **Crushing and Infusing recipe cards were too cramped.** The 22px progress arrow overlapped
+  the input slot and touched the output (input 5, arrow 15, output 38 in a 61px card). The
+  cards now use vanilla smelting's layout — an 82px card with the arrow centred between the
+  slots — so input, arrow and output have real gaps like furnace recipe cards.
 - **The machine GUIs' progress arrow and flame were not clickable.** Every machine (furnace,
   crusher and infuser) registers JEI clickable areas for them — arrow opens the machine's
   recipes, flame opens its live fuel list — but the areas were handed to JEI as
