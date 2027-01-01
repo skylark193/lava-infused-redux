@@ -2,6 +2,7 @@ package com.skylark193.lava_infused_redux;
 
 import com.skylark193.lava_infused_redux.client.CrusherScreen;
 import com.skylark193.lava_infused_redux.client.LavaFurnaceScreen;
+import com.skylark193.lava_infused_redux.compat.ItemInfoTooltips;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 
@@ -21,6 +22,9 @@ public class LavaInfusedReduxClient {
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
         // Do not forget to add translations for your config options to the en_us.json file.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+
+        // Player-facing info lines on every mod item's tooltip (inventories and JEI alike).
+        ItemInfoTooltips.registerOn(modEventBus);
 
         // Bind the furnace and crusher screens to each tier's menu type.
         modEventBus.addListener((RegisterMenuScreensEvent event) -> {

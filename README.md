@@ -40,6 +40,9 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
   deepslate), 25% lava-infusion of the vanilla coal/redstone/lapis/diamond/iron/gold veins, plus
   opt-in **retroactive generation** for existing chunks via config toggles (all off by
   default).
+- **Built-in item tooltips** — every mod item explains itself in-game (inventories and JEI
+  alike): vein replacement, drop/processing chains, fuel and bonus-fuel numbers, tool
+  deltas and repair rules, and machine speeds read live from the config.
 - **Procedural texture pipeline** — the animated vein textures (blocks and furnace tiers)
   are generated and validated by reusable tools in [`tools/lavavein/`](tools/README.md).
 

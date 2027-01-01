@@ -136,6 +136,28 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jei.fuel.bonus_note", "Bonus fuel: runs %s%% faster and rolls bonus outputs");
         add("lava_infused_redux.jei.category.crushing", "Crushing");
 
+        // player-facing info lines appended to every mod item's tooltip (inventories and JEI)
+        add("lava_infused_redux.tooltip.stone.glow", "Glows with light level 4");
+        add("lava_infused_redux.tooltip.cobble.smelt", "Smelts into %s; glows with light level 4");
+        add("lava_infused_redux.tooltip.ore.replaces", "Replaces 25%% of vanilla %s veins in the overworld");
+        add("lava_infused_redux.tooltip.ore.drops", "Drops %s — Silk Touch keeps the ore, Fortune applies");
+        add("lava_infused_redux.tooltip.ore.process", "Smelt for 1 %s, or crush the ore block into 3 %s");
+        add("lava_infused_redux.tooltip.storage", "Glows with light level 4; packs 9 items into a block and unpacks back");
+        add("lava_infused_redux.tooltip.raw.cook", "Smelts or blasts into %s");
+        add("lava_infused_redux.tooltip.raw.crush", "Crushes into 2 %s");
+        add("lava_infused_redux.tooltip.dust.cook", "Smelts or blasts into %s");
+        add("lava_infused_redux.tooltip.dust.made", "Made by crushing %s (one ore into two dust)");
+        add("lava_infused_redux.tooltip.tool", "Lava-Infused tier: +50%% durability, +25%% mining speed, enchantability 22");
+        add("lava_infused_redux.tooltip.tool.level", "Mines at the vanilla %s tier; repairs only with Lava-Infused materials");
+        add("lava_infused_redux.tooltip.furnace.speed", "Smelts at %s%% speed (configurable)");
+        add("lava_infused_redux.tooltip.furnace.bonus", "Bonus output slot: fueled with Lava-Infused Coal, %s%% chance of extra output");
+        add("lava_infused_redux.tooltip.furnace.jei", "In its GUI: click the progress arrow for recipes, the flame for fuels (JEI)");
+        add("lava_infused_redux.tooltip.crusher.speed", "Crushes 1 raw ore into 2 dust at %s%% speed (configurable)");
+        add("lava_infused_redux.tooltip.crusher.hopper", "Hoppers feed ore in and pull dust out; the bonus slot drains first");
+        add("lava_infused_redux.tooltip.crusher.jei", "In its GUI: click the progress arrow for crushing recipes, the flame for fuels (JEI)");
+        add("lava_infused_redux.tooltip.coal.vanilla", "Fuel for %s items in vanilla furnaces");
+        add("lava_infused_redux.tooltip.coal.bonus", "In mod machines: fuel for %s items, +%s%% speed while burning, %s%% bonus output roll");
+
         add("lava_infused_redux.configuration.title", "Lava Infused Redux Configs");
         add("lava_infused_redux.configuration.section.lava_infused_redux.common.toml", "Lava Infused Redux Configs");
         add("lava_infused_redux.configuration.section.lava_infused_redux.common.toml.title", "Lava Infused Redux Configs");

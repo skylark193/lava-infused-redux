@@ -203,6 +203,14 @@ summary — keep `Unreleased` current and fold it into a version section when co
   1 raw → 2 dust in the Crusher like every other raw ore), they smelt/blast to the ingot,
   and they get dedicated **veined powder icons** (material colour baked in) instead of the
   generic tinted dust icon.
+- **Player-facing tooltips on every mod item** (inventories and JEI alike, no mod
+  required): ores explain their 25% vein replacement, drops and both processing routes;
+  Lava-Infused Coal shows its vanilla and in-mod fuel values (16 items, +25% speed, 10%
+  bonus-output roll — read from the machine constants so they can't drift); tools list the
+  +50%/+25%/enchantability deltas, the vanilla mining level and the Lava-Infused-only
+  repair rule; raw ores and dusts spell out the smelt/blast/crush chain; furnaces and
+  crushers show their live configured speed, bonus-slot and hopper behaviour, and the
+  click-for-JEI hint (shown only when JEI is installed).
 
 ### Changed
 - **Lava-Infused iron/gold ore now drops its Raw Lava-Infused ore** (exactly like vanilla
