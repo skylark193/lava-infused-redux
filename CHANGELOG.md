@@ -10,6 +10,20 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Fixed
+- **Battery items had broken (missing-texture) icons in the inventory on every tier.** A block
+  item with no explicit item model falls back to the plain `block/<name>` model, and the
+  batteries only ever generated their 16 per-charge-stage models — the plain base model was
+  missing, so the icon resolved to nothing. Datagen now emits the plain cube-bottom-top base
+  model for all four batteries (matching the charge=0 stage).
+- **The lightning-bolt glyph on generator tops and battery sides didn't read as a bolt.** The
+  procedurally drawn bolt was a broken diagonal smudge; the texture pipeline's glyph was
+  redrawn as a proper connected zigzag (diagonal stroke, central jog, lower stroke) and all
+  generator/battery textures were regenerated from it.
+- **Cable items looked like flat 2D decals and cable joins looked off in-world.** The cable
+  core/arm element models left their faces on default UVs, so each face sampled the whole
+  16px texture — mostly the transparent padding around the sleeve band — rendering as a
+  thin flat image. Every cable face now crops to the sleeve band's UVs, so items show a
+  solid sleeve and arms butt cleanly against the core.
 - **The JEI fuel lists showed the burn-time stats twice, once as a nameless ghost tooltip.**
   Each fuel card attached its stats both to the fuel slot's tooltip (with the item's name)
   and to the whole card via the category's tooltip hook — and JEI fires that hook everywhere
@@ -30,6 +44,10 @@ summary — keep `Unreleased` current and fold it into a version section when co
   and clicking opens the matching category.
 
 ### Changed
+- **Cable routing modes are per-network, not per-cable.** Sneak-right-clicking any cable now
+  cycles the transfer mode of every cable in the connected run (tier-blind — mixed-tier runs
+  switch together), and a cable placed against an existing run starts with that run's mode, so
+  extending a network never leaves a rogue round-robin/direct cable in the middle.
 - **Crushers now run at their same-tier furnace's pace.** One ore now takes as long as one
   smelt at the same speed setting (base 200 ticks at 100%, not 100), so a crusher processes
   items — and consumes fuel — at exactly the rate of the furnace it is named after: 12 ores
@@ -39,6 +57,31 @@ summary — keep `Unreleased` current and fold it into a version section when co
   twice as long at any given setting.
 
 ### Added
+- **Generator and Battery GUIs.** Right-clicking a generator or battery (any tier) now opens a
+  themed GUI instead of just accepting item clicks: a vertical energy bar fills with the block's
+  internal buffer, and a **fuel slot** (generators — any furnace fuel) or **charge slot**
+  (batteries — accepts any energy-bearing item and charges it at up to the tier's transfer rate,
+  sharing the battery's per-tick budget with its outputs) sits in the panel. Like the other
+  machines, an info flyout (also openable from JEI's description page) lists live stats — stored
+  FE, generation/transfer rate, burn time, charging line and the per-side summary. Sneak-
+  right-click still cycles the face you clicked.
+- **GUI face configuration.** Each generator/battery GUI shows a 3×2 grid of labelled face
+  buttons (U/D/N/S/W/E) around the energy bar; each button is outlined in its mode's colour and
+  tooltip-updates every tick, and clicking cycles that face on the real block — no more blind
+  sneak-clicking to find a face.
+- **In/Out face mode.** The face cycle is now In → Out → In/Out → Off. An In/Out face both
+  accepts energy pushed into it and lets neighbours extract through it. Safeguard: the block's
+  own per-tick push only ever uses pure Out faces, and the battery anti-loop rule still applies,
+  so an In/Out face can bridge a machine and an item without putting the block back onto a
+  cable network it is already part of.
+- **Generators and batteries keep their energy and side configuration when broken.** Stored FE
+  and the six-face I/O config ride on the dropped block as data components (the vanilla
+  shulker-box `copy_components` loot path), and placing the drop restores both — a charged,
+  configured battery moved across a base stays charged and configured. Creative pick-block
+  carries the same components automatically.
+- Three new gametests cover the FE additions: menu wiring + component persistence through
+  collect/apply, In/Out and INPUT/OFF face safeguards, and network-wide cable routing with
+  placement inheritance.
 - **Lava-Infusers** — four new tiers of smooth-stone machine (Lava-Infuser, Iron, Golden and
   Diamond Lava-Infuser at 100/125/150/175% configurable speed) that **infuse** vanilla Coal,
   Redstone, Lapis Lazuli, Diamond and Iron/Gold ingots into their glowing Lava-Infused copies.

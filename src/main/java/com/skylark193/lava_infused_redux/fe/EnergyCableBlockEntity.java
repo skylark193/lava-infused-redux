@@ -11,6 +11,7 @@ import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -65,11 +66,48 @@ public final class EnergyCableBlockEntity extends BlockEntity {
         return mode;
     }
 
-    /** Sneak-click cycle: First Found → Round-Robin → Random Fill. */
-    public CableTransferMode cycleTransferMode() {
-        mode = mode.next();
-        setChanged();
-        return mode;
+    /**
+     * Apply a transfer mode to this cable and every cable connected to it (any tier), so
+     * a network always runs one routing mode — see {@code EnergyCableBlock#cycleMode}.
+     */
+    public static void applyModeToNetwork(final Level level, final BlockPos from,
+                                          final CableTransferMode newMode) {
+        if (level.isClientSide()) {
+            return;
+        }
+        final java.util.Deque<BlockPos> queue = new java.util.ArrayDeque<>();
+        final java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        queue.add(from);
+        seen.add(from);
+        while (!queue.isEmpty()) {
+            final BlockPos pos = queue.poll();
+            if (level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable) {
+                cable.mode = newMode;
+                cable.setChanged();
+            }
+            for (final Direction dir : Direction.values()) {
+                final BlockPos next = pos.relative(dir);
+                if (!seen.add(next)) {
+                    continue;
+                }
+                if (level.getBlockState(next).getBlock() instanceof EnergyCableBlock) {
+                    queue.add(next);
+                }
+            }
+        }
+    }
+
+    /**
+     * The transfer mode of the first cable touching {@code pos}, or {@code null} when
+     * none does — used to seed a freshly placed cable with its run's mode.
+     */
+    public static @Nullable CableTransferMode inheritedMode(final Level level, final BlockPos pos) {
+        for (final Direction dir : Direction.values()) {
+            if (level.getBlockEntity(pos.relative(dir)) instanceof EnergyCableBlockEntity cable) {
+                return cable.mode;
+            }
+        }
+        return null;
     }
 
     public int transferFePerTick() {

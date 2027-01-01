@@ -37,9 +37,10 @@ import org.jspecify.annotations.Nullable;
  * mod's machine exposing the FE capability. Connection states are visual + shape only;
  * energy flow itself is decided by the handlers.
  *
- * <p>Sneak right-click cycles this cable network's {@link CableTransferMode} (First
- * Found / Round-Robin / Random Fill) — one mode per cable block; put the cable you want
- * to govern nearest the generator. The mode shows in the action bar and in Jade.</p>
+ * <p>Sneak right-click cycles the {@link CableTransferMode} (First Found / Round-Robin /
+ * Random Fill) of the whole connected cable run at once — every cable touching this one
+ * (any tier) gets the same mode, and a newly placed cable inherits its run's mode, so one
+ * network always routes the same way. The mode shows in the action bar and in Jade.</p>
  */
 public class EnergyCableBlock extends Block implements EntityBlock {
     public static final BooleanProperty NORTH = BooleanProperty.create("north");
@@ -118,6 +119,14 @@ public class EnergyCableBlock extends Block implements EntityBlock {
                            final BlockState oldState, final boolean movedByPiston) {
         if (!level.isClientSide()) {
             updateConnections(level, pos, state);
+            // join the run's routing mode: a cable placed onto an existing network
+            // starts with that network's transfer mode instead of the default
+            if (level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable) {
+                final CableTransferMode inherited = EnergyCableBlockEntity.inheritedMode(level, pos);
+                if (inherited != null && cable.getTransferMode() != inherited) {
+                    EnergyCableBlockEntity.applyModeToNetwork(level, pos, inherited);
+                }
+            }
         }
     }
 
@@ -176,7 +185,9 @@ public class EnergyCableBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {
-            final CableTransferMode mode = cable.cycleTransferMode();
+            // the whole connected run switches together: one network, one routing mode
+            final CableTransferMode mode = cable.getTransferMode().next();
+            EnergyCableBlockEntity.applyModeToNetwork(level, pos, mode);
             player.sendOverlayMessage(
                     Component.translatable("lava_infused_redux.fe.cable_mode_set", mode.displayName()));
         }

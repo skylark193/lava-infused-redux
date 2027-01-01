@@ -121,28 +121,36 @@ public final class JeiDescriptions {
                 + "tier doubles the one below, every value configurable.\n\n"
                 + "Lava-Infused Coal is the best fuel here: it generates %s%% more power and burns "
                 + "%s%% longer.\n\n"
-                + "Right-click to feed fuel (hoppers work too). Faces output energy by default; "
-                + "sneak-right-click a face to cycle it In → Out → Off. Output faces refuse energy "
-                + "from outside, so two generators can never backfeed each other.\n\n"
-                + "The internal buffer holds %s FE; burning pauses while it is full. Numbers follow "
-                + "the config — run /jei reload after changing it.");
+                + "Its GUI loads fuel and manages the six faces (sneak-right-clicking a face in the "
+                + "world works too); hoppers can feed fuel from any side. Faces output energy by "
+                + "default and cycle In → Out → In/Out → Off — the combined In/Out face both accepts "
+                + "pushes and lets neighbours extract, while the generator's own output still uses "
+                + "pure Out faces. Output faces refuse energy from outside, so two generators can "
+                + "never backfeed each other.\n\n"
+                + "The internal buffer holds %s FE; burning pauses while it is full. Stored FE and "
+                + "the face setup ride on the drop when you break the generator, and return when you "
+                + "place it again. Numbers follow the config — run /jei reload after changing it.");
         TEXT.put("desc.battery", "Lava-Infused Battery");
         TEXT.put("desc.battery.body",
                 "Stores up to %s FE and moves up to %s FE per tick — capacity and rate double per "
                 + "tier and are configurable.\n\n"
-                + "Faces accept energy by default; sneak-right-click a face to cycle it In → Out → "
-                + "Off. An Out face feeds adjacent machines and devices directly.\n\n"
+                + "Faces accept energy by default; its GUI face buttons (or a sneak-right-click on "
+                + "the block) cycle each face In → Out → In/Out → Off. An Out face feeds adjacent "
+                + "machines and devices directly; the GUI's slot charges any item that stores "
+                + "Forge Energy, at up to the tier's transfer rate.\n\n"
                 + "Anti-looping by design: a battery never feeds cables or other batteries, so two "
                 + "batteries on the same cable network can never charge each other — cables bring "
                 + "energy in, batteries hand it out to real consumers.\n\n"
-                + "Stored energy shows in the bolt on every face. Numbers follow the config — run "
-                + "/jei reload after changing it.");
+                + "Stored energy shows in the bolt on every face, and both it and the face setup ride "
+                + "on the drop when you break a battery, returning where you place it. Numbers follow "
+                + "the config — run /jei reload after changing it.");
         TEXT.put("desc.cable", "Lava-Infused Energy Cable");
         TEXT.put("desc.cable.body",
                 "Carries up to %s FE per tick between the blocks it touches — each tier doubles the "
                 + "one below, and the limit is configurable.\n\n"
-                + "Sneak-right-click a cable to cycle its transfer mode: First Found, Round-Robin or "
-                + "Random Fill.\n\n"
+                + "Sneak-right-click any cable to cycle the whole connected run's transfer mode at "
+                + "once — First Found, Round-Robin or Random Fill — and cables you place join the "
+                + "mode of the run they join.\n\n"
                 + "Cables hold no energy: what arrives leaves in the same tick, and it is never sent "
                 + "back out of the side it came in — so cable loops are harmless, and a ring can "
                 + "never feed the source that feeds it. Only real consumers (generators' In faces, "

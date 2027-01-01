@@ -7,8 +7,7 @@ import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -28,11 +27,12 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A tiered Lava-Infused Generator block. Not directional: every face is symmetric, and
- * each face's energy role (INPUT/OUTPUT/OFF) is configured in-world — sneak right-click a
- * face (any item, or empty-handed) to cycle it; the new mode shows in the action bar and
- * in Jade. Plain right-click with any furnace fuel feeds the generator directly (hoppers
- * work too). While burning, the block's {@link #ACTIVE} property drives the pulsing
- * lightning-bolt top texture.
+ * each face's energy role (In / Out / In-Out / Off) is configured either from the GUI's
+ * face buttons or in-world by sneak right-clicking a face (any item, or empty-handed) to
+ * cycle it; the new mode shows in the action bar and in Jade. Plain right-click opens the
+ * GUI, which holds the fuel slot, the buffer bar and the face buttons; hoppers can feed
+ * fuel from any side too. While burning, the block's {@link #ACTIVE} property drives the
+ * pulsing lightning-bolt top texture.
  */
 public class GeneratorBlock extends Block implements EntityBlock {
     /** True while fuel is burning; swaps the top to the animated, charged bolt. */
@@ -83,7 +83,7 @@ public class GeneratorBlock extends Block implements EntityBlock {
         };
     }
 
-    /** Sneak right-click (with an item) cycles the clicked face's energy mode. */
+    /** Sneak right-click (with an item) cycles the clicked face; otherwise opens the GUI. */
     @Override
     protected InteractionResult useItemOn(final ItemStack itemStack, final BlockState state,
                                           final Level level, final BlockPos pos, final Player player,
@@ -95,27 +95,32 @@ public class GeneratorBlock extends Block implements EntityBlock {
             cycleFace(generator, level, pos, player, hitResult);
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
-        if (GeneratorBlockEntity.isFuel(level, itemStack)) {
-            if (!level.isClientSide() && generator.insertFuel(itemStack)) {
-                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.7F,
-                        0.6F + level.getRandom().nextFloat() * 0.2F);
-            }
-            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
-        }
-        return InteractionResult.PASS;
+        return openMenu(generator, level, pos, player);
     }
 
-    /** Empty-handed sneak right-click cycles the clicked face too. */
+    /** Empty-handed sneak right-click cycles the clicked face; otherwise opens the GUI. */
     @Override
     protected InteractionResult useWithoutItem(final BlockState state, final Level level,
                                                final BlockPos pos, final Player player,
                                                final BlockHitResult hitResult) {
-        if (player.isSecondaryUseActive()
-                && level.getBlockEntity(pos) instanceof GeneratorBlockEntity generator) {
+        if (!(level.getBlockEntity(pos) instanceof GeneratorBlockEntity generator)) {
+            return InteractionResult.PASS;
+        }
+        if (player.isSecondaryUseActive()) {
             cycleFace(generator, level, pos, player, hitResult);
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
-        return InteractionResult.PASS;
+        return openMenu(generator, level, pos, player);
+    }
+
+    /** Opens the generator GUI (server side); the menu reads the block entity by position. */
+    private static InteractionResult openMenu(final GeneratorBlockEntity generator,
+                                              final Level level, final BlockPos pos,
+                                              final Player player) {
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.openMenu(generator, buf -> buf.writeBlockPos(pos));
+        }
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     private static void cycleFace(final GeneratorBlockEntity generator, final Level level,

@@ -11,6 +11,16 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "lava_infused_redux:fe_energy",
+                "lava_infused_redux:fe_io"
+              ],
+              "source": "block_entity"
+            }
+          ],
           "name": "lava_infused_redux:lava_generator_iron"
         }
       ],

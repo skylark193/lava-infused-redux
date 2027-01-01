@@ -19,13 +19,16 @@ import com.skylark193.lava_infused_redux.dust.DustItems;
 import com.skylark193.lava_infused_redux.dust.DustRecipeJsons;
 import com.skylark193.lava_infused_redux.fe.BatteryBlock;
 import com.skylark193.lava_infused_redux.fe.BatteryBlockEntity;
+import com.skylark193.lava_infused_redux.fe.BatteryMenu;
 import com.skylark193.lava_infused_redux.fe.BatteryTier;
 import com.skylark193.lava_infused_redux.fe.EnergyCableBlock;
 import com.skylark193.lava_infused_redux.fe.EnergyCableBlockEntity;
 import com.skylark193.lava_infused_redux.fe.CableTier;
 import com.skylark193.lava_infused_redux.fe.FeCapabilities;
+import com.skylark193.lava_infused_redux.fe.FeDataComponents;
 import com.skylark193.lava_infused_redux.fe.GeneratorBlock;
 import com.skylark193.lava_infused_redux.fe.GeneratorBlockEntity;
+import com.skylark193.lava_infused_redux.fe.GeneratorMenu;
 import com.skylark193.lava_infused_redux.fe.GeneratorTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlock;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
@@ -568,8 +571,12 @@ public class LavaInfusedRedux {
     // factory lambdas reference the holders (legal only once the fields are assigned).
     private static final Map<GeneratorTier, DeferredHolder<BlockEntityType<?>,
             BlockEntityType<GeneratorBlockEntity>>> GENERATOR_BE_TYPES = new EnumMap<>(GeneratorTier.class);
+    private static final Map<GeneratorTier, DeferredHolder<MenuType<?>,
+            MenuType<GeneratorMenu>>> GENERATOR_MENU_TYPES = new EnumMap<>(GeneratorTier.class);
     private static final Map<BatteryTier, DeferredHolder<BlockEntityType<?>,
             BlockEntityType<BatteryBlockEntity>>> BATTERY_BE_TYPES = new EnumMap<>(BatteryTier.class);
+    private static final Map<BatteryTier, DeferredHolder<MenuType<?>,
+            MenuType<BatteryMenu>>> BATTERY_MENU_TYPES = new EnumMap<>(BatteryTier.class);
     private static final Map<CableTier, DeferredHolder<BlockEntityType<?>,
             BlockEntityType<EnergyCableBlockEntity>>> CABLE_BE_TYPES = new EnumMap<>(CableTier.class);
 
@@ -580,6 +587,15 @@ public class LavaInfusedRedux {
                             (pos, state) -> new GeneratorBlockEntity(
                                     GENERATOR_BE_TYPES.get(tier).get(), pos, state, tier),
                             Set.of(generatorBlockFor(tier).get()))));
+            GENERATOR_MENU_TYPES.put(tier, MENUS.register(tier.blockName(), () -> IMenuTypeExtension.create(
+                    (containerId, inventory, buf) -> {
+                        final BlockPos pos = buf.readBlockPos();
+                        final BlockEntity blockEntity = inventory.player.level().getBlockEntity(pos);
+                        if (blockEntity instanceof GeneratorBlockEntity generator) {
+                            return new GeneratorMenu(containerId, inventory, generator);
+                        }
+                        return new GeneratorMenu(containerId, inventory, tier);
+                    })));
         }
         for (final BatteryTier tier : BatteryTier.values()) {
             BATTERY_BE_TYPES.put(tier, BLOCK_ENTITY_TYPES.register(tier.blockName(), () ->
@@ -587,6 +603,15 @@ public class LavaInfusedRedux {
                             (pos, state) -> new BatteryBlockEntity(
                                     BATTERY_BE_TYPES.get(tier).get(), pos, state, tier),
                             Set.of(batteryBlockFor(tier).get()))));
+            BATTERY_MENU_TYPES.put(tier, MENUS.register(tier.blockName(), () -> IMenuTypeExtension.create(
+                    (containerId, inventory, buf) -> {
+                        final BlockPos pos = buf.readBlockPos();
+                        final BlockEntity blockEntity = inventory.player.level().getBlockEntity(pos);
+                        if (blockEntity instanceof BatteryBlockEntity battery) {
+                            return new BatteryMenu(containerId, inventory, battery);
+                        }
+                        return new BatteryMenu(containerId, inventory, tier);
+                    })));
         }
         for (final CableTier tier : CableTier.values()) {
             CABLE_BE_TYPES.put(tier, BLOCK_ENTITY_TYPES.register(tier.blockName(), () ->
@@ -619,6 +644,10 @@ public class LavaInfusedRedux {
         return GENERATOR_BE_TYPES.get(tier).get();
     }
 
+    public static MenuType<GeneratorMenu> generatorMenuTypeFor(final GeneratorTier tier) {
+        return GENERATOR_MENU_TYPES.get(tier).get();
+    }
+
     public static DeferredBlock<BatteryBlock> batteryBlockFor(final BatteryTier tier) {
         return switch (tier) {
             case BASE -> LAVA_BATTERY;
@@ -639,6 +668,10 @@ public class LavaInfusedRedux {
 
     public static BlockEntityType<BatteryBlockEntity> batteryBlockEntityTypeFor(final BatteryTier tier) {
         return BATTERY_BE_TYPES.get(tier).get();
+    }
+
+    public static MenuType<BatteryMenu> batteryMenuTypeFor(final BatteryTier tier) {
+        return BATTERY_MENU_TYPES.get(tier).get();
     }
 
     public static DeferredBlock<EnergyCableBlock> cableBlockFor(final CableTier tier) {
@@ -800,6 +833,7 @@ public class LavaInfusedRedux {
         RECIPE_TYPES.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+        FeDataComponents.DATA_COMPONENTS.register(modEventBus);
 
         // Forge Energy capability registrations for the generators/batteries/cables
         FeCapabilities.registerOn(modEventBus);
