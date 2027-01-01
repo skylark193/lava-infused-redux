@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureCo
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 /**
- * 25% Lava-Infused replacement of the vanilla ore veins for our four materials.
+ * 25% Lava-Infused replacement of the vanilla ore veins for our six materials.
  *
  * <p>No standalone vein generation: every vanilla ore placed feature (e.g.
  * {@code minecraft:ore_coal_upper}) is removed from overworld biomes by a biome modifier
@@ -52,7 +52,7 @@ public final class OreVeinReplacement {
     /** Chance a vanilla ore vein is replaced by its Lava-Infused counterpart. */
     public static final float REPLACE_CHANCE = 0.25F;
 
-    /** Every vanilla overworld placed feature of the four materials we mirror. */
+    /** Every vanilla overworld placed feature of the six materials we mirror. */
     private static final List<ResourceKey<PlacedFeature>> VANILLA_PLACED_FEATURES = List.of(
             vanillaKey(Registries.PLACED_FEATURE, "ore_coal_upper"),
             vanillaKey(Registries.PLACED_FEATURE, "ore_coal_lower"),
@@ -63,7 +63,13 @@ public final class OreVeinReplacement {
             vanillaKey(Registries.PLACED_FEATURE, "ore_diamond"),
             vanillaKey(Registries.PLACED_FEATURE, "ore_diamond_buried"),
             vanillaKey(Registries.PLACED_FEATURE, "ore_diamond_large"),
-            vanillaKey(Registries.PLACED_FEATURE, "ore_diamond_medium"));
+            vanillaKey(Registries.PLACED_FEATURE, "ore_diamond_medium"),
+            vanillaKey(Registries.PLACED_FEATURE, "ore_iron_upper"),
+            vanillaKey(Registries.PLACED_FEATURE, "ore_iron_middle"),
+            vanillaKey(Registries.PLACED_FEATURE, "ore_iron_small"),
+            vanillaKey(Registries.PLACED_FEATURE, "ore_gold"),
+            vanillaKey(Registries.PLACED_FEATURE, "ore_gold_lower"),
+            vanillaKey(Registries.PLACED_FEATURE, "ore_gold_extra"));
 
     private OreVeinReplacement() {
     }

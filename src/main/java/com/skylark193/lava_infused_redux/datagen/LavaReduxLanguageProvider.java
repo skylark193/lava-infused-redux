@@ -39,13 +39,25 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("block.lava_infused_redux.lava_crusher_diamond", "Diamond Lava-Infused Crusher");
 
         // Lava-Infused materials: names mirror the vanilla counterparts' display names
-        // ("Lapis Lazuli Ore" but "Block of Lapis") with the Lava-Infused prefix added
+        // ("Lapis Lazuli Ore" but "Block of Lapis", "Iron Ingot") with the Lava-Infused
+        // prefix added
         for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
             add(LavaInfusedRedux.oreBlockFor(material).get(), "Lava-Infused " + material.displayName() + " Ore");
-            add(LavaInfusedRedux.itemFor(material).get(), "Lava-Infused " + material.displayName());
+            add(LavaInfusedRedux.itemFor(material).get(), "Lava-Infused " + material.itemName());
             add(LavaInfusedRedux.storageBlockFor(material).get(),
                     "Lava-Infused Block of " + (material == LavaInfusedMaterial.LAPIS
                             ? "Lapis" : material.displayName()));
+        }
+
+        // Lava-Infused tools: "Lava-Infused <Tier> <Tool>" ("Golden" reads like vanilla's
+        // "Golden Sword")
+        for (final com.skylark193.lava_infused_redux.material.LavaInfusedToolTier tier
+                : com.skylark193.lava_infused_redux.material.LavaInfusedToolTier.values()) {
+            for (final com.skylark193.lava_infused_redux.material.ToolKind kind
+                    : com.skylark193.lava_infused_redux.material.ToolKind.values()) {
+                add(LavaInfusedRedux.toolItemFor(tier, kind).get(),
+                        "Lava-Infused " + tier.displayName() + " " + kind.displayName());
+            }
         }
 
         // dust items registered for auto-detected raw ores — including legacy dusts kept

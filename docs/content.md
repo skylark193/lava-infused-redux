@@ -32,10 +32,12 @@ way.)
 
 ## Lava-Infused materials
 
-Four materials — **Coal, Redstone, Lapis Lazuli and Diamond** — get the full Lava-Infused
-treatment: an ore block, a material item, and a storage block, each an exact copy of its
-vanilla counterpart (same hardness, tool tier and drop behaviour) that glows with light
-level 4 and carries the animated magma veins.
+Six materials — **Coal, Redstone, Lapis Lazuli, Diamond, Iron and Gold** — get the full
+Lava-Infused treatment: an ore block, a material item, and a storage block, each an exact
+copy of its vanilla counterpart (same hardness, tool tier and drop behaviour) that glows
+with light level 4 and carries the animated magma veins. Iron and Gold end in **ingots**
+(Lava-Infused Iron Ingot / Lava-Infused Gold Ingot) and are the crafting material for the
+[tools](#lava-infused-tools).
 
 | Material | Ore → item | Storage block |
 |---|---|---|
@@ -43,19 +45,46 @@ level 4 and carries the animated magma veins.
 | Redstone | Lava-Infused Redstone Ore → Lava-Infused Redstone | Lava-Infused Block of Redstone |
 | Lapis Lazuli | Lava-Infused Lapis Lazuli Ore → Lava-Infused Lapis Lazuli | Lava-Infused Block of Lapis |
 | Diamond | Lava-Infused Diamond Ore → Lava-Infused Diamond | Lava-Infused Block of Diamond |
+| Iron | Lava-Infused Iron Ore → Lava-Infused Iron Ingot | Lava-Infused Block of Iron |
+| Gold | Lava-Infused Gold Ore → Lava-Infused Gold Ingot | Lava-Infused Block of Gold |
 
 - **Worldgen:** these ores do **not** add new veins — instead **25% of the vanilla veins**
   of each material in the overworld are replaced with the Lava-Infused version (see
   [world generation](#world-generation)). Mining a Lava-Infused ore drops the Lava-Infused
   item with exactly the vanilla drop counts/bonuses (silk keeps the ore; Fortune applies;
-  lapis drops 4–9, redstone 4–5), and the tool tier matches vanilla (lapis needs stone,
-  redstone and diamond need iron).
+  lapis drops 4–9, redstone 4–5, iron/gold use vanilla's ore_drops bonus), and the tool
+  tier matches vanilla (lapis needs stone, redstone and diamond need iron, iron ore needs
+  stone, gold ore needs iron — vanilla 26.1 raised gold mining to iron tier).
 - **Recipes:** condense 9 items → storage block (shaped 3×3), unpack block → 9 items
   (shapeless), smelt ore → 1 item (vanilla XP values), and **crush ore block → 3 items**
   in a Crusher — more total yield per vein than smelting, at the cost of the furnace XP.
 - **Fuel:** Lava-Infused Coal burns 12 items in vanilla furnaces (2400 ticks, via the
   NeoForge fuel data map) and gets a bonus inside this mod's machines — see
   [bonus fuel](#bonus-fuel).
+
+## Lava-Infused tools
+
+Each of the four material tiers — **Stone, Iron, Gold and Diamond** — is crafted as a full
+tool set: pickaxe, shovel, axe, sword and hoe (20 tools total, all in the creative tab).
+
+| Lava-Infused tier | Crafted from | Mining level | Durability | Mining speed | Enchantability |
+|---|---|---|---|---|---|
+| Stone | Lava-Infused Cobblestone / Cobbled Deepslate | stone | 197 (131 → **+50%**) | 5.0 (**+25%**) | 22 |
+| Iron | Lava-Infused Iron Ingot | iron | 375 (250 → **+50%**) | 7.5 (**+25%**) | 22 |
+| Gold | Lava-Infused Gold Ingot | gold | 48 (32 → **+50%**) | 15.0 (**+25%**) | 22 |
+| Diamond | Lava-Infused Diamond | diamond | 2342 (1561 → **+50%**) | 10.0 (**+25%**) | 22 |
+
+- **Stats:** exactly vanilla's mining level (the same blocks do or don't drop), **+50%
+  durability**, **+25% mining speed**, and **gold-tool enchantability (22) for every tier**;
+  attack damage matches the vanilla counterpart tier.
+- **Recipes:** vanilla 26.1's exact patterns with sticks — the Lava-Infused material simply
+  replaces vanilla's material tag. Stone tools accept either Lava-Infused cobble variant.
+- **Repair:** each tier has its own `#lava_infused_redux:lava_infused_<tier>_tool_materials`
+  tag — repairable with (and only with) the mod's own materials, so Lava-Infused ingots
+  never repair vanilla tools and vanilla materials never craft Lava-Infused ones.
+- **Textures:** the vanilla tool silhouette with a magma vein threaded along the blade
+  (see the [texture tool](development-guide.md#lava-vein-texture-tool) — item mode keeps
+  veins strictly inside each icon's alpha).
 
 ## Furnaces
 
@@ -228,12 +257,13 @@ Implementation: data-driven `minecraft:ore` configured/placed features (datagenn
 
 ### Ore vein replacement (materials)
 
-The four Lava-Infused material ores generate **inside the vanilla vein distribution**:
-every vanilla coal/redstone/lapis/diamond vein attempt has a **25% chance** to place the
-Lava-Infused ore instead — same positions, sizes and random stream, so overall ore density
-is unchanged; only the block swaps for a quarter of veins.
+The six Lava-Infused material ores generate **inside the vanilla vein distribution**:
+every vanilla coal/redstone/lapis/diamond/iron/gold vein attempt has a **25% chance** to
+place the Lava-Infused ore instead — same positions, sizes and random stream, so overall
+ore density is unchanged; only the block swaps for a quarter of veins (this includes the
+badlands-only `ore_gold_extra`).
 
-Mechanically: the ten vanilla overworld placed features for those materials are removed
+Mechanically: the sixteen vanilla overworld placed features for those materials are removed
 (`neoforge:remove_features`) and re-added under the mod's namespace with identical
 placement lists, sitting on a vanilla `minecraft:random_selector` configured feature that
 picks between the vanilla vein (default) and an identical Lava-Infused ore vein (25%). No

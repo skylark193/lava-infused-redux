@@ -14,8 +14,11 @@ Reusable generator that produces the mod's animated lava-vein textures:
   a glow wave that creeps along the channels).
 - **Block mode:** veins wrap on both axes (torus geometry) and the flow offset wraps per loop, so
   identical neighbouring blocks line up and the animation flows across the seam.
-- **Item mode (`--item`):** output is masked by the base texture's alpha, so lava never appears
-  outside the item's drawn bounds.
+- **Item mode (`--item`, or `dir: "item"` in a preset):** output is masked by the base texture's
+  alpha, so lava never appears outside the item's drawn bounds. The master vein is pinned
+  (damped meander) to thread the drawn pixels' centroid, so thin icons — tools especially —
+  always read as veined instead of the vein missing the silhouette; tool presets also fix the
+  master to the vertical axis (`h_prob: 0`) to match how vanilla draws tools.
 - **Variety:** per-block presets (seed, branch count range, master width, master orientation
   probability, colour ramp); master path, branch count/placement, and orientation are
   randomized per block, while the torus geometry keeps every texture tileable. Different

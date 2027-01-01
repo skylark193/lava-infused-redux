@@ -8,6 +8,9 @@ import com.skylark193.lava_infused_redux.crusher.CrusherBlockEntity;
 import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
+import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
+import com.skylark193.lava_infused_redux.material.LavaInfusedToolTier;
+import com.skylark193.lava_infused_redux.material.ToolKind;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,6 +56,10 @@ public final class ModGameTests {
                         100, 0, true)));
         event.registerTest(LavaInfusedRedux.id("dust_crushing_recipes"),
                 new DustCrushingRecipesTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("iron_gold_content"),
+                new IronGoldContentTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
     }
@@ -164,6 +171,74 @@ public final class ModGameTests {
             helper.assertTrue(ironDust, "crushing raw iron should give an iron dust, got " + resultId);
             helper.assertTrue(result.getCount() == 2,
                     "raw ore crushing should yield two dust per ore");
+            helper.succeed();
+        }
+    }
+
+    /**
+     * Iron/Gold content checks: the new ores carry their vanilla counterparts' mining
+     * tiers (iron stone-tier, gold iron-tier in 26.1), tools get +50% durability and a
+     * Tool component, and the datagen'd smelting/crushing recipes resolve in the live
+     * recipe manager.
+     */
+    private static final class IronGoldContentTest extends BaseCodeTest {
+        IronGoldContentTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+
+            // mining tiers, mirroring vanilla's needs_stone_tool / needs_iron_tool tags
+            final var ironOre = LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.IRON)
+                    .get().defaultBlockState();
+            final var goldOre = LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.GOLD)
+                    .get().defaultBlockState();
+            helper.assertTrue(ironOre.is(net.minecraft.tags.BlockTags.NEEDS_STONE_TOOL)
+                            && !ironOre.is(net.minecraft.tags.BlockTags.NEEDS_IRON_TOOL),
+                    "lava-infused iron ore should be stone-tier like vanilla iron ore");
+            helper.assertTrue(goldOre.is(net.minecraft.tags.BlockTags.NEEDS_IRON_TOOL),
+                    "lava-infused gold ore should be iron-tier like vanilla gold ore");
+
+            // tools: +50% durability vs the vanilla tier, Tool component attached
+            for (final LavaInfusedToolTier tier : LavaInfusedToolTier.values()) {
+                final var pickaxe = new ItemStack(
+                        LavaInfusedRedux.toolItemFor(tier, ToolKind.PICKAXE).get());
+                helper.assertTrue(pickaxe.has(net.minecraft.core.component.DataComponents.TOOL),
+                        "lava-infused " + tier + " pickaxe should carry a Tool component");
+                final int expected = Math.round(tier.vanillaDurability()
+                        * LavaInfusedToolTier.DURABILITY_MULTIPLIER);
+                helper.assertTrue(pickaxe.getMaxDamage() == expected,
+                        "lava-infused " + tier + " tools should have " + expected
+                                + " durability, got " + pickaxe.getMaxDamage());
+            }
+            helper.assertTrue(new ItemStack(Items.IRON_PICKAXE).getMaxDamage() == 250,
+                    "vanilla iron pickaxe baseline should be 250");
+
+            // generated recipes resolve: ore -> ingot smelting and ore -> 3x crushing
+            final var recipeManager = level.recipeAccess();
+            final var smeltInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
+                    new ItemStack(LavaInfusedRedux.oreItemFor(LavaInfusedMaterial.IRON).get()));
+            final var smelt = recipeManager.getRecipeFor(
+                    net.minecraft.world.item.crafting.RecipeType.SMELTING, smeltInput, level);
+            helper.assertTrue(smelt.isPresent()
+                            && smelt.get().value().assemble(smeltInput)
+                                    .is(LavaInfusedRedux.itemFor(LavaInfusedMaterial.IRON).get()),
+                    "lava-infused iron ore should smelt into the lava-infused iron ingot");
+            final var crushInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
+                    new ItemStack(LavaInfusedRedux.oreItemFor(LavaInfusedMaterial.GOLD).get()));
+            final var crush = recipeManager.getRecipeFor(
+                    LavaInfusedRedux.CRUSHING.get(), crushInput, level);
+            if (crush.isEmpty()) {
+                helper.fail("lava-infused gold ore should match a crushing recipe",
+                        new BlockPos(1, 1, 0));
+                return;
+            }
+            final var crushed = crush.get().value().assemble(crushInput);
+            helper.assertTrue(crushed.is(LavaInfusedRedux.itemFor(LavaInfusedMaterial.GOLD).get())
+                            && crushed.getCount() == 3,
+                    "lava-infused gold ore should crush into three lava-infused gold ingots");
             helper.succeed();
         }
     }

@@ -41,6 +41,7 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
         buildFurnaceRecipes();
         buildCrusherRecipes();
         buildMaterialRecipes();
+        buildToolRecipes();
 
         SimpleCookingRecipeBuilder.smelting(
                         Ingredient.of(LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get()),
@@ -165,6 +166,48 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
                 .define('t', tierBlock)
                 .define('c', LavaInfusedRedux.crusherBlockFor(previous).get())
                 .unlockedBy("has_crusher", this.has(LavaInfusedRedux.crusherBlockFor(previous).get()))
+                .save(this.output);
+    }
+
+    /**
+     * Lava-Infused tools: vanilla 26.1's exact patterns and stick key, with the tier's
+     * Lava-Infused material items in the material slot (the same items the
+     * {@code lava_infused_<tier>_tool_materials} repair tag carries). Built from concrete
+     * items, not the tag: tags generated in the same datagen run are not resolvable inside
+     * the run's lookup provider, and a two-item ingredient matches vanilla's shape for
+     * stone tools (cobble or cobbled deepslate) just as well.
+     */
+    private void buildToolRecipes() {
+        for (final com.skylark193.lava_infused_redux.material.LavaInfusedToolTier tier
+                : com.skylark193.lava_infused_redux.material.LavaInfusedToolTier.values()) {
+            final var repairItems = LavaInfusedRedux.toolTierRepairItems(tier);
+            final Ingredient material = Ingredient.of(repairItems.stream());
+            final String unlockName = "has_" + net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .getKey(repairItems.get(0)).getPath();
+            buildTool(tier, com.skylark193.lava_infused_redux.material.ToolKind.PICKAXE, material,
+                    unlockName, new String[]{"XXX", " # ", " # "});
+            buildTool(tier, com.skylark193.lava_infused_redux.material.ToolKind.SHOVEL, material,
+                    unlockName, new String[]{"X", "#", "#"});
+            buildTool(tier, com.skylark193.lava_infused_redux.material.ToolKind.AXE, material,
+                    unlockName, new String[]{"XX", "X#", " #"});
+            buildTool(tier, com.skylark193.lava_infused_redux.material.ToolKind.SWORD, material,
+                    unlockName, new String[]{"X", "X", "#"});
+            buildTool(tier, com.skylark193.lava_infused_redux.material.ToolKind.HOE, material,
+                    unlockName, new String[]{"XX", " #", " #"});
+        }
+    }
+
+    private void buildTool(final com.skylark193.lava_infused_redux.material.LavaInfusedToolTier tier,
+                           final com.skylark193.lava_infused_redux.material.ToolKind kind,
+                           final Ingredient material, final String unlockName, final String[] pattern) {
+        var builder = ShapedRecipeBuilder.shaped(this.items, RecipeCategory.TOOLS,
+                        LavaInfusedRedux.toolItemFor(tier, kind).get())
+                .define('X', material)
+                .define('#', net.minecraft.world.item.Items.STICK);
+        for (final String row : pattern) {
+            builder = builder.pattern(row);
+        }
+        builder.unlockedBy(unlockName, this.has(LavaInfusedRedux.toolTierRepairItems(tier).get(0)))
                 .save(this.output);
     }
 
