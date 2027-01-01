@@ -49,9 +49,12 @@ public final class CrusherRecipeCategory implements IRecipeCategory<CrushingReci
         return icon;
     }
 
+    // Vanilla smelting's geometry (jei-lib AbstractCookingCategory at width 82): the 22px
+    // recipe arrow sits centred between the slots with real gaps on both sides. The old
+    // 5/15/38 layout let the arrow overlap the input slot and touch the output.
     @Override
     public int getWidth() {
-        return 61;
+        return 82;
     }
 
     @Override
@@ -62,17 +65,17 @@ public final class CrusherRecipeCategory implements IRecipeCategory<CrushingReci
     @Override
     public void setRecipe(final IRecipeLayoutBuilder builder, final CrushingRecipe recipe,
                           final IFocusGroup focuses) {
-        builder.addSlot(RecipeIngredientRole.INPUT, 5, 5)
+        builder.addSlot(RecipeIngredientRole.INPUT, 1, 5)
                 .add(recipe.ingredient());
         // add(ItemStackTemplate) keeps the stack count (2 dust per ore, 3 materials per
         // ore block, 1 for dust conversions) visible on the output slot
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 38, 5)
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 61, 5)
                 .add(recipe.result());
     }
 
     @Override
     public void draw(final CrushingRecipe recipe, final mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView,
                      final GuiGraphicsExtractor guiGraphics, final double mouseX, final double mouseY) {
-        arrow.draw(guiGraphics, 15, 6);
+        arrow.draw(guiGraphics, 26, 6);
     }
 }
