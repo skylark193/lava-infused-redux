@@ -1,5 +1,7 @@
 package com.skylark193.lava_infused_redux.compat.jei;
 
+import static com.skylark193.lava_infused_redux.compat.jei.JeiDescriptions.page;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +20,6 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
@@ -201,14 +202,8 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
         registration.addItemStackInfo(materials, page("desc.material"));
     }
 
-    /** Title + body components for one JEI description page from its lang keys. */
-    private static Component[] page(final String key, final Object... bodyArgs) {
-        return new Component[]{
-                Component.translatable("lava_infused_redux.jei." + key).withStyle(ChatFormatting.GOLD),
-                Component.translatable("lava_infused_redux.jei." + key + ".body", bodyArgs)
-                        .withStyle(ChatFormatting.GRAY),
-        };
-    }
+    // page() (title + body components with guaranteed fallback text) comes from
+    // JeiDescriptions, the single home of the page texts
 
     /**
      * Every fuel with the values one machine (furnace or crusher) running at

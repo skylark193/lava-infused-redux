@@ -211,14 +211,6 @@ summary — keep `Unreleased` current and fold it into a version section when co
   tools), and the plain material round-trips (on coal/redstone/lapis/diamond items and
   their blocks). Long text wraps and paginates automatically; run `/jei reload` after
   config changes to refresh machine numbers.
-- **Player-facing tooltips on every mod item** (inventories and JEI alike, no mod
-  required): ores explain their 25% vein replacement, drops and both processing routes;
-  Lava-Infused Coal shows its vanilla and in-mod fuel values (16 items, +25% speed, 10%
-  bonus-output roll — read from the machine constants so they can't drift); tools list the
-  +50%/+25%/enchantability deltas, the vanilla mining level and the Lava-Infused-only
-  repair rule; raw ores and dusts spell out the smelt/blast/crush chain; furnaces and
-  crushers show their live configured speed, bonus-slot and hopper behaviour, and the
-  click-for-JEI hint (shown only when JEI is installed).
 
 ### Changed
 - **Lava-Infused iron/gold ore now drops its Raw Lava-Infused ore** (exactly like vanilla
@@ -230,10 +222,20 @@ summary — keep `Unreleased` current and fold it into a version section when co
   use the generator's new `base_file`/`tint` preset options and a horizontal master vein
   tuned for the wide, low powder silhouette.
 
+### Removed
+- **Per-item tooltip info lines** (the v0.12.0 feature). The JEI description pages carry
+  the same knowledge in full now, so item tooltips are back to vanilla brevity.
+
 ### Fixed
 - **All 20 Lava-Infused tools showed broken (missing) textures.** Their generated item
   models referenced the texture id without the `item/` folder, so the lookup missed the
   actual `textures/item/…` files and rendered the missing-texture checkerboard.
+- **JEI description pages could render raw translation keys instead of text.** JEI
+  flattens page components to literal text while building its recipe list, and an
+  unresolvable translation key then bakes in as the key itself. The page components now
+  carry fallback text (`translatableWithFallback`), so pages always show words; lang
+  entries still win when loaded, and the page texts live in one shared place used by
+  both the lang datagen and the pages.
 
 ## [0.2.4] - 2026-12-31
 

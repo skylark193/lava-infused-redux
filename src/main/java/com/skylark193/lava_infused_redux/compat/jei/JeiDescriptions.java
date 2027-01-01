@@ -1,0 +1,116 @@
+package com.skylark193.lava_infused_redux.compat.jei;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+
+/**
+ * The text behind the mod's seven JEI description pages, in one place.
+ *
+ * <p>The same strings feed two consumers: the datagen language provider (they ship as
+ * {@code lava_infused_redux.jei.desc.*} lang entries, so translations win when present)
+ * and {@link #page(String, Object...)}, which builds the page Components with
+ * {@code translatableWithFallback}.</p>
+ *
+ * <p>The fallback is not decorative: JEI flattens description Components into literal
+ * text while it builds its recipe list (StringUtil.expandNewlines visits each Component
+ * at registration time), so whatever {@code Language} resolves at that moment is baked
+ * in for the whole session — and without a fallback, a key that is not resolvable then
+ * renders as its own raw key forever. The fallback makes raw-key pages impossible.</p>
+ */
+public final class JeiDescriptions {
+    /** Lang-key prefix shared with the datagen language provider. */
+    public static final String KEY_PREFIX = "lava_infused_redux.jei.";
+
+    /** Ordered suffix key -> English text; {@code .body} keys take {@code %s} slots. */
+    private static final Map<String, String> TEXT = new LinkedHashMap<>();
+
+    static {
+        TEXT.put("desc.worldgen", "Lava-Infused Worldgen");
+        TEXT.put("desc.worldgen.body",
+                "Lava-Infused ores never add new veins: 25%% of every vanilla coal, redstone, lapis, "
+                + "diamond, iron and gold vein attempt in the overworld places the glowing Lava-Infused "
+                + "ore instead — same positions, sizes and rates.\n\n"
+                + "Mining them behaves exactly like their vanilla counterpart: Silk Touch keeps the ore, "
+                + "Fortune applies, and iron/gold ores drop their Raw Lava-Infused ore.\n\n"
+                + "The Lava-Infused stone family forms its own glowing veins and only ever replaces "
+                + "plain stone or deepslate. Retroactive generation for existing chunks can be enabled "
+                + "in the config (all off by default).");
+        TEXT.put("desc.chain", "Raw, Dust and Ingots");
+        TEXT.put("desc.chain.body",
+                "Lava-Infused iron and gold follow vanilla's raw-ore cycle, every step shown in JEI:\n\n"
+                + "Ore block — drops Raw Lava-Infused ore (silk keeps the ore, Fortune boosts it); "
+                + "crushes for 3 dust\n"
+                + "Raw ore — smelt or blast into the ingot, or crush for 2 dust\n"
+                + "Dust — smelt or blast into the ingot\n\n"
+                + "9 ingots pack into a glowing storage block and unpack back. Crushers run on dust "
+                + "recipes automatically — see the Crusher page.");
+        TEXT.put("desc.furnace", "Lava-Infused Furnace");
+        TEXT.put("desc.furnace.body",
+                "Smelts at %s%% speed — every tier configurable; fuel burn scales with the speed by "
+                + "default, so one coal still finishes 12 items.\n\n"
+                + "Fueled with Lava-Infused Coal it runs %s%% faster while that fuel burns and rolls a "
+                + "%s%% chance of a second output in the bonus slot beside the normal one.\n\n"
+                + "Click the progress arrow in its GUI to see its recipes in JEI; click the flame to "
+                + "see its fuels with live burn times.");
+        TEXT.put("desc.crusher", "Lava-Infused Crusher");
+        TEXT.put("desc.crusher.body",
+                "Turns 1 raw ore into 2 dust at %s%% speed — configurable, and it keeps pace with the "
+                + "same-tier furnace.\n\n"
+                + "Raw ores and dusts from every mod are detected automatically, including 1:1 dust "
+                + "conversions between this mod's dusts and another mod's. Lava-Infused ore blocks "
+                + "crush for a bonus yield: 3 of their material (3 dust for iron/gold).\n\n"
+                + "Hoppers feed ore in from above and pull dust out below (bonus slot first). Click the "
+                + "arrow in its GUI to browse every crushing recipe; click the flame for its fuels.");
+        TEXT.put("desc.fuel", "Bonus Fuel");
+        TEXT.put("desc.fuel.body",
+                "Lava-Infused Coal is this mod's bonus fuel. In vanilla furnaces it burns like normal "
+                + "coal, for 12 items.\n\n"
+                + "In Lava-Infused furnaces and crushers it:\n"
+                + "— burns for %s items,\n"
+                + "— runs the machine %s%% faster while that fuel burns,\n"
+                + "— rolls a %s%% chance of a second output into the bonus slot for every finished "
+                + "recipe.\n\n"
+                + "Recipes only start while both output slots have room, so bonus results are never "
+                + "voided.");
+        TEXT.put("desc.tools", "Lava-Infused Tools");
+        TEXT.put("desc.tools.body",
+                "Every Lava-Infused tool keeps its vanilla tier's mining level and attack damage, but "
+                + "gets:\n"
+                + "— +50%% durability,\n"
+                + "— +25%% mining speed,\n"
+                + "— enchantability 22 (gold-tier) on every tier.\n\n"
+                + "Crafted with vanilla's patterns from Lava-Infused materials (stone tier: "
+                + "Lava-Infused Cobblestone or Cobbled Deepslate). Tools repair only with their "
+                + "Lava-Infused material — and vanilla tools never accept Lava-Infused ones.");
+        TEXT.put("desc.material", "Lava-Infused Materials");
+        TEXT.put("desc.material.body",
+                "Coal, redstone, lapis lazuli and diamond come from their Lava-Infused ores as glowing "
+                + "copies of the vanilla items.\n\n"
+                + "9 pack into a storage block and unpack back to 9. Ores smelt to the item at vanilla "
+                + "XP, and a Crusher turns an ore block into 3 — more total yield per vein, at the "
+                + "cost of the furnace XP.\n\n"
+                + "Lava-Infused Coal has a second job: it is the mod's bonus fuel — see its page.");
+    }
+
+    private JeiDescriptions() {
+    }
+
+    /** The page texts, for the datagen language provider to emit as lang entries. */
+    public static Map<String, String> langEntries() {
+        return TEXT;
+    }
+
+    /** Title + body Components for one page, always renderable even without the lang file. */
+    public static Component[] page(final String suffixKey, final Object... bodyArgs) {
+        return new Component[]{
+                Component.translatableWithFallback(KEY_PREFIX + suffixKey, TEXT.get(suffixKey))
+                        .withStyle(ChatFormatting.GOLD),
+                Component.translatableWithFallback(KEY_PREFIX + suffixKey + ".body",
+                                TEXT.get(suffixKey + ".body"), bodyArgs)
+                        .withStyle(ChatFormatting.GRAY),
+        };
+    }
+}
