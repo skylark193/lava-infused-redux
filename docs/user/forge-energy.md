@@ -1,0 +1,130 @@
+# Forge Energy
+
+Three block families carry Forge Energy (FE): [Generators](#generators-forge-energy)
+make it from fuel, [Batteries](#batteries-forge-energy) store it, and
+[Energy Cables](#energy-cables-forge-energy) move it. Everything runs on NeoForge
+26.1's native `EnergyHandler` capability, so any other mod's FE device plugs straight in
+(see [compatibility](compatibility.md#forge-energy-interop)).
+
+## Generators (Forge Energy)
+
+Four tiers of Lava-Infused Generator turn **any furnace fuel** into Forge Energy right
+out of the block, and push it out through the faces you configure.
+
+| Generator | Generation | Transfer out | Buffer |
+|---|---|---|---|
+| Lava-Infused Generator | 128 FE/t | 256 FE/t | 2,560 FE |
+| Iron Lava-Infused Generator | 256 FE/t | 512 FE/t | 5,120 FE |
+| Golden Lava-Infused Generator | 512 FE/t | 1024 FE/t | 10,240 FE |
+| Diamond Lava-Infused Generator | 1024 FE/t | 2048 FE/t | 20,480 FE |
+
+- **GUI:** right-click opens the generator GUI — a fuel slot, a vertical energy bar that
+  fills with the internal buffer, an "i"-style live stats fly-out like the other machines
+  (stored FE, generation and transfer rates, burn time, side summary), and an "s" button
+  opening the **side configuration fly-out**: all six faces listed with their mode, a
+  mode-coloured chip and a preview icon of the block sitting on each face (hover a row to
+  read what is connected there; click to cycle the mode).
+- **Fuel:** everything that burns in a vanilla furnace burns here at its normal burn
+  time. **Lava-Infused Coal** is the best fuel: it generates **+50%** power and burns
+  **+50%** longer in generators. Feed it through the GUI's fuel slot (hoppers work too;
+  the fuel slot is reachable from any face).
+- **Per-face I/O:** a generator is a **source only** — every face starts as **Out** and
+  cycling (in the side configuration fly-out or by sneak-right-clicking the face in
+  world) offers just **Out ⇄ Off**. Every face refuses incoming energy no matter how
+  it's configured, so a generator can never be back-fed, and two generators can never
+  feed each other. The mode persists with the block.
+- **Buffer and pause:** the internal buffer holds **10× the tier's transfer rate**; when
+  it is full, burning *pauses* (the burn timer freezes) instead of wasting fuel. The
+  generator GUI also prints the remaining burn time (in seconds) beside the burn flame,
+  so you can watch the fuel state without opening the stats fly-out.
+- **Visuals:** a lightning bolt on the top face is hollow while idle and pulses yellow
+  while burning; the bolt texture is animated, so a running generator is obvious from
+  across a field.
+- **Crafting:** a ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Coal;
+  upgrades wrap the previous tier in a ring of Iron/Gold/Diamond Blocks.
+- **Mining:** a pickaxe, at least stone tier; always drops itself — **stored FE and the
+  face configuration ride on the drop** and are restored when you place it again
+  (creative pick-block copies them too).
+
+## Batteries (Forge Energy)
+
+Four tiers of Lava-Infused Battery store FE and hand it out to adjacent devices.
+
+| Battery | Capacity | Transfer |
+|---|---|---|
+| Lava-Infused Battery | 256,000 FE | 256 FE/t |
+| Iron Lava-Infused Battery | 512,000 FE | 512 FE/t |
+| Golden Lava-Infused Battery | 1,024,000 FE | 1024 FE/t |
+| Diamond Lava-Infused Battery | 2,048,000 FE | 2048 FE/t |
+
+- **GUI:** right-click opens the battery GUI — a vertical energy bar that fills with the
+  stored charge, a **charge slot** that accepts any energy-bearing item and tops it up at
+  up to the tier's transfer rate (sharing the per-tick budget with the battery's output
+  faces), the "i"-style live stats fly-out like the other machines, and an "s" button
+  opening the **side configuration fly-out** (six faces with mode chips and a preview
+  icon of the block on each face).
+- **Per-face I/O:** every face starts as **In/Out** — cables deliver energy to batteries
+  and a fully configured battery is ready to relay. Click a face row in the side
+  configuration fly-out — or sneak-right-click the face in-world — to cycle
+  **In/Out → Off → In → Out → In/Out**. A battery only ever *actively pushes* out of
+  pure **Out** faces; In/Out faces receive and answer extraction without pushing.
+- **Battery → battery charging:** batteries can charge each other, both **directly**
+  (an Out face against a neighbour battery's In/Out face) and **through cables** (Out
+  face → network buffer → the next battery). Set a battery's far-side face to **Out**
+  and it becomes a relay between two networks: generators → battery A → cables →
+  battery B → cables → machines. Every hop is capped by the transfer rate, so linked
+  batteries simply equalise instead of circulating energy around a loop.
+- **Visuals:** a bolt on every face fills bottom-up as the battery charges (16 stages);
+  stored energy also shows in the [Jade](compatibility.md#jade) tooltip.
+- **Crafting:** a ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Redstone;
+  upgrades wrap the previous tier in a ring of Iron/Gold/Diamond Blocks.
+- **Mining:** a pickaxe, at least stone tier; always drops itself — **stored FE and the
+  face configuration ride on the drop** and are restored when you place it again
+  (creative pick-block copies them too).
+
+## Energy Cables (Forge Energy)
+
+Four tiers of Lava-Infused Energy Cable move FE between machines — glass-pane-style
+connection arms reach out to every energy-capable neighbour, and the sleeve carries a
+lava vein tinted per tier.
+
+| Cable | Transfer per tick | Buffer per cable |
+|---|---|---|
+| Lava-Infused Energy Cable | 1024 FE/t | 2,048 FE |
+| Iron Lava-Infused Energy Cable | 2048 FE/t | 4,096 FE |
+| Golden Lava-Infused Energy Cable | 4096 FE/t | 8,192 FE |
+| Diamond Lava-Infused Energy Cable | 8192 FE/t | 16,384 FE |
+
+- **Transfer modes:** sneak-right-click a cable to cycle **First Found** (fill the first
+  accepting neighbour first), **Round-Robin** (take turns between neighbours) and **Random
+  Fill** (shuffle each tick) — **for the whole connected run at once**, mixed tiers
+  included, and a cable placed against an existing run starts with that run's mode. The
+  mode persists and shows in Jade tooltips.
+- **Network buffer:** a connected run of cables acts as **one shared FE pool** — each
+  cable adds 2× its transfer rate to the run's capacity (the buffer column above; the
+  mixed-tier total just sums per cable). Generators and other producers deposit into the
+  pool, and while anything is stored the run spends it once per tick toward every
+  attached consumer (each cable at up to its own tier rate), so long cable runs ride out
+  bursts without needing a battery at every drop-off. A run with nowhere to spend parks
+  the energy until a consumer appears; the buffer never overflows its capacity, its
+  contents survive chunk unloads, splits and merges conserve it, and other mods can
+  extract from it. The pool shows in the cable's Jade tooltip. This costs nothing while
+  idle — the distribution pass is only scheduled when the buffer actually holds energy.
+- **No loops:** energy inside a run never bounces face-to-face between its own cables
+  (the pool is the only path), consumers accept bounded amounts, and generators refuse
+  every incoming insert — so rings and meshes are harmless and a network can only drain
+  as fast as real consumers take.
+- **Crafting:** a row of Lava-Infused Smooth Stone + Lava-Infused Redstone + Smooth Stone
+  makes **6** cables; stacking a tier block over the previous cable makes **4** of the
+  next tier.
+- **Mining:** a pickaxe (any tier); always drops itself.
+
+---
+
+All FE values above are defaults — see the
+[Configuration Reference](configuration-reference.md) — and every machine re-reads them
+live. The FE network uses NeoForge 26.1's native `EnergyHandler` capability
+(`#neoforge:energy_handler`), so generators, cables and batteries interoperate with any
+Forge Energy device from other mods (generators and machines of other mods, energy
+pipes, etc.). Developers: the internal design, including how the buffer persists across
+chunk unloads, is in [FE Network Design](../dev/fe-network-design.md).

@@ -60,6 +60,11 @@ First builds may download/patch Minecraft artifacts; that's expected, don't `--r
 
 ## Git & release workflow (automated — follow it)
 
+- **Commit and ship autonomously — never ask first.** The maintainer's standing instruction is
+  full automation with minimal intervention: once changes are verified (headless checks green),
+  create the branch, commit, push, open the PR and arm auto-merge directly. Do not stop to ask
+  "want me to commit/ship this?" — just do it and report the outcome (branch, PR, merged commit,
+  released version).
 - **Trunk-based development** on `main`; short-lived branches named `feat/`, `fix/`, `chore/`,
   `docs/`, `release/...`.
 - **Conventional Commits are enforced by CI** (`Lint Commits` job on PRs). Types: `feat fix docs
