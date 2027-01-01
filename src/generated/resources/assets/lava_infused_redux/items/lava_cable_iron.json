@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "lava_infused_redux:block/lava_cable_iron_inventory"
+    "model": "lava_infused_redux:block/lava_cable_iron_core"
   }
 }

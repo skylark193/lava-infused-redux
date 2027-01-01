@@ -10,6 +10,25 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Fixed
+- **The generator and battery GUIs were near-black.** They now use the vanilla GUI grey panel
+  with a dark bevel like every other machine screen (the stats fly-out keeps the mod's dark
+  style, as everywhere else).
+- **The six face buttons were invisible dead outlines.** They were positioned with GUI-relative
+  coordinates handed to the screen as absolute ones, so the actual buttons — label, sprite and
+  click zone — rendered off in the top-left corner while only the mode-coloured outlines sat in
+  the GUI. They now render as proper labelled buttons (U/D/N/S/W/E) exactly where the outlines
+  are, and clicking cycles that face.
+- **Cables did not connect to neighbours, and replacing a cable broke the connection look.**
+  The block recomputed its connection properties inside `onPlace` with a manual `setBlock`,
+  which — because the state at that position had already changed — *suppressed* vanilla's
+  neighbour notification pass, so adjacent cables/machines were never told about the placement
+  (and a manual update never notified them either). Cable connections now run through vanilla's
+  neighbour shape-update mechanism (`getStateForPlacement` + `updateShape`, exactly what glass
+  panes use): placement connects both sides immediately, removal retracts, and a replaced cable
+  re-attaches. A new gametest (`fe_cable_connections`) pins all three.
+- **Energy Cable items and held models were huge all-connected crosses** (the pane-style
+  inventory model with all six arms), which also read flat in the inventory. They now show a
+  small unconnected core stub — matching how a lone placed cable looks.
 - **Battery items had broken (missing-texture) icons in the inventory on every tier.** A block
   item with no explicit item model falls back to the plain `block/<name>` model, and the
   batteries only ever generated their 16 per-charge-stage models — the plain base model was

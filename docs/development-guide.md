@@ -79,12 +79,16 @@ conventions:
   neighbours, cables are zero-buffer and never return energy out of the face it entered
   (re-entrancy guarded per cable), and generators refuse intake on OUTPUT faces. Cable
   transfer modes are per-network: cycling one cable BFS-applies the mode across the whole
-  connected run, and placement inherits the adjacent run's mode. Stored FE and the packed
+  connected run, and placement inherits the adjacent run's mode. Connection properties sync
+  through vanilla's neighbour shape-update pass (`getStateForPlacement` + `updateShape`, the
+  pane mechanism) — never re-`setBlock` the cable from `onPlace`: with the state already
+  changed, `Level#setBlock` skips the neighbour notifications and the run stops connecting. Stored FE and the packed
   six-face config survive break→place via `FeDataComponents` implicit components + the
   loot table's `copy_components`; the generator/battery GUIs (menus with a synced
-  `ContainerData` slice and click-menu-button face cycling) ride on the same packing. Five
+  `ContainerData` slice and click-menu-button face cycling) ride on the same packing. Six
   gametests (`fe_chain`, `fe_battery_anti_loop`, `fe_menus_persistence`, `fe_in_out_faces`,
-  `fe_cable_network`) keep that contract honest — extend them when touching transfer logic.
+  `fe_cable_network`, `fe_cable_connections`) keep that contract honest — extend them when
+  touching transfer logic.
 
 ## Data generation
 

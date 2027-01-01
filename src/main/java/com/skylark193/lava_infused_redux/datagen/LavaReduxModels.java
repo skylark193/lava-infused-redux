@@ -252,13 +252,9 @@ public final class LavaReduxModels extends ModelProvider {
         }
         blockModels.blockStateOutput.accept(parts);
 
-        // item model: core + six arms, so cable items read as fully connected pieces
-        final Identifier inventoryModel = writeElementModel(blockModels,
-                ModelLocationUtils.getModelLocation(cable, "_inventory"), texture,
-                java.util.stream.Stream.concat(
-                        java.util.stream.Stream.of(new int[]{5, 5, 5, 11, 11, 11}),
-                        CABLE_BOXES.values().stream()).toList());
-        itemModels.itemModelOutput.accept(cable.asItem(), ItemModelUtils.plainModel(inventoryModel));
+        // item/held model: just the core stub — a small "unconnected" cable piece. The
+        // all-arms cross looked huge in hand and read as a flat image in the inventory.
+        itemModels.itemModelOutput.accept(cable.asItem(), ItemModelUtils.plainModel(coreModel));
     }
 
     /** Writes a raw "elements" model (one box per int[6]) sharing a single texture slot. */
