@@ -33,11 +33,20 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("block.lava_infused_redux.lava_infused_furnace_gold", "Golden Lava-Infused Furnace");
         add("block.lava_infused_redux.lava_infused_furnace_diamond", "Diamond Lava-Infused Furnace");
 
+        // smooth stone
+        add(LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get(), "Lava-Infused Smooth Stone");
+
         // crushers
         add("block.lava_infused_redux.lava_crusher", "Lava-Infused Crusher");
         add("block.lava_infused_redux.lava_crusher_iron", "Iron Lava-Infused Crusher");
         add("block.lava_infused_redux.lava_crusher_gold", "Golden Lava-Infused Crusher");
         add("block.lava_infused_redux.lava_crusher_diamond", "Diamond Lava-Infused Crusher");
+
+        // infusers
+        add("block.lava_infused_redux.lava_infuser", "Lava-Infuser");
+        add("block.lava_infused_redux.lava_infuser_iron", "Iron Lava-Infuser");
+        add("block.lava_infused_redux.lava_infuser_gold", "Golden Lava-Infuser");
+        add("block.lava_infused_redux.lava_infuser_diamond", "Diamond Lava-Infuser");
 
         // Lava-Infused materials: names mirror the vanilla counterparts' display names
         // ("Lapis Lazuli Ore" but "Block of Lapis", "Iron Ingot") with the Lava-Infused
@@ -89,6 +98,10 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.container.crusher_iron", "Iron Crusher");
         add("lava_infused_redux.container.crusher_gold", "Golden Crusher");
         add("lava_infused_redux.container.crusher_diamond", "Diamond Crusher");
+        add("lava_infused_redux.container.infuser", "Infuser");
+        add("lava_infused_redux.container.infuser_iron", "Iron Infuser");
+        add("lava_infused_redux.container.infuser_gold", "Golden Infuser");
+        add("lava_infused_redux.container.infuser_diamond", "Diamond Infuser");
 
         // crusher GUI stats fly-out
         add("lava_infused_redux.gui.crusher.info", "Toggle crusher stats");
@@ -114,6 +127,16 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.gui.furnace.fuel_adjustment.on", "Fuel: balanced");
         add("lava_infused_redux.gui.furnace.fuel_adjustment.off", "Fuel: speed bonus");
 
+        // infuser GUI stats fly-out
+        add("lava_infused_redux.gui.infuser.info", "Toggle infuser stats");
+        add("lava_infused_redux.gui.infuser.stats", "Infuser Stats");
+        add("lava_infused_redux.gui.infuser.speed", "Speed: %s%%");
+        add("lava_infused_redux.gui.infuser.items_left", "Items left: %s");
+        add("lava_infused_redux.gui.infuser.fuel_time", "Fuel left: %ss");
+        add("lava_infused_redux.gui.infuser.cook_time", "Time/item: %ss");
+        add("lava_infused_redux.gui.infuser.fuel_adjustment.on", "Fuel: balanced");
+        add("lava_infused_redux.gui.infuser.fuel_adjustment.off", "Fuel: speed bonus");
+
         // Jade tooltips
         add("lava_infused_redux.jade.speed", "Smelting speed: %s%%");
         add("lava_infused_redux.jade.items_left", "Items left to smelt: %s");
@@ -121,6 +144,9 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jade.crusher.speed", "Crushing speed: %s%%");
         add("lava_infused_redux.jade.crusher.items_left", "Items left to crush: %s");
         add("lava_infused_redux.jade.crusher.fuel_time", "Fuel remaining: %ss");
+        add("lava_infused_redux.jade.infuser.speed", "Infusing speed: %s%%");
+        add("lava_infused_redux.jade.infuser.items_left", "Items left to infuse: %s");
+        add("lava_infused_redux.jade.infuser.fuel_time", "Fuel remaining: %ss");
 
         // JEI categories and fuel tooltips
         add("lava_infused_redux.jei.category.fuels.base", "Lava-Infused Furnace Fuels");
@@ -131,13 +157,18 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jei.category.crusher_fuels.iron", "Iron Crusher Fuels");
         add("lava_infused_redux.jei.category.crusher_fuels.gold", "Golden Crusher Fuels");
         add("lava_infused_redux.jei.category.crusher_fuels.diamond", "Diamond Crusher Fuels");
+        add("lava_infused_redux.jei.category.infuser_fuels.base", "Infuser Fuels");
+        add("lava_infused_redux.jei.category.infuser_fuels.iron", "Iron Infuser Fuels");
+        add("lava_infused_redux.jei.category.infuser_fuels.gold", "Golden Infuser Fuels");
+        add("lava_infused_redux.jei.category.infuser_fuels.diamond", "Diamond Infuser Fuels");
         add("lava_infused_redux.jei.fuel.base_time", "Base burn time: %s ticks");
         add("lava_infused_redux.jei.fuel.adjusted_time", "Burn time in this machine: %s ticks");
         add("lava_infused_redux.jei.fuel.items_per_fuel", "Items processed per fuel: %s");
         add("lava_infused_redux.jei.fuel.bonus_note", "Bonus fuel: runs %s%% faster and rolls bonus outputs");
         add("lava_infused_redux.jei.category.crushing", "Crushing");
+        add("lava_infused_redux.jei.category.infusing", "Infusing");
 
-        // JEI description pages (press i on an item): seven themed pages. The texts live
+        // JEI description pages (press i on an item): eight themed pages. The texts live
         // in JeiDescriptions so the lang entries and the pages' fallback text are the
         // same strings defined in exactly one place.
         JeiDescriptions.langEntries().forEach((suffix, text) ->
@@ -161,6 +192,12 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.configuration.goldCrusherSpeedPercent", "Golden Crusher Speed (%)");
         add("lava_infused_redux.configuration.diamondCrusherSpeedPercent", "Diamond Crusher Speed (%)");
         add("lava_infused_redux.configuration.adjustCrusherFuelToSpeed", "Adjust Crusher Fuel to Speed");
+        add("lava_infused_redux.configuration.infusers", "Infusers");
+        add("lava_infused_redux.configuration.baseInfuserSpeedPercent", "Base Infuser Speed (%)");
+        add("lava_infused_redux.configuration.ironInfuserSpeedPercent", "Iron Infuser Speed (%)");
+        add("lava_infused_redux.configuration.goldInfuserSpeedPercent", "Golden Infuser Speed (%)");
+        add("lava_infused_redux.configuration.diamondInfuserSpeedPercent", "Diamond Infuser Speed (%)");
+        add("lava_infused_redux.configuration.adjustInfuserFuelToSpeed", "Adjust Infuser Fuel to Speed");
     }
 
     /** "raw material name" style id -> "Raw Material" display text. */

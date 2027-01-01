@@ -19,6 +19,25 @@ summary — keep `Unreleased` current and fold it into a version section when co
   twice as long at any given setting.
 
 ### Added
+- **Lava-Infusers** — four new tiers of smooth-stone machine (Lava-Infuser, Iron, Golden and
+  Diamond Lava-Infuser at 100/125/150/175% configurable speed) that **infuse** vanilla Coal,
+  Redstone, Lapis Lazuli, Diamond and Iron/Gold ingots into their glowing Lava-Infused copies.
+  Infusers run only the new data-driven `lava_infused_redux:infusing` recipe type — never
+  standard smelting — and are deliberately slow: 800 ticks per item at the base tier, so one
+  coal powers **2 infusions** where a vanilla furnace smelts 8 (fuel burn still scales with
+  speed by default, so every tier keeps the 2-per-coal pace). Furnace-shaped machinery: bonus
+  output slot, Lava-Infused Coal bonus fuel (extended burn, +25% while burning, 10% second
+  output), hopper I/O, stats fly-out, and JEI — an "Infusing" category, per-tier fuel lists,
+  clickable arrow/flame, a themed description page, and Jade tooltips (speed, items left,
+  fuel time and the bonus-fuel line) like the other machines. The base is crafted from a ring of
+  new **Lava-Infused Smooth Stone** (the smelted form of Lava-Infused Stone) around a
+  Lava-Infused Redstone; upgrades add Lava-Infused Redstone plus the tier's Lava-Infused
+  storage blocks. Veined smooth-stone textures are colour-graded per tier with the furnace
+  face cut into the front; the base tier's faces tile seamlessly with placed Smooth Stone.
+  An in-world gametest covers placement, the bonus slot, recipe resolution and a live
+  coal-fired infusion on the tick loop — the Lava-Infused result must appear and the input
+  must be consumed. (Base-recipe centre note: the design's "Lava-Infused Redstone Dust" is
+  the existing Lava-Infused Redstone item — the mod has no separate redstone dust.)
 - Lava-Infused materials: **Coal, Redstone, Lapis Lazuli and Diamond** each as a glowing,
   veined ore block, a material item, and a storage block — exact copies of the vanilla
   counterparts (same hardness, tool tier, drop counts and Fortune/silk behaviour). All are
@@ -39,6 +58,21 @@ summary — keep `Unreleased` current and fold it into a version section when co
   while it is active.
 - Animated Lava-Infused textures for all 12 new blocks/items (same 48-frame vein pipeline;
   item icons mask the veins to each item's shape).
+
+### Fixed
+- **The Crushing and Infusing JEI tabs were empty in a running game.** Those categories
+  read the custom recipes back out of NeoForge's client recipe resync — but 26.1 only sends
+  a recipe type to clients when the mod opts into it via `OnDatapackSyncEvent.sendRecipes(…)`,
+  which we never did, so the client-side recipe map never contained a single crushing or
+  infusing recipe and no amount of `/jei reload` could fill the tabs. The mod now opts both
+  custom types into that sync (join and datapack reload), and JEI — which itself reloads on
+  the resync — shows both categories' recipes as soon as the player enters a world.
+- **JEI description pages were hard to read.** The page body was styled light grey, which
+  nearly vanished against JEI's light grey info panel; the body now renders in the default
+  dark text colour (the gold titles are unchanged).
+- **Machine info fly-outs could draw text outside the panel.** Long lines — the Lava-Infused
+  Coal bonus line above all — now word-wrap inside the fly-out width on the furnace, crusher
+  and infuser screens.
 
 ### Fixed
 - **Crusher recipes now show in JEI.** The `lava_infused_redux:crushing` recipe type —

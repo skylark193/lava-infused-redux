@@ -22,6 +22,11 @@ import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 import com.skylark193.lava_infused_redux.gametest.ModGameTests;
+import com.skylark193.lava_infused_redux.infuser.InfusingRecipe;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserBlock;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserBlockEntity;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserMenu;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
 import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 import com.skylark193.lava_infused_redux.material.LavaInfusedToolTier;
 import com.skylark193.lava_infused_redux.material.ToolKind;
@@ -49,6 +54,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -80,6 +86,10 @@ public class LavaInfusedRedux {
             BLOCKS.registerSimpleBlock("lava_infused_deepslate", p -> glowingCopy(Blocks.DEEPSLATE));
     public static final DeferredBlock<Block> LAVA_INFUSED_COBBLED_DEEPSLATE =
             BLOCKS.registerSimpleBlock("lava_infused_cobbled_deepslate", p -> glowingCopy(Blocks.COBBLED_DEEPSLATE));
+    // Veined, glowing smooth stone: the smelted form of Lava-Infused stone (datagen recipe)
+    // and the crafting body of the Lava-Infuser machines below.
+    public static final DeferredBlock<Block> LAVA_INFUSED_SMOOTH_STONE =
+            BLOCKS.registerSimpleBlock("lava_infused_smooth_stone", p -> glowingCopy(Blocks.SMOOTH_STONE));
 
     public static final DeferredItem<BlockItem> LAVA_INFUSED_STONE_ITEM =
             ITEMS.registerSimpleBlockItem("lava_infused_stone", LAVA_INFUSED_STONE);
@@ -89,6 +99,8 @@ public class LavaInfusedRedux {
             ITEMS.registerSimpleBlockItem("lava_infused_deepslate", LAVA_INFUSED_DEEPSLATE);
     public static final DeferredItem<BlockItem> LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM =
             ITEMS.registerSimpleBlockItem("lava_infused_cobbled_deepslate", LAVA_INFUSED_COBBLED_DEEPSLATE);
+    public static final DeferredItem<BlockItem> LAVA_INFUSED_SMOOTH_STONE_ITEM =
+            ITEMS.registerSimpleBlockItem("lava_infused_smooth_stone", LAVA_INFUSED_SMOOTH_STONE);
 
     // Lava-Infused materials (coal/redstone/lapis/diamond): ore, item and storage block,
     // each an exact copy of its vanilla counterpart plus the glowingCopy lava light and our
@@ -238,6 +250,15 @@ public class LavaInfusedRedux {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<CrushingRecipe>> CRUSHING_SERIALIZER =
             RECIPE_SERIALIZERS.register("crushing", () -> CrushingRecipe.SERIALIZER);
 
+    // Custom recipe type for the Lava-Infusers: an AbstractCookingRecipe flavour so the
+    // furnace-shaped infuser machinery (block entity/menu) applies unchanged, and so only
+    // infuser block entities query it. Datapack authors can add their own infusing recipes
+    // with type "lava_infused_redux:infusing".
+    public static final DeferredHolder<RecipeType<?>, RecipeType<InfusingRecipe>> INFUSING =
+            RECIPE_TYPES.register("infusing", () -> RecipeType.simple(id("infusing")));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<InfusingRecipe>> INFUSING_SERIALIZER =
+            RECIPE_SERIALIZERS.register("infusing", () -> InfusingRecipe.SERIALIZER);
+
     // Tiered Lava-Infused furnaces: identical behaviour to the vanilla furnace (properties
     // are a full copy, including the light-when-lit function) but smelting at a tier speed
     // configurable from 100% to 400% (see Config.furnaceSpeed). The id overload re-binds the
@@ -292,6 +313,86 @@ public class LavaInfusedRedux {
             ITEMS.registerSimpleBlockItem(CrusherTier.GOLD.blockName(), LAVA_CRUSHER_GOLD);
     public static final DeferredItem<BlockItem> LAVA_CRUSHER_DIAMOND_ITEM =
             ITEMS.registerSimpleBlockItem(CrusherTier.DIAMOND.blockName(), LAVA_CRUSHER_DIAMOND);
+
+    // Tiered Lava-Infusers: furnace-shaped machines that process only the mod's infusing
+    // recipes (vanilla items -> their Lava-Infused versions), at a tier speed configurable
+    // from 100% to 400% (see Config.infuserSpeed). Deliberately slow: the base tier takes
+    // 800 ticks per item, so one coal infuses 2 items where a vanilla furnace smelts 8.
+    // Properties are a full vanilla-furnace copy (like the Lava-Infused furnaces) so the
+    // LIT state lights them at 13 while running.
+    public static final DeferredBlock<LavaInfuserBlock> LAVA_INFUSER =
+            BLOCKS.register(LavaInfuserTier.BASE.blockName(),
+                    id -> new LavaInfuserBlock(LavaInfuserTier.BASE, furnaceProperties(id)));
+    public static final DeferredBlock<LavaInfuserBlock> LAVA_INFUSER_IRON =
+            BLOCKS.register(LavaInfuserTier.IRON.blockName(),
+                    id -> new LavaInfuserBlock(LavaInfuserTier.IRON, furnaceProperties(id)));
+    public static final DeferredBlock<LavaInfuserBlock> LAVA_INFUSER_GOLD =
+            BLOCKS.register(LavaInfuserTier.GOLD.blockName(),
+                    id -> new LavaInfuserBlock(LavaInfuserTier.GOLD, furnaceProperties(id)));
+    public static final DeferredBlock<LavaInfuserBlock> LAVA_INFUSER_DIAMOND =
+            BLOCKS.register(LavaInfuserTier.DIAMOND.blockName(),
+                    id -> new LavaInfuserBlock(LavaInfuserTier.DIAMOND, furnaceProperties(id)));
+
+    public static final DeferredItem<BlockItem> LAVA_INFUSER_ITEM =
+            ITEMS.registerSimpleBlockItem(LavaInfuserTier.BASE.blockName(), LAVA_INFUSER);
+    public static final DeferredItem<BlockItem> LAVA_INFUSER_IRON_ITEM =
+            ITEMS.registerSimpleBlockItem(LavaInfuserTier.IRON.blockName(), LAVA_INFUSER_IRON);
+    public static final DeferredItem<BlockItem> LAVA_INFUSER_GOLD_ITEM =
+            ITEMS.registerSimpleBlockItem(LavaInfuserTier.GOLD.blockName(), LAVA_INFUSER_GOLD);
+    public static final DeferredItem<BlockItem> LAVA_INFUSER_DIAMOND_ITEM =
+            ITEMS.registerSimpleBlockItem(LavaInfuserTier.DIAMOND.blockName(), LAVA_INFUSER_DIAMOND);
+
+    // Same EnumMap pattern as the furnaces and crushers: filled in a static block because
+    // the entity factory lambdas reference the holders (legal only once the fields are assigned).
+    private static final Map<LavaInfuserTier, DeferredHolder<BlockEntityType<?>,
+            BlockEntityType<LavaInfuserBlockEntity>>> INFUSER_BE_TYPES = new EnumMap<>(LavaInfuserTier.class);
+    private static final Map<LavaInfuserTier, DeferredHolder<MenuType<?>,
+            MenuType<LavaInfuserMenu>>> INFUSER_MENU_TYPES = new EnumMap<>(LavaInfuserTier.class);
+
+    static {
+        for (final LavaInfuserTier tier : LavaInfuserTier.values()) {
+            INFUSER_BE_TYPES.put(tier, BLOCK_ENTITY_TYPES.register(tier.blockName(), () ->
+                    new BlockEntityType<LavaInfuserBlockEntity>(
+                            (pos, state) -> new LavaInfuserBlockEntity(
+                                    INFUSER_BE_TYPES.get(tier).get(), pos, state, tier),
+                            Set.of(infuserBlockFor(tier).get()))));
+            INFUSER_MENU_TYPES.put(tier, MENUS.register(tier.blockName(), () -> IMenuTypeExtension.create(
+                    (containerId, inventory, buf) -> {
+                        final BlockPos pos = buf.readBlockPos();
+                        final BlockEntity blockEntity = inventory.player.level().getBlockEntity(pos);
+                        if (blockEntity instanceof LavaInfuserBlockEntity infuser) {
+                            return new LavaInfuserMenu(containerId, inventory, infuser);
+                        }
+                        return new LavaInfuserMenu(containerId, inventory, tier);
+                    })));
+        }
+    }
+
+    public static DeferredBlock<LavaInfuserBlock> infuserBlockFor(final LavaInfuserTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_INFUSER;
+            case IRON -> LAVA_INFUSER_IRON;
+            case GOLD -> LAVA_INFUSER_GOLD;
+            case DIAMOND -> LAVA_INFUSER_DIAMOND;
+        };
+    }
+
+    public static DeferredItem<BlockItem> infuserItemFor(final LavaInfuserTier tier) {
+        return switch (tier) {
+            case BASE -> LAVA_INFUSER_ITEM;
+            case IRON -> LAVA_INFUSER_IRON_ITEM;
+            case GOLD -> LAVA_INFUSER_GOLD_ITEM;
+            case DIAMOND -> LAVA_INFUSER_DIAMOND_ITEM;
+        };
+    }
+
+    public static BlockEntityType<LavaInfuserBlockEntity> infuserBlockEntityTypeFor(final LavaInfuserTier tier) {
+        return INFUSER_BE_TYPES.get(tier).get();
+    }
+
+    public static MenuType<LavaInfuserMenu> infuserMenuTypeFor(final LavaInfuserTier tier) {
+        return INFUSER_MENU_TYPES.get(tier).get();
+    }
 
     // Filled in the static block below; the entity factory lambdas reference the holders,
     // which is only legal once the fields are being assigned (not in an initializer).
@@ -433,6 +534,7 @@ public class LavaInfusedRedux {
                         output.accept(LAVA_INFUSED_COBBLESTONE_ITEM.get());
                         output.accept(LAVA_INFUSED_DEEPSLATE_ITEM.get());
                         output.accept(LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM.get());
+                        output.accept(LAVA_INFUSED_SMOOTH_STONE_ITEM.get());
                         // Lava-Infused materials: ores, then their raw ores/items, then storage
                         // blocks (dusts ride in with the auto-detected dust loop below)
                         for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
@@ -453,6 +555,9 @@ public class LavaInfusedRedux {
                         output.accept(LAVA_FURNACE_DIAMOND_ITEM.get());
                         for (final CrusherTier tier : CrusherTier.values()) {
                             output.accept(crusherItemFor(tier).get());
+                        }
+                        for (final LavaInfuserTier tier : LavaInfuserTier.values()) {
+                            output.accept(infuserItemFor(tier).get());
                         }
                         // dusts this mod registered itself (auto-detected materials); reused
                         // cross-mod dusts stay in their own mods' tabs
@@ -480,6 +585,11 @@ public class LavaInfusedRedux {
         DustItems.registerOn(modEventBus);
         DustRecipeJsons.registerOn(NeoForge.EVENT_BUS);
 
+        // 26.1 syncs no recipe objects to clients by default (display data only); NeoForge
+        // sends the full recipes of only the types we opt into here, which the JEI plugin
+        // reads back to fill the Crushing and Infusing categories
+        NeoForge.EVENT_BUS.addListener(LavaInfusedRedux::onDatapackSync);
+
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
@@ -491,6 +601,18 @@ public class LavaInfusedRedux {
         if (GameTestHooks.isGametestEnabled()) {
             modEventBus.addListener(ModGameTests::register);
         }
+    }
+
+    /**
+     * 26.1's vanilla client never receives recipe objects — only display data — so
+     * NeoForge sends the real recipes of exactly the recipe types a mod opts into on
+     * this event (fires on join and on every datapack reload). Our JEI plugin listens
+     * for the resulting {@code RecipesReceivedEvent} to fill the Crushing and Infusing
+     * categories, so both custom types must be opted into here; without this, the two
+     * categories sit empty no matter how often the player runs /jei reload.
+     */
+    private static void onDatapackSync(final OnDatapackSyncEvent event) {
+        event.sendRecipes(CRUSHING.get(), INFUSING.get());
     }
 
     // Copies all vanilla block behaviour (hardness, resistance, map colour, tool requirements,

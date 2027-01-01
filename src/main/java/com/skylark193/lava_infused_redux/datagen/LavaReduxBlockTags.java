@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
 import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 
 import net.minecraft.core.HolderLookup;
@@ -33,12 +34,15 @@ public final class LavaReduxBlockTags extends IntrinsicHolderTagsProvider<Block>
                 .add(LavaInfusedRedux.LAVA_INFUSED_STONE.get(),
                         LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get(),
                         LavaInfusedRedux.LAVA_INFUSED_DEEPSLATE.get(),
-                        LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get());
+                        LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get(),
+                        LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get());
         this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL)
                 .add(LavaInfusedRedux.LAVA_INFUSED_STONE.get(),
                         LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get(),
                         LavaInfusedRedux.LAVA_INFUSED_DEEPSLATE.get(),
-                        LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get());
+                        LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get(),
+                        // vanilla smooth stone is in incorrect_for_wooden_tool too
+                        LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get());
 
         // furnaces: pickaxe-minable, and like the vanilla furnace require the correct
         // tool to drop — never lost without a pickaxe
@@ -51,6 +55,12 @@ public final class LavaReduxBlockTags extends IntrinsicHolderTagsProvider<Block>
         for (final CrusherTier tier : CrusherTier.values()) {
             this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.crusherBlockFor(tier).get());
             this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.crusherBlockFor(tier).get());
+        }
+
+        // infusers: same tool behaviour as the furnaces and crushers (stone pickaxe minimum)
+        for (final LavaInfuserTier tier : LavaInfuserTier.values()) {
+            this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(LavaInfusedRedux.infuserBlockFor(tier).get());
+            this.tag(BlockTags.INCORRECT_FOR_WOODEN_TOOL).add(LavaInfusedRedux.infuserBlockFor(tier).get());
         }
 
         // Lava-Infused ores/storage: pickaxe-minable, with the same tier requirements as

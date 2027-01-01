@@ -8,6 +8,9 @@ import com.skylark193.lava_infused_redux.crusher.CrusherBlockEntity;
 import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
+import com.skylark193.lava_infused_redux.infuser.InfusingRecipe;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserBlockEntity;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserMenu;
 import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 import com.skylark193.lava_infused_redux.material.LavaInfusedToolTier;
 import com.skylark193.lava_infused_redux.material.ToolKind;
@@ -62,6 +65,11 @@ public final class ModGameTests {
                 new IronGoldContentTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("infuser_content"),
+                new InfuserContentTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        // the run() below ticks the machine through a real 800-tick infusion
+                        1000, 0, true)));
     }
 
     private static final class FurnaceBonusSlotTest extends BaseCodeTest {
@@ -272,6 +280,87 @@ public final class ModGameTests {
                                     .is(LavaInfusedRedux.itemFor(LavaInfusedMaterial.GOLD).get()),
                     "lava-infused gold dust should blast into the lava-infused gold ingot");
             helper.succeed();
+        }
+    }
+
+    /**
+     * Infuser content checks: placement builds the block entity with its bonus slot and
+     * the menu's synced data (40 slots), infusing recipes resolve (vanilla iron ingot →
+     * Lava-Infused iron ingot at 800 ticks / 2-per-coal), and the Lava-Infused Smooth Stone
+     * smelt resolves. Guards the whole infuser feature against the registration/machinery
+     * mistakes the furnace tests already guard against.
+     */
+    private static final class InfuserContentTest extends BaseCodeTest {
+        InfuserContentTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+
+            final BlockPos pos = new BlockPos(1, 1, 0);
+            helper.setBlock(pos, LavaInfusedRedux.LAVA_INFUSER.get().defaultBlockState());
+            final BlockEntity blockEntity = level.getBlockEntity(helper.absolutePos(pos));
+            if (!(blockEntity instanceof LavaInfuserBlockEntity infuser)) {
+                helper.fail("placing a Lava-Infuser should create its block entity", pos);
+                return;
+            }
+            helper.assertTrue(infuser.getContainerSize() == LavaInfuserBlockEntity.SLOT_BONUS + 1,
+                    "infuser should carry a fourth bonus output slot");
+            helper.assertTrue(!infuser.canPlaceItem(LavaInfuserBlockEntity.SLOT_BONUS, new ItemStack(Items.COAL)),
+                    "the infuser bonus slot must never accept inserted items");
+            final AbstractContainerMenu menu = new LavaInfuserMenu(
+                    0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), infuser);
+            helper.assertTrue(menu.slots.size() == 40,
+                    "infuser menu should expose 3 machine + 36 player + 1 bonus slots");
+
+            // infusing recipes resolve: vanilla iron ingot -> Lava-Infused iron ingot
+            final var recipeManager = level.recipeAccess();
+            final var infusingType = LavaInfusedRedux.INFUSING.get();
+            final var infuseInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
+                    new ItemStack(Items.IRON_INGOT));
+            final var infuse = recipeManager.getRecipeFor(infusingType, infuseInput, level);
+            if (infuse.isEmpty()) {
+                helper.fail("a vanilla iron ingot should match an infusing recipe", pos);
+                return;
+            }
+            helper.assertTrue(infuse.get().value().assemble(infuseInput)
+                            .is(LavaInfusedRedux.itemFor(LavaInfusedMaterial.IRON).get()),
+                    "infusing an iron ingot should give the Lava-Infused iron ingot");
+            helper.assertTrue(infuse.get().value().cookingTime() == InfusingRecipe.DEFAULT_COOKING_TIME,
+                    "infusing recipes should take 800 ticks (2 per coal at base speed)");
+
+            // an infuser must NOT accept standard smelting: an ore only resolves in SMELTING,
+            // never in INFUSING
+            final var oreInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
+                    new ItemStack(LavaInfusedRedux.oreItemFor(LavaInfusedMaterial.IRON).get()));
+            helper.assertTrue(recipeManager.getRecipeFor(infusingType, oreInput, level).isEmpty(),
+                    "an infusing machine should never match a smelting-only ingredient");
+
+            // Lava-Infused Smooth Stone smelt resolves from Lava-Infused Stone
+            final var smoothInput = new net.minecraft.world.item.crafting.SingleRecipeInput(
+                    new ItemStack(LavaInfusedRedux.LAVA_INFUSED_STONE.get()));
+            final var smooth = recipeManager.getRecipeFor(
+                    net.minecraft.world.item.crafting.RecipeType.SMELTING, smoothInput, level);
+            helper.assertTrue(smooth.isPresent()
+                            && smooth.get().value().assemble(smoothInput)
+                                    .is(LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE_ITEM.get()),
+                    "Lava-Infused Stone should smelt into Lava-Infused Smooth Stone");
+
+            // run a real infusion on the tick loop: one coal (1600 fuel-ticks, adjusted
+            // 1:1 at base speed) powers exactly 2 infusions (1600 * 100/100 / 800 == 2),
+            // so the first Lava-Infused iron ingot must appear inside the 1000-tick
+            // budget. The input-consumption half is the regression guard: vanilla's
+            // burn() shrinks the input, and a clone that forgets it would infuse one
+            // ingot forever.
+            infuser.setItem(LavaInfuserBlockEntity.SLOT_INPUT, new ItemStack(Items.IRON_INGOT), false);
+            infuser.setItem(LavaInfuserBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL), false);
+            helper.succeedWhen(() -> {
+                helper.assertContainerContains(pos, LavaInfusedRedux.itemFor(LavaInfusedMaterial.IRON).get());
+                helper.assertTrue(infuser.countItem(Items.IRON_INGOT) == 0,
+                        "an infusion must consume exactly one input, not run on it forever");
+            });
         }
     }
 

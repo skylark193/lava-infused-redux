@@ -2,8 +2,10 @@ package com.skylark193.lava_infused_redux;
 
 import com.skylark193.lava_infused_redux.client.CrusherScreen;
 import com.skylark193.lava_infused_redux.client.LavaFurnaceScreen;
+import com.skylark193.lava_infused_redux.client.LavaInfuserScreen;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -22,13 +24,16 @@ public class LavaInfusedReduxClient {
         // Do not forget to add translations for your config options to the en_us.json file.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 
-        // Bind the furnace and crusher screens to each tier's menu type.
+        // Bind the furnace, crusher and infuser screens to each tier's menu type.
         modEventBus.addListener((RegisterMenuScreensEvent event) -> {
             for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
                 event.register(LavaInfusedRedux.menuTypeFor(tier), LavaFurnaceScreen::new);
             }
             for (final CrusherTier tier : CrusherTier.values()) {
                 event.register(LavaInfusedRedux.crusherMenuTypeFor(tier), CrusherScreen::new);
+            }
+            for (final LavaInfuserTier tier : LavaInfuserTier.values()) {
+                event.register(LavaInfusedRedux.infuserMenuTypeFor(tier), LavaInfuserScreen::new);
             }
         });
     }

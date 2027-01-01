@@ -83,6 +83,13 @@ PRESETS = {
         base="cobbled_deepslate", seed=1102, branches=(3, 5), width=1.05, wander=0.5, h_prob=0.35,
         ramp=((45, 11, 4), (120, 35, 10), (190, 70, 19), (230, 135, 52)),
     ),
+    # smelted Lava-Infused Stone; the ramp and vein parameters are shared with the base
+    # Lava-Infuser's sides/top (tools/lavavein/make_infusers.py), which re-runs this exact
+    # seed/width/branches/h_prob so base-infuser faces tile seamlessly with this block
+    "lava-infused-smooth-stone": dict(
+        base="smooth_stone", seed=1717, branches=(3, 5), width=1.05, wander=0.5, h_prob=0.35,
+        ramp=((48, 12, 5), (125, 38, 11), (195, 75, 20), (232, 140, 55)),
+    ),
     # ---- Lava-Infused ores: veins flow through the vanilla ore texture (the ore blobs
     # themselves are kept, the veins just flow over/around them; torus keeps tiling).
     "lava-infused-coal-ore": dict(
