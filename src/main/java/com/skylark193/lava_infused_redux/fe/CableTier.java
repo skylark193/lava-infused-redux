@@ -1,10 +1,11 @@
 package com.skylark193.lava_infused_redux.fe;
 
 /**
- * The four Lava-Infused Energy Cable tiers: zero-buffer conductors that carry FE from
- * generators to whatever is connected. The base tier moves 1,024 FE/t and every tier
- * upgrade doubles it (1024/2048/4096/8192 FE/t) — a per-tier config option. Cables also
- * cycle {@link CableTransferMode}s (First Found / Round-Robin / Random Fill) with a
+ * The four Lava-Infused Energy Cable tiers: conductors that carry FE from generators to
+ * whatever is connected, pooling a shared {@link CableNetwork} buffer of 2× their
+ * transfer rate per cable. The base tier moves 1,024 FE/t and every tier upgrade doubles
+ * it (1024/2048/4096/8192 FE/t) — a per-tier config option. Cables also cycle
+ * {@link CableTransferMode}s (First Found / Round-Robin / Random Fill) with a
  * sneak right-click.
  */
 public enum CableTier {

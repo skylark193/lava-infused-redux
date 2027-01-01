@@ -6,21 +6,26 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Per-face Forge Energy role for generators and batteries, cycled in-world by
- * sneak-right-clicking a face. One value per side, persisted with the block entity.
+ * sneak-right-clicking a face or clicking the face row in the GUI's side configuration
+ * fly-out. One value per side, persisted with the block entity.
  *
  * <ul>
  *   <li>{@link #INPUT}: the face accepts energy pushed into it (up to the tier's
  *       transfer rate); pushing out of this face is refused.</li>
  *   <li>{@link #OUTPUT}: the face supplies energy — the machine pushes into adjacent
- *       handlers each tick, and adjacent handlers may also extract through it;
- *       pushing energy <i>into</i> this face is refused.</li>
+ *       handlers (cables, batteries, other mods' machines) each tick, and adjacent
+ *       handlers may also extract through it; pushing energy <i>into</i> this face is
+ *       refused.</li>
  *   <li>{@link #OFF}: the face exposes no energy handler at all.</li>
  *   <li>{@link #IN_OUT}: the face both accepts pushes and lets neighbours extract.
- *       Safeguard: the machine's own per-tick push (generators/batteries) only ever
- *       uses pure {@link #OUTPUT} faces, and a battery's loop-free rule still applies
- *       on top — an IN_OUT face can feed an adjacent machine or item but never puts
- *       the block back onto a cable network it is part of.</li>
+ *       Batteries default to this. Safeguard: a block's own per-tick push only ever
+ *       uses pure {@link #OUTPUT} faces, so an IN_OUT face receives and answers
+ *       extraction but never actively feeds the network it sits on.</li>
  * </ul>
+ *
+ * <p><b>Generators only ever use {@link #OUTPUT} and {@link #OFF}</b> — a generator is
+ * a source, never a sink; its faces refuse every incoming insert regardless of mode
+ * (saved INPUT/IN_OUT faces are normalised to OUTPUT on load).</p>
  *
  * <p>Ordinal order is load-bearing: the per-face config is packed two bits per side
  * (see {@link #pack}), so the four modes must keep these four
@@ -32,7 +37,7 @@ public enum EnergyIoMode {
     OFF,
     IN_OUT;
 
-    /** The next mode in the click cycle: INPUT → OUTPUT → IN_OUT → OFF → INPUT. */
+    /** The next mode in the battery click cycle: INPUT → OUTPUT → IN_OUT → OFF → INPUT. */
     public EnergyIoMode next() {
         return switch (this) {
             case INPUT -> OUTPUT;
@@ -40,6 +45,15 @@ public enum EnergyIoMode {
             case IN_OUT -> OFF;
             case OFF -> INPUT;
         };
+    }
+
+    /**
+     * The generator click cycle: OUTPUT → OFF → OUTPUT. Generators are sources only, so
+     * the input-side modes are never offered (any legacy INPUT/IN_OUT face lands back on
+     * OUTPUT from here).
+     */
+    public EnergyIoMode outputOnlyNext() {
+        return this == OUTPUT ? OFF : OUTPUT;
     }
 
     /** True when this face may receive energy from a neighbour. */
@@ -80,5 +94,10 @@ public enum EnergyIoMode {
         for (int i = 0; i < into.length; i++) {
             into[i] = fromPacked(packed, i);
         }
+    }
+
+    /** The packed value of a fresh six-face config with every face set to {@code mode}. */
+    public static int packAll(final EnergyIoMode mode) {
+        return pack(new EnergyIoMode[]{mode, mode, mode, mode, mode, mode});
     }
 }

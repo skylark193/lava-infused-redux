@@ -491,7 +491,7 @@ public class LavaInfusedRedux {
     // in) and emit Forge Energy at 128/256/512/1024 FE/t (doubled per tier, all per-tier
     // config), transferring at 2x that. Lava-Infused Coal gives +50% output and burns 50%
     // longer (both per-tier config). Sneak right-click cycles each face's energy role
-    // (INPUT/OUTPUT/OFF); the lightning-bolt top pulses while burning.
+    // (OUTPUT/OFF only — a generator is source-only); the bolt top pulses while burning.
     public static final DeferredBlock<GeneratorBlock> LAVA_GENERATOR =
             BLOCKS.register(GeneratorTier.BASE.blockName(),
                     id -> new GeneratorBlock(GeneratorTier.BASE, feMachineProperties(id)));
@@ -515,10 +515,10 @@ public class LavaInfusedRedux {
             ITEMS.registerSimpleBlockItem(GeneratorTier.DIAMOND.blockName(), LAVA_GENERATOR_DIAMOND);
 
     // Tiered Lava-Infused Batteries: persistent FE buffers (256K..2,048K FE, per-tier
-    // config) that charge from generators through cables and feed adjacent consumers from
-    // their OUTPUT faces. They never push into cables or other batteries, so batteries on
-    // one network cannot loop energy between themselves. The bolt on the sides fills with
-    // the buffer (16 blockstate charge stages).
+    // config) that charge from generators through cables and feed adjacent consumers,
+    // cable networks and other batteries from their OUTPUT faces (faces default to
+    // IN_OUT; every hop is capped by the transfer rate, so battery chains equalise).
+    // The bolt on the sides fills with the buffer (16 blockstate charge stages).
     public static final DeferredBlock<BatteryBlock> LAVA_BATTERY =
             BLOCKS.register(BatteryTier.BASE.blockName(),
                     id -> new BatteryBlock(BatteryTier.BASE, feMachineProperties(id)));
@@ -541,8 +541,10 @@ public class LavaInfusedRedux {
     public static final DeferredItem<BlockItem> LAVA_BATTERY_DIAMOND_ITEM =
             ITEMS.registerSimpleBlockItem(BatteryTier.DIAMOND.blockName(), LAVA_BATTERY_DIAMOND);
 
-    // Tiered Lava-Infused Energy Cables: zero-buffer conductors carrying 1024..8192 FE/t
-    // (doubled per tier, per-tier config). They connect visually and physically to other
+    // Tiered Lava-Infused Energy Cables: conductors carrying 1024..8192 FE/t (doubled
+    // per tier, per-tier config); a connected run shares a buffer of 2x transfer rate
+    // per cable and spends it toward consumers once per tick while charged. They
+    // connect visually and physically to other
     // cables and to any block exposing the FE capability, and cycle a transfer mode
     // (First Found / Round-Robin / Random Fill) with a sneak right-click.
     public static final DeferredBlock<EnergyCableBlock> LAVA_CABLE =

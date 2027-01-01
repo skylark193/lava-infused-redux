@@ -3,6 +3,7 @@ package com.skylark193.lava_infused_redux.compat.jade;
 import java.util.Optional;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.fe.EnergyIoMode;
 import com.skylark193.lava_infused_redux.fe.GeneratorBlock;
 import com.skylark193.lava_infused_redux.fe.GeneratorBlockEntity;
 import com.skylark193.lava_infused_redux.fe.GeneratorBlockEntity.GeneratorStats;
@@ -58,6 +59,7 @@ public final class LavaGeneratorJadePlugin implements IWailaPlugin {
                     ByteBufCodecs.VAR_INT, GeneratorStats::fePerTick,
                     ByteBufCodecs.VAR_INT, GeneratorStats::litTimeRemaining,
                     ByteBufCodecs.VAR_INT, GeneratorStats::transferFePerTick,
+                    ByteBufCodecs.VAR_INT, GeneratorStats::ioPacked,
                     GeneratorStats::new);
         }
 
@@ -88,6 +90,10 @@ public final class LavaGeneratorJadePlugin implements IWailaPlugin {
             }
             tooltip.add(Component.translatable("lava_infused_redux.jade.fe.transfer",
                     generator.transferFePerTick()));
+            final var side = accessor.getSide();
+            tooltip.add(Component.translatable("lava_infused_redux.jade.fe.face_mode",
+                    Component.translatable("lava_infused_redux.fe.face." + side.getName()),
+                    EnergyIoMode.fromPacked(generator.ioPacked(), side.ordinal()).displayName()));
         }
 
         @Override

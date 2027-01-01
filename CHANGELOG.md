@@ -10,14 +10,48 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Added
+- **Batteries can charge batteries** — directly (an Out face against a neighbouring
+  battery) and through cables (Out face → cable network → the next battery), so players
+  can chain networks: generators → battery → cables → battery → machines. Every hop is
+  capped by the tier transfer rate, so linked batteries equalise instead of
+  circulating energy around a loop — no per-tick spinning, no runaway.
+- **Cable runs now share a network energy buffer**: every cable in a connected run adds
+  2× its transfer rate to one shared FE pool that drains toward attached consumers once
+  per tick while it holds anything, so long runs ride out bursts without a battery at
+  every drop-off. The pool is a small int ledger with a self-scheduling distribution
+  tick that idles out when empty (zero cost while idle; cheaper than the old
+  per-insert wave); it survives chunk unloads and is conserved across split/merge, is
+  extractable by other mods, and shows as a **Network buffer** line in the cable's
+  Jade tooltip.
+- **Generator GUI burn-time indicator**: while fuel is lit, the remaining burn seconds
+  print beside the flame in the main GUI — no need to open the stats fly-out.
+- **Jade shows the looked-at face's mode** on generators and batteries (new
+  "Looking at <face> face: <mode>" line); cable tooltips gain the network buffer line.
+- **Fly-out panels remember their open/closed state** across GUI re-opens, for every
+  machine in the mod (furnace, crusher, infuser, generators, batteries — both the stats
+  and the side-configuration fly-outs): open one, leave the GUI, and it's still open
+  when you come back, until you close it yourself.
+- **Generator internal buffer raised to 10× transfer** (base tier 512 → 2,560 FE; the
+  whole ladder now 2,560/5,120/10,240/20,480 FE).
 - **Face configuration moved into a side configuration fly-out** on the generator and
   battery GUIs. The six face buttons are gone from the panel itself; an "s" button beside
   the "i" stats button opens a fly-out listing all six faces with their mode, a
   mode-coloured chip and — when something is connected — a **preview icon of the block on
   that face** (hovering a row names the connected block; empty faces show a dash).
-  Clicking a row cycles that face In → Out → In/Out → Off, exactly like the old buttons
-  and the in-world sneak-click. The fly-out paints above JEI and its screen area is
-  registered as a JEI exclusion, so the JEI panel can never cover it.
+  Clicking a row cycles that face's mode on the real block, exactly like the in-world
+  sneak-click. The fly-out paints above JEI and its screen area is registered as a JEI
+  exclusion, so the JEI panel can never cover it.
+
+### Changed
+- **All battery faces default to In/Out** (was In) — a freshly placed battery receives
+  and answers extraction on every side out of the box; set the relay side to Out when
+  chaining networks. Cycle order from the default is now In/Out → Off → In → Out.
+- **Generators are source-only: faces offer just Out ⇄ Off.** In and In/Out are no
+  longer selectable (in GUI or in-world sneak-click), every face refuses incoming
+  inserts, and legacy saved/dropped In or In/Out faces normalise to Out on load — a
+  generator can never be back-fed.
+- Side-configuration fly-out footer text (and any long connected-block name) is now
+  ellipsised to fit the panel instead of printing past its edge.
 
 ### Fixed
 - **The generator and battery GUIs were near-black.** They now use the vanilla GUI grey panel
