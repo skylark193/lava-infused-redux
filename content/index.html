@@ -464,17 +464,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#item-tooltips" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Item tooltips
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#mod-compatibility" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -748,17 +737,6 @@
     <span class="md-ellipsis">
       
         Configuration
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#item-tooltips" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Item tooltips
       
     </span>
   </a>
@@ -1251,25 +1229,6 @@ values.</p>
 </div>
 <p>JEI's speed-adjusted fuel lists are computed when JEI loads; after changing speeds or the
    adjustment toggle, run <code>/jei reload</code> to refresh them.</p>
-<h2 id="item-tooltips">Item tooltips<a class="headerlink" href="#item-tooltips" title="Permanent link">&para;</a></h2>
-<p>Every item the mod adds carries built-in info lines on its tooltip (regular inventories
-and JEI alike — no mod required), so the core mechanics are explainable in-game without
-leaving for the wiki:</p>
-<ul>
-<li><strong>Ores</strong> — that they replace 25% of the matching vanilla veins, what they drop (silk /
-  Fortune like vanilla), and both processing routes (smelt → 1 item; crush block → 3).</li>
-<li><strong>Lava-Infused Coal</strong> — its fuel values: vanilla furnaces (as the loaded datapack
-  defines it) and the in-mod bonus (16 items, +25% speed while burning, 10% bonus-output
-  roll — values read from the same constants the machines use).</li>
-<li><strong>Raw ores / dusts</strong> — the full chain: smelt-or-blast targets and crush yields.</li>
-<li><strong>Tools</strong> — the Lava-Infused deltas (+50% durability, +25% mining speed, enchantability
-  22), the vanilla mining level, and the Lava-Infused-only repair rule.</li>
-<li><strong>Furnaces / crushers</strong> — the live configured speed, bonus-slot behaviour, hopper I/O,
-  and (only when JEI is loaded) the clickable GUI hint for recipe/fuel lookups.</li>
-<li><strong>Stone family / storage blocks</strong> — the light-4 glow and the smelt/pack round-trips.</li>
-</ul>
-<p>Speed-dependent lines read the config at render time, so tooltips stay honest after a
-speed change.</p>
 <h2 id="mod-compatibility">Mod compatibility<a class="headerlink" href="#mod-compatibility" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>JEI</strong> (optional): every furnace appears as a smelting catalyst. In the machine GUIs
