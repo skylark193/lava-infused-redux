@@ -10,6 +10,7 @@ import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
 import com.skylark193.lava_infused_redux.fe.BatteryBlockEntity;
 import com.skylark193.lava_infused_redux.fe.BatteryMenu;
 import com.skylark193.lava_infused_redux.fe.BatteryTier;
+import com.skylark193.lava_infused_redux.fe.CableNetwork;
 import com.skylark193.lava_infused_redux.fe.CableTier;
 import com.skylark193.lava_infused_redux.fe.CableTransferMode;
 import com.skylark193.lava_infused_redux.fe.EnergyCableBlock;
@@ -87,8 +88,16 @@ public final class ModGameTests {
                 new FeChainTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
-        event.registerTest(LavaInfusedRedux.id("fe_battery_anti_loop"),
-                new FeBatteryAntiLoopTest(new TestData<>(batch,
+        event.registerTest(LavaInfusedRedux.id("fe_battery_battery_charge"),
+                new FeBatteryBatteryChargeTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("fe_cable_buffer"),
+                new FeCableBufferTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("fe_generator_faces"),
+                new FeGeneratorFacesTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
         event.registerTest(LavaInfusedRedux.id("fe_menus_persistence"),
@@ -404,8 +413,9 @@ public final class ModGameTests {
     /**
      * Forge Energy chain check: a base generator fed coal must push energy through a base
      * cable into a base battery (all default face modes) within the tick budget. Covers
-     * capability registration, the generator's burn/push loop, the cable's zero-buffer
-     * forwarding, and the battery's accepting face in one live end-to-end run.
+     * capability registration, the generator's burn/push loop, the cable network's
+     * buffering + per-tick distribution, and the battery's accepting In/Out face in one
+     * live end-to-end run.
      */
     private static final class FeChainTest extends BaseCodeTest {
         FeChainTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
@@ -441,55 +451,178 @@ public final class ModGameTests {
     }
 
     /**
-     * Anti-looping guard: a charged battery with its cable-facing side set to OUTPUT must
-     * never push into the cable or the second battery behind it, and must not drain. Two
-     * batteries can share a network, but one can never charge the other — the loop-free
-     * rule that keeps cable rings and battery banks stable.
+     * Battery→battery charging (unlocked deliberately): a source battery with an OUTPUT
+     * face charges an adjacent battery directly, and a battery behind a cable run charges
+     * through the network buffer. Both paths must move energy; every hop stays capped by
+     * the tier's transfer budget, so this equalises rather than recirculates.
      */
-    private static final class FeBatteryAntiLoopTest extends BaseCodeTest {
-        FeBatteryAntiLoopTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+    private static final class FeBatteryBatteryChargeTest extends BaseCodeTest {
+        FeBatteryBatteryChargeTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
             super(info);
         }
 
         @Override
         public void run(final GameTestHelper helper) {
+            // direct adjacency: A east=OUTPUT -> B west (default In/Out)
             final BlockPos sourcePos = new BlockPos(0, 1, 0);
-            final BlockPos cablePos = new BlockPos(1, 1, 0);
-            final BlockPos targetPos = new BlockPos(2, 1, 0);
-            helper.setBlock(sourcePos, LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE)
-                    .get().defaultBlockState());
-            helper.setBlock(cablePos, LavaInfusedRedux.cableBlockFor(CableTier.BASE)
-                    .get().defaultBlockState());
-            helper.setBlock(targetPos, LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE)
+            final BlockPos adjacentPos = new BlockPos(1, 1, 0);
+            // cable relay: C east=OUTPUT -> cable -> D (default In/Out)
+            final BlockPos relaySourcePos = new BlockPos(0, 1, 3);
+            final BlockPos relayCablePos = new BlockPos(1, 1, 3);
+            final BlockPos relayTargetPos = new BlockPos(2, 1, 3);
+            for (final BlockPos pos : new BlockPos[]{sourcePos, adjacentPos,
+                    relaySourcePos, relayTargetPos}) {
+                helper.setBlock(pos, LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE)
+                        .get().defaultBlockState());
+            }
+            helper.setBlock(relayCablePos, LavaInfusedRedux.cableBlockFor(CableTier.BASE)
                     .get().defaultBlockState());
 
             final var level = helper.getLevel();
             final var source = level.getBlockEntity(helper.absolutePos(sourcePos));
-            final var target = level.getBlockEntity(helper.absolutePos(targetPos));
+            final var adjacent = level.getBlockEntity(helper.absolutePos(adjacentPos));
+            final var relaySource = level.getBlockEntity(helper.absolutePos(relaySourcePos));
+            final var relayTarget = level.getBlockEntity(helper.absolutePos(relayTargetPos));
             if (!(source instanceof BatteryBlockEntity sourceEntity)
-                    || !(target instanceof BatteryBlockEntity targetEntity)) {
-                helper.fail("placing batteries should create their block entities", targetPos);
+                    || !(adjacent instanceof BatteryBlockEntity adjacentEntity)
+                    || !(relaySource instanceof BatteryBlockEntity relaySourceEntity)
+                    || !(relayTarget instanceof BatteryBlockEntity relayTargetEntity)) {
+                helper.fail("placing batteries/cables should create their block entities", adjacentPos);
                 return;
             }
-            sourceEntity.cycleIoMode(Direction.EAST); // INPUT -> OUTPUT, facing the cable
-            sourceEntity.setEnergyForTesting(10_000);
+            helper.assertTrue(adjacentEntity.ioMode(Direction.WEST) == EnergyIoMode.IN_OUT,
+                    "battery faces should default to In/Out");
 
-            // let the source run many push attempts (base transfer is 256 FE/t, so 40
-            // ticks would be ~10k FE if the anti-loop rule were broken), then assert
-            // nothing moved
-            final int[] checks = {0};
+            sourceEntity.setIoModeForTesting(Direction.EAST, EnergyIoMode.OUTPUT);
+            sourceEntity.setEnergyForTesting(10_000);
+            relaySourceEntity.setIoModeForTesting(Direction.EAST, EnergyIoMode.OUTPUT);
+            relaySourceEntity.setEnergyForTesting(10_000);
+
             helper.succeedWhen(() -> {
-                if (++checks[0] < 4) { // succeedWhen retries every 10 ticks
-                    helper.fail("waiting for the battery to attempt pushes");
-                    return;
-                }
-                helper.assertTrue(targetEntity.getEnergyStored() == 0,
-                        "a battery must never feed a cable or another battery (received "
-                                + targetEntity.getEnergyStored() + " FE)");
-                helper.assertTrue(sourceEntity.getEnergyStored() == 10_000,
-                        "a battery facing a cable must not drain (lost "
-                                + (10_000 - sourceEntity.getEnergyStored()) + " FE)");
+                helper.assertTrue(adjacentEntity.getEnergyStored() > 0,
+                        "an OUTPUT face must charge an adjacent battery directly (received "
+                                + adjacentEntity.getEnergyStored() + " FE)");
+                helper.assertTrue(relayTargetEntity.getEnergyStored() > 0,
+                        "a battery must charge another through a cable network (received "
+                                + relayTargetEntity.getEnergyStored() + " FE)");
+                helper.assertTrue(sourceEntity.getEnergyStored() < 10_000
+                                && relaySourceEntity.getEnergyStored() < 10_000,
+                        "charging sources should drain as their targets fill");
+                helper.succeed();
             });
+        }
+    }
+
+    /**
+     * Cable network buffer: a base generator feeding a two-base-cable run with no
+     * consumers must park energy in the run's shared buffer — capacity 2× each cable's
+     * transfer rate — without ever exceeding it.
+     */
+    private static final class FeCableBufferTest extends BaseCodeTest {
+        FeCableBufferTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final BlockPos generatorPos = new BlockPos(0, 1, 0);
+            final BlockPos cablePos = new BlockPos(1, 1, 0);
+            helper.setBlock(generatorPos, LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(cablePos, LavaInfusedRedux.cableBlockFor(CableTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(new BlockPos(2, 1, 0), LavaInfusedRedux.cableBlockFor(CableTier.BASE)
+                    .get().defaultBlockState());
+
+            final var level = helper.getLevel();
+            if (!(level.getBlockEntity(helper.absolutePos(generatorPos))
+                    instanceof GeneratorBlockEntity generatorEntity)
+                    || !(level.getBlockEntity(helper.absolutePos(cablePos))
+                            instanceof EnergyCableBlockEntity cableEntity)) {
+                helper.fail("placing a generator/cables should create their block entities", cablePos);
+                return;
+            }
+            generatorEntity.setFuelForTesting(new ItemStack(Items.COAL));
+
+            helper.succeedWhen(() -> {
+                final int stored = cableEntity.networkStoredFe();
+                helper.assertTrue(stored > 0,
+                        "a cable run should buffer energy from the generator when nothing "
+                                + "consumes it (stored " + stored + " FE)");
+                final int capacity = cableEntity.jadeStats().networkCapacity();
+                helper.assertTrue(capacity
+                                == 2 * CableNetwork.BUFFER_MULTIPLE * cableEntity.transferFePerTick(),
+                        "a two-cable run should buffer 2x each cable's transfer rate "
+                                + "(capacity " + capacity + ")");
+                helper.assertTrue(stored <= capacity,
+                        "the network buffer must never exceed its capacity");
+                helper.succeed();
+            });
+        }
+    }
+
+    /**
+     * Generator faces are source-only: every face defaults to OUTPUT, cycling offers
+     * only Out ⇄ Off, drops carrying legacy INPUT faces normalise to OUTPUT, no face
+     * accepts an insert, and OFF faces expose no handler at all.
+     */
+    private static final class FeGeneratorFacesTest extends BaseCodeTest {
+        FeGeneratorFacesTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final BlockPos pos = new BlockPos(1, 1, 0);
+            final BlockPos legacyPos = new BlockPos(2, 1, 0);
+            helper.setBlock(pos, LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(legacyPos, LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE)
+                    .get().defaultBlockState());
+            final var level = helper.getLevel();
+            if (!(level.getBlockEntity(helper.absolutePos(pos)) instanceof GeneratorBlockEntity generator)
+                    || !(level.getBlockEntity(helper.absolutePos(legacyPos))
+                            instanceof GeneratorBlockEntity legacyGenerator)) {
+                helper.fail("placing generators should create their block entities", pos);
+                return;
+            }
+
+            helper.assertTrue(generator.ioMode(Direction.EAST) == EnergyIoMode.OUTPUT,
+                    "generator faces default to OUTPUT");
+            generator.cycleIoMode(Direction.UP);
+            helper.assertTrue(generator.ioMode(Direction.UP) == EnergyIoMode.OFF,
+                    "one cycle from OUTPUT must land on OFF");
+            generator.cycleIoMode(Direction.UP);
+            helper.assertTrue(generator.ioMode(Direction.UP) == EnergyIoMode.OUTPUT,
+                    "two cycles from OUTPUT must return to OUTPUT (never In or In/Out)");
+
+            // no face ever accepts energy
+            final var eastFace = generator.getEnergyHandler(Direction.EAST);
+            if (eastFace == null) {
+                helper.fail("an OUTPUT face must expose an energy handler", pos);
+                return;
+            }
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.open(null)) {
+                helper.assertTrue(eastFace.insert(1_000, tx) == 0,
+                        "a generator must refuse every incoming insert — it only provides");
+            }
+            generator.setIoModeForTesting(Direction.NORTH, EnergyIoMode.OFF);
+            helper.assertTrue(generator.getEnergyHandler(Direction.NORTH) == null,
+                    "an OFF face must expose no energy handler");
+
+            // legacy drops carrying INPUT faces normalise to OUTPUT on placement
+            final var carried = new ItemStack(
+                    LavaInfusedRedux.generatorItemFor(GeneratorTier.BASE).get());
+            carried.set(FeDataComponents.FE_IO.get(), EnergyIoMode.packAll(EnergyIoMode.INPUT));
+            legacyGenerator.applyComponentsFromItemStack(carried);
+            helper.assertTrue(legacyGenerator.ioMode(Direction.DOWN) == EnergyIoMode.OUTPUT,
+                    "a legacy INPUT face restored from a drop must normalise to OUTPUT");
+
+            // ten ticks of transfer of internal buffer on the base tier (256 FE/t -> 2,560)
+            helper.assertTrue(generator.bufferCapacity() == 2_560,
+                    "the base generator buffer should hold 10x its 256 FE/t transfer, got "
+                            + generator.bufferCapacity());
+            helper.succeed();
         }
     }
 
@@ -526,25 +659,25 @@ public final class ModGameTests {
             }
 
             batteryEntity.setEnergyForTesting(12_345);
-            batteryEntity.cycleIoMode(Direction.UP); // INPUT -> OUTPUT
-            batteryEntity.cycleIoMode(Direction.UP); // OUTPUT -> IN_OUT
+            batteryEntity.cycleIoMode(Direction.UP); // IN_OUT (default) -> OFF
+            batteryEntity.cycleIoMode(Direction.UP); // OFF -> INPUT
 
             final var player = helper.makeMockPlayer(GameType.SURVIVAL);
             final BatteryMenu batteryMenu =
                     new BatteryMenu(0, player.getInventory(), batteryEntity);
             helper.assertTrue(batteryMenu.slots.size() == 37,
                     "battery menu should expose 1 charge + 36 player slots");
-            helper.assertTrue(batteryMenu.faceMode(Direction.UP) == EnergyIoMode.IN_OUT,
-                    "the synced face config should show the cycled In/Out mode");
+            helper.assertTrue(batteryMenu.faceMode(Direction.UP) == EnergyIoMode.INPUT,
+                    "the synced face config should show the cycled In mode");
             helper.assertTrue(batteryMenu.getEnergyStored() == 12_345,
                     "the menu's data slice should read the battery's stored FE");
 
-            // face buttons: clickMenuButton(id) cycles the real block entity's face
+            // face rows: clickMenuButton(id) cycles the real block entity's face
             helper.assertTrue(batteryMenu.clickMenuButton(player,
                             BatteryMenu.FACE_BUTTON_BASE + Direction.NORTH.ordinal()),
                     "face button ids 1..6 must be accepted by the battery menu");
-            helper.assertTrue(batteryEntity.ioMode(Direction.NORTH) == EnergyIoMode.OUTPUT,
-                    "the north face should have cycled INPUT -> OUTPUT via the GUI button");
+            helper.assertTrue(batteryEntity.ioMode(Direction.NORTH) == EnergyIoMode.OFF,
+                    "the north face should have cycled In/Out -> Off via the GUI row");
 
             final GeneratorMenu generatorMenu =
                     new GeneratorMenu(0, player.getInventory(), generatorEntity);
@@ -555,8 +688,8 @@ public final class ModGameTests {
             helper.assertTrue(generatorMenu.clickMenuButton(player,
                             GeneratorMenu.FACE_BUTTON_BASE + Direction.DOWN.ordinal()),
                     "face button ids 1..6 must be accepted by the generator menu");
-            helper.assertTrue(generatorEntity.ioMode(Direction.DOWN) == EnergyIoMode.IN_OUT,
-                    "the down face should have cycled OUTPUT -> IN_OUT via the GUI button");
+            helper.assertTrue(generatorEntity.ioMode(Direction.DOWN) == EnergyIoMode.OFF,
+                    "the down face should have cycled Out -> Off (generators only offer Out/Off)");
 
             // break capture: exactly the two FE components ride on the block entity's
             // collected component map (never slot items)
@@ -566,8 +699,8 @@ public final class ModGameTests {
             helper.assertTrue(Objects.equals(components.get(FeDataComponents.FE_IO.get()),
                             EnergyIoMode.pack(new EnergyIoMode[]{
                                     // Direction.ordinal order: DOWN, UP, NORTH, SOUTH, WEST, EAST
-                                    EnergyIoMode.INPUT, EnergyIoMode.IN_OUT, EnergyIoMode.OUTPUT,
-                                    EnergyIoMode.INPUT, EnergyIoMode.INPUT, EnergyIoMode.INPUT})),
+                                    EnergyIoMode.IN_OUT, EnergyIoMode.INPUT, EnergyIoMode.OFF,
+                                    EnergyIoMode.IN_OUT, EnergyIoMode.IN_OUT, EnergyIoMode.IN_OUT})),
                     "the drop should carry the battery's face config");
 
             // placement restore: applyComponentsFromItemStack (what BlockItem#place calls)
@@ -596,9 +729,9 @@ public final class ModGameTests {
     }
 
     /**
-     * In/Out face safeguards: an IN_OUT face both accepts pushes and allows extraction,
-     * an INPUT face refuses extraction, and OFF exposes no handler at all. The cycle
-     * order is In → Out → In/Out → Off.
+     * In/Out face safeguards: an IN_OUT face (the battery default) both accepts pushes
+     * and allows extraction, an INPUT face refuses extraction, and OFF exposes no
+     * handler at all. The battery cycle order is In/Out → Off → In → Out → In/Out.
      */
     private static final class FeInOutFacesTest extends BaseCodeTest {
         FeInOutFacesTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
@@ -617,11 +750,9 @@ public final class ModGameTests {
                 return;
             }
 
-            // INPUT -> OUTPUT -> IN_OUT on east
-            battery.cycleIoMode(Direction.EAST);
-            battery.cycleIoMode(Direction.EAST);
+            // batteries default to In/Out on every face
             helper.assertTrue(battery.ioMode(Direction.EAST) == EnergyIoMode.IN_OUT,
-                    "two cycles from INPUT must land on IN_OUT");
+                    "battery faces should default to IN_OUT");
             final var ioFace = battery.getEnergyHandler(Direction.EAST);
             if (ioFace == null) {
                 helper.fail("an IN_OUT face must expose an energy handler", batteryPos);
@@ -644,7 +775,8 @@ public final class ModGameTests {
             helper.assertTrue(battery.getEnergyStored() == 0,
                     "insert-then-extract through one IN_OUT face must net to zero");
 
-            // a default INPUT face refuses extraction
+            // an INPUT face refuses extraction
+            battery.setIoModeForTesting(Direction.WEST, EnergyIoMode.INPUT);
             final var inFace = battery.getEnergyHandler(Direction.WEST);
             if (inFace == null) {
                 helper.fail("an INPUT face must expose an energy handler", batteryPos);
@@ -655,12 +787,10 @@ public final class ModGameTests {
                         "an INPUT face must never hand energy out");
             }
 
-            // OFF (three cycles from INPUT) exposes nothing
-            battery.cycleIoMode(Direction.DOWN);
-            battery.cycleIoMode(Direction.DOWN);
+            // OFF (one cycle from the In/Out default) exposes nothing
             battery.cycleIoMode(Direction.DOWN);
             helper.assertTrue(battery.ioMode(Direction.DOWN) == EnergyIoMode.OFF,
-                    "three cycles from INPUT must land on OFF");
+                    "one cycle from IN_OUT must land on OFF");
             helper.assertTrue(battery.getEnergyHandler(Direction.DOWN) == null,
                     "an OFF face must expose no energy handler");
             helper.succeed();

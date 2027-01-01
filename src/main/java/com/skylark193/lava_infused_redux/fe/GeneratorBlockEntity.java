@@ -4,7 +4,6 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import com.skylark193.lava_infused_redux.Config;
-import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.machine.MachineBonus;
 
 import net.minecraft.core.BlockPos;
@@ -41,9 +40,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * A tiered Lava-Infused Generator: burns any vanilla furnace fuel (into the GUI's fuel
  * slot, or hoppered in from any side) and converts the burn into Forge Energy at the
- * tier's configured FE/t. Energy collects in a small internal buffer and is pushed each tick out
- * of every {@link EnergyIoMode#OUTPUT} face — into cables, batteries or any other mod's
- * machine — up to the tier's transfer rate in total.
+ * tier's configured FE/t. Energy collects in an internal buffer (ten ticks of the
+ * tier's transfer) and is pushed each tick out of every {@link EnergyIoMode#OUTPUT}
+ * face — into cable networks, batteries or any other mod's machine — up to the tier's
+ * transfer rate in total. Faces are Out/Off only: a generator is a source and refuses
+ * every incoming insert, so it can never be back-fed.
  *
  * <p>Generation pauses while the buffer is full (the burn timer freezes rather than
  * wasting fuel, mirroring how the furnaces never light onto a full output). Lava-Infused
@@ -136,42 +137,50 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
         return bonusFuelActive ? base * (100 + Config.generatorCoalBonus(tier)) / 100 : base;
     }
 
-    /** Configured total FE/t this generator can push out (and accept on INPUT faces). */
+    /** Configured total FE/t this generator can push out across its faces. */
     public int transferFePerTick() {
         return Config.generatorTransfer(tier);
     }
 
-    /** Output buffer ceiling: two ticks of the busier of generation and transfer. */
+    /** Output buffer ceiling: ten ticks of the busier of generation and transfer. */
     public int bufferCapacity() {
-        return 2 * Math.max(Config.generatorGeneration(tier), Config.generatorTransfer(tier));
+        return 10 * Math.max(Config.generatorGeneration(tier), Config.generatorTransfer(tier));
     }
 
     public int getEnergyStored() {
         return buffer.getAmountAsInt();
     }
 
-    /** The face this generator exposes as an energy handler, honouring its IO config. */
+    /**
+     * The face this generator exposes as an energy handler. A generator is a source
+     * only: every live face is OUTPUT (give-only) or OFF (no handler), so incoming
+     * inserts are always refused — a generator can never accept power.
+     */
     public @Nullable EnergyHandler getEnergyHandler(final @Nullable Direction face) {
         if (face == null) {
             return null;
         }
-        return switch (io[face.ordinal()]) {
-            case OFF -> null;
-            case INPUT -> new FaceHandler(true, false);
-            case OUTPUT -> new FaceHandler(false, true);
-            case IN_OUT -> new FaceHandler(true, true);
-        };
+        return io[face.ordinal()] == EnergyIoMode.OFF ? null : new FaceHandler();
     }
 
     public EnergyIoMode ioMode(final Direction face) {
         return io[face.ordinal()];
     }
 
-    /** Cycle one face INPUT → OUTPUT → IN_OUT → OFF; returns the new mode. */
+    /** Cycle one face OUTPUT → OFF → OUTPUT; generators only ever offer those two modes. */
     public EnergyIoMode cycleIoMode(final Direction face) {
-        io[face.ordinal()] = io[face.ordinal()].next();
+        io[face.ordinal()] = io[face.ordinal()].outputOnlyNext();
         setChanged();
         return io[face.ordinal()];
+    }
+
+    /** Normalise a loaded/carried face config: legacy INPUT/IN_OUT faces become OUTPUT. */
+    private void normalizeSourceFaces() {
+        for (int i = 0; i < io.length; i++) {
+            if (io[i] != EnergyIoMode.OFF) {
+                io[i] = EnergyIoMode.OUTPUT;
+            }
+        }
     }
 
     private BlockCapabilityCache<EnergyHandler, Direction> cacheFor(final ServerLevel level,
@@ -220,6 +229,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
         final Integer ioPacked = components.get(FeDataComponents.FE_IO);
         if (ioPacked != null) {
             EnergyIoMode.unpack(ioPacked, this.io);
+            normalizeSourceFaces();
         }
     }
 
@@ -319,7 +329,9 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
         this.litTimeRemaining = input.getIntOr("lava_lit_time_remaining", 0);
         this.bonusFuelActive = this.litTimeRemaining > 0 && input.getBooleanOr("lava_bonus_fuel", false);
         this.buffer.deserialize(input);
-        EnergyIoMode.unpack(input.getIntOr("lava_io", 0), this.io);
+        EnergyIoMode.unpack(input.getIntOr("lava_io", EnergyIoMode.packAll(EnergyIoMode.OUTPUT)),
+                this.io);
+        normalizeSourceFaces();
         ContainerHelper.loadAllItems(input, this.items);
     }
 
@@ -394,19 +406,30 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
 
     // ------------------------------------------------------------------ Jade tooltip support
 
-    /** Snapshot of the live stats Jade shows when looking at one of the generators. */
+    /**
+     * Snapshot of the live stats Jade shows when looking at one of the generators.
+     * {@code ioPacked} is the six-face Out/Off config (see {@link EnergyIoMode#pack}) —
+     * the client reads the looked-at face's mode out of it.
+     */
     public record GeneratorStats(int energyStored, int bufferCapacity, int fePerTick,
-                                 int litTimeRemaining, int transferFePerTick) {
+                                 int litTimeRemaining, int transferFePerTick, int ioPacked) {
     }
 
     public GeneratorStats jadeStats() {
         return new GeneratorStats(getEnergyStored(), bufferCapacity(),
-                effectiveGenerationFePerTick(), litTimeRemaining, transferFePerTick());
+                effectiveGenerationFePerTick(), litTimeRemaining, transferFePerTick(),
+                EnergyIoMode.pack(this.io));
     }
 
     /** Test/inspection helper: seed the fuel slot directly. */
     public void setFuelForTesting(final ItemStack stack) {
         items.set(SLOT_FUEL, stack.copy());
+        setChanged();
+    }
+
+    /** Test/inspection helper: set one face's mode directly. */
+    public void setIoModeForTesting(final Direction face, final EnergyIoMode mode) {
+        io[face.ordinal()] = mode;
         setChanged();
     }
 
@@ -433,20 +456,12 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
     }
 
     /**
-     * A face's view of the buffer: INPUT faces only accept, OUTPUT faces only give. The
-     * gating is deliberate in both directions — a generator never takes energy back
-     * through a face it outputs from, and its INPUT faces never hand energy out — so face
-     * configs are unambiguous for players and for anti-loop reasoning.
+     * A face's view of the buffer: give-only. Inserts are always refused — a generator is
+     * a source and never a sink, so no neighbour, cable network or mod can push energy
+     * into it through any face. Extraction through an OUTPUT face still works, which is
+     * how pull-style consumers drain generators directly.
      */
     private final class FaceHandler implements EnergyHandler {
-        private final boolean canInsert;
-        private final boolean canExtract;
-
-        FaceHandler(final boolean canInsert, final boolean canExtract) {
-            this.canInsert = canInsert;
-            this.canExtract = canExtract;
-        }
-
         @Override
         public long getAmountAsLong() {
             return buffer.getAmountAsLong();
@@ -459,12 +474,12 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
 
         @Override
         public int insert(final int amount, final net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
-            return canInsert ? buffer.insert(amount, transaction) : 0;
+            return 0;
         }
 
         @Override
         public int extract(final int amount, final net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
-            return canExtract ? buffer.extract(amount, transaction) : 0;
+            return buffer.extract(amount, transaction);
         }
     }
 }

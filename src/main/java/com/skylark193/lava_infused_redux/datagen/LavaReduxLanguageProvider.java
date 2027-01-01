@@ -180,6 +180,7 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.gui.fe.faces_title", "Side Configuration");
         add("lava_infused_redux.gui.fe.faces_hint", "Click a side to change its mode.");
         add("lava_infused_redux.gui.fe.faces_none", "Nothing connected");
+        add("lava_infused_redux.gui.fe.fuel_left", "%ss");
         add("lava_infused_redux.gui.fe.sides", "Sides: %s in, %s out, %s in/out, %s off");
         add("lava_infused_redux.gui.fe.coal_bonus", "Lava Coal: +%s%% output and burn");
 
@@ -199,6 +200,8 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jade.fe.generator.rate", "Generation: %s FE/t");
         add("lava_infused_redux.jade.fe.generator.burning", "Fuel remaining: %ss");
         add("lava_infused_redux.jade.fe.transfer", "Transfer: %s FE/t");
+        add("lava_infused_redux.jade.fe.face_mode", "Looking at %s face: %s");
+        add("lava_infused_redux.jade.fe.cable.network", "Network buffer: %s / %s FE");
         add("lava_infused_redux.jade.fe.battery.sides", "Sides: %s in, %s out, %s in/out, %s off");
         add("lava_infused_redux.jade.fe.cable.mode", "Transfer mode: %s");
 

@@ -37,7 +37,9 @@ public final class LavaInfuserScreen extends AbstractFurnaceScreen<LavaInfuserMe
     /** Standard slot recess — the vanilla panel texture has no recess at the bonus slot. */
     private static final Identifier SLOT_RECESS_SPRITE = Identifier.withDefaultNamespace("container/slot");
 
-    private boolean statsOpen;
+    // Fly-out open state is remembered across GUI re-opens (static per screen type);
+    // client-side only, reset when the game restarts.
+    private static boolean statsOpen;
 
     public LavaInfuserScreen(final LavaInfuserMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title, Component.empty(), TEXTURE, LIT_PROGRESS_SPRITE,
@@ -49,7 +51,7 @@ public final class LavaInfuserScreen extends AbstractFurnaceScreen<LavaInfuserMe
     @Override
     public void init() {
         super.init();
-        this.addRenderableWidget(Button.builder(Component.literal("i"), button -> this.statsOpen = !this.statsOpen)
+        this.addRenderableWidget(Button.builder(Component.literal("i"), button -> statsOpen = !statsOpen)
                 .bounds(this.leftPos + this.imageWidth - 16, this.topPos + 5, 12, 12)
                 .tooltip(Tooltip.create(Component.translatable("lava_infused_redux.gui.infuser.info")))
                 .build());

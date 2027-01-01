@@ -9,6 +9,7 @@ import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -162,6 +163,34 @@ public class EnergyCableBlock extends Block implements EntityBlock {
             if (inherited != null && cable.getTransferMode() != inherited) {
                 EnergyCableBlockEntity.applyModeToNetwork(level, pos, inherited);
             }
+            // form/merge the cable network (shared buffer) around the new cable
+            if (level instanceof ServerLevel serverLevel) {
+                CableNetwork.rebuildAround(serverLevel, pos);
+            }
+        }
+    }
+
+    /**
+     * The cable at {@code pos} was removed: re-form whatever runs the break split (pool
+     * energy conserved across the split, distribution rescheduled if anything remains).
+     */
+    @Override
+    protected void affectNeighborsAfterRemoval(final BlockState state, final ServerLevel level,
+                                               final BlockPos pos, final boolean movedByPiston) {
+        CableNetwork.rebuildAround(level, pos);
+    }
+
+    /**
+     * Scheduled-tick hook: the network's once-per-tick distribution pass, driven from
+     * its leader cable; the network reschedules itself while it holds energy and idles
+     * out when empty (this block never ticks for any other reason).
+     */
+    @Override
+    protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos,
+                        final RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable
+                && cable.network != null) {
+            cable.network.distribute();
         }
     }
 

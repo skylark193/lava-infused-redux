@@ -67,8 +67,11 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
             Direction.UP, Direction.DOWN, Direction.NORTH,
             Direction.SOUTH, Direction.WEST, Direction.EAST};
 
-    private boolean statsOpen;
-    private boolean facesOpen;
+    // Fly-out open state is remembered across GUI re-opens (static per screen type):
+    // opening a fly-out and leaving the GUI keeps it open next time, until the player
+    // closes it themselves. Client-side only, reset when the game restarts.
+    private static boolean statsOpen;
+    private static boolean facesOpen;
     private int hoveredFaceRow = -1;
     private @Nullable LavaReduxFlyoutRenderer flyoutRenderer;
 
@@ -81,15 +84,15 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
         super.init();
         this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
         this.addRenderableWidget(Button.builder(Component.literal("i"), button -> {
-                    this.statsOpen = !this.statsOpen;
-                    this.facesOpen = false;
+                    statsOpen = !statsOpen;
+                    facesOpen = false;
                 })
                 .bounds(this.leftPos + this.imageWidth - 16, this.topPos + 5, 12, 12)
                 .tooltip(Tooltip.create(Component.translatable("lava_infused_redux.gui.battery.info")))
                 .build());
         this.addRenderableWidget(Button.builder(Component.literal("s"), button -> {
-                    this.facesOpen = !this.facesOpen;
-                    this.statsOpen = false;
+                    facesOpen = !facesOpen;
+                    statsOpen = false;
                 })
                 .bounds(this.leftPos + this.imageWidth - 30, this.topPos + 5, 12, 12)
                 .tooltip(Tooltip.create(Component.translatable("lava_infused_redux.gui.fe.faces")))
@@ -162,7 +165,7 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
 
     @Override
     public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
-        if (this.facesOpen && event.button() == 0) {
+        if (facesOpen && event.button() == 0) {
             final int row = rowAt(event.x(), event.y());
             if (row >= 0) {
                 this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
@@ -175,7 +178,7 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
 
     @Override
     public void mouseMoved(final double mouseX, final double mouseY) {
-        this.hoveredFaceRow = this.facesOpen ? rowAt(mouseX, mouseY) : -1;
+        this.hoveredFaceRow = facesOpen ? rowAt(mouseX, mouseY) : -1;
         super.mouseMoved(mouseX, mouseY);
     }
 
@@ -266,18 +269,20 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
             }
         }
 
-        // bottom line: click hint, or the hovered face's full connection name
+        // bottom line: click hint, or the hovered face's full connection name — clipped
+        // with an ellipsis so long block names never print past the panel edge
         final int hintY = this.topPos + this.imageHeight - 14;
+        final String footer;
         if (this.hoveredFaceRow >= 0) {
             final ItemStack preview = previewStack(machinePos, FACE_ORDER[this.hoveredFaceRow]);
-            graphics.text(this.font, preview.isEmpty()
-                            ? Component.translatable("lava_infused_redux.gui.fe.faces_none")
-                            : preview.getHoverName(),
-                    x + 8, hintY, 0xFFA8A29C);
+            footer = preview.isEmpty()
+                    ? Component.translatable("lava_infused_redux.gui.fe.faces_none").getString()
+                    : preview.getHoverName().getString();
         } else {
-            graphics.text(this.font, Component.translatable("lava_infused_redux.gui.fe.faces_hint"),
-                    x + 8, hintY, 0xFFA8A29C);
+            footer = Component.translatable("lava_infused_redux.gui.fe.faces_hint").getString();
         }
+        graphics.text(this.font, GeneratorScreen.fitToWidth(this.font, footer, FLYOUT_WIDTH - 16),
+                x + 8, hintY, 0xFFA8A29C);
     }
 
     /** Icon for whatever block occupies the face's neighbour position (empty = nothing). */

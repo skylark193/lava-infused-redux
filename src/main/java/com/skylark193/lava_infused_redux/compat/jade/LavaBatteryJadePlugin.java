@@ -82,6 +82,10 @@ public final class LavaBatteryJadePlugin implements IWailaPlugin {
                     battery.energyStored(), battery.capacity()));
             tooltip.add(Component.translatable("lava_infused_redux.jade.fe.transfer",
                     battery.transferFePerTick()));
+            final var side = accessor.getSide();
+            tooltip.add(Component.translatable("lava_infused_redux.jade.fe.face_mode",
+                    Component.translatable("lava_infused_redux.fe.face." + side.getName()),
+                    EnergyIoMode.fromPacked(battery.ioPacked(), side.ordinal()).displayName()));
             int inputs = 0;
             int outputs = 0;
             int inOut = 0;

@@ -1,6 +1,5 @@
 package com.skylark193.lava_infused_redux.fe;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -24,32 +23,36 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A tiered Lava-Infused Energy Cable: a zero-buffer conductor. Energy is never stored —
- * a face's {@code insert} immediately forwards onward to the handlers on the cable's
- * other faces, splitting up to the tier's transfer rate per insert, per the cable's
- * {@link CableTransferMode}. If nothing downstream accepts, the insert returns 0 and the
- * sender keeps its energy (generators park it in their buffer).
+ * A tiered Lava-Infused Energy Cable: one member of a {@link CableNetwork}. A face's
+ * {@code insert} deposits energy into the network's shared buffer (2× this cable's
+ * transfer rate of capacity per cable in the run) and a self-scheduled pass pushes it
+ * toward adjacent consumers each tick while anything is stored — replacing the old
+ * zero-buffer synchronous wave. Cables still never route face-to-face inside their own
+ * run, so energy arriving from any direction reaches every attached device eventually
+ * and never loops.
  *
- * <p><b>Anti-looping, part two.</b> Each cable face refuses to send back out the face the
- * energy came in on, and each cable refuses to re-enter itself while a wave is still in
- * progress (the {@code redistributing} guard). Together with the rule that batteries
- * never push onto cables and generators refuse incoming energy on OUTPUT faces, a
- * cable-only cycle can never absorb energy: every insert terminates, either at a
- * consumer that accepts or by returning 0. Cables also cannot drain each other — they
- * refuse every {@code extract}.</p>
+ * <p><b>Termination.</b> Energy entering the pool leaves only through the once-per-tick
+ * distribution pass, capped per cable by its tier rate; consumers (machines, batteries,
+ * other batteries now included) either accept bounded amounts or refuse. A cable network
+ * can therefore drain forever only if a real consumer keeps accepting — there is no path
+ * that re-inserts energy faster than it moves.</p>
  */
 public final class EnergyCableBlockEntity extends BlockEntity {
     private final CableTier tier;
     private CableTransferMode mode;
 
-    /** Cycle guard: one wave through this cable at a time (breaks cable loops). */
-    private boolean redistributing;
-
-    /** Round-robin cursor, advanced once per insert. */
+    /** Round-robin cursor, advanced once per distribution pass through this cable. */
     private int roundRobinCursor;
 
     private final Map<Direction, BlockCapabilityCache<EnergyHandler, Direction>> neighbourCaches =
             new EnumMap<>(Direction.class);
+
+    /** The network run this cable belongs to; {@code null} until formed (see {@link #ensureNetwork()}). */
+    @Nullable
+    CableNetwork network;
+
+    /** Share of a network's buffer this cable saved before its network formed (chunk reloads). */
+    int pendingShareFe;
 
     public EnergyCableBlockEntity(final BlockEntityType<?> type, final BlockPos pos,
                                   final BlockState state, final CableTier tier) {
@@ -114,58 +117,50 @@ public final class EnergyCableBlockEntity extends BlockEntity {
         return Config.cableTransfer(tier);
     }
 
-    /** The face view of this cable; {@code null} never happens for cables. */
+    /**
+     * The face view of this cable: every face of a run shares the network buffer, so any
+     * face accepts inserts (the pool drains them to consumers) and lets neighbours
+     * extract what the run holds. {@code null} on the client or before a level is set.
+     */
     public @Nullable EnergyHandler getEnergyHandler(final @Nullable Direction face) {
-        if (face == null) {
+        if (face == null || level == null) {
             return null;
         }
-        return new CableFaceHandler(face);
-    }
-
-    private BlockCapabilityCache<EnergyHandler, Direction> cacheFor(final ServerLevel level,
-                                                                    final Direction dir) {
-        return neighbourCaches.computeIfAbsent(dir, d -> BlockCapabilityCache.create(
-                Capabilities.Energy.BLOCK, level, worldPosition.relative(d), d.getOpposite()));
+        final CableNetwork net = ensureNetwork();
+        return net == null ? null : new NetworkFaceHandler(net);
     }
 
     /**
-     * Forward energy arriving on {@code incoming} to the handlers on the other faces,
-     * honouring the transfer mode and the tier budget. Returns what was actually placed
-     * (cables keep nothing: 0 means the sender must hold onto its energy).
+     * Form or adopt this cable's network on first use: adopt an adjacent run when one
+     * exists (chunk-edge loads), otherwise re-form the component around us (fresh runs,
+     * post-removal splits). Cheap: only touches the cables actually adjacent/connected.
      */
-    private int redistribute(final Direction incoming, final int amount,
-                             final @Nullable TransactionContext transaction) {
-        if (level == null || level.isClientSide() || amount <= 0 || redistributing) {
-            return 0;
+    private @Nullable CableNetwork ensureNetwork() {
+        if (network != null) {
+            return network;
         }
-        redistributing = true;
-        try {
-            final int budget = transferFePerTick();
-            final List<Direction> base = new ArrayList<>();
-            for (final Direction dir : Direction.values()) {
-                if (dir != incoming) {
-                    base.add(dir);
-                }
-            }
-            if (!(level instanceof ServerLevel serverLevel)) {
-                return 0;
-            }
-            final List<Direction> order = mode.orderedTargets(base, roundRobinCursor++, serverLevel.getRandom());
-            int pushed = 0;
-            for (final Direction dir : order) {
-                if (pushed >= budget || pushed >= amount) {
-                    break;
-                }
-                final EnergyHandler target = cacheFor(serverLevel, dir).getCapability();
-                if (target == null) {
-                    continue;
-                }
-                pushed += target.insert(Math.min(budget - pushed, amount - pushed), transaction);
-            }
-            return pushed;
-        } finally {
-            redistributing = false;
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return null;
         }
+        final CableNetwork adopted = CableNetwork.adoptNeighbour(this);
+        if (adopted != null) {
+            return adopted;
+        }
+        CableNetwork.rebuildAround(serverLevel, worldPosition);
+        return network;
+    }
+
+    /** Routing order for one distribution pass through this cable (mode + round-robin cursor). */
+    List<Direction> orderedTargets(final List<Direction> faces) {
+        return mode.orderedTargets(faces, roundRobinCursor++,
+                ((ServerLevel) level).getRandom());
+    }
+
+    /** Cached adjacent energy handler for one face (created lazily, self-invalidating). */
+    @Nullable EnergyHandler neighbourHandler(final ServerLevel serverLevel, final Direction dir) {
+        return neighbourCaches.computeIfAbsent(dir, d -> BlockCapabilityCache.create(
+                Capabilities.Energy.BLOCK, serverLevel, worldPosition.relative(d),
+                d.getOpposite())).getCapability();
     }
 
     // ------------------------------------------------------------------ persistence
@@ -174,6 +169,18 @@ public final class EnergyCableBlockEntity extends BlockEntity {
     protected void saveAdditional(final ValueOutput output) {
         super.saveAdditional(output);
         output.putInt("lava_cable_mode", mode.ordinal());
+        // carry an equal share of the network pool per cable (index 0 absorbs the
+        // rounding remainder); loadAdditional hands it back via pendingShareFe
+        if (network != null) {
+            final int size = network.members().size();
+            final int stored = network.stored();
+            final int base = stored / Math.max(1, size);
+            final int remainder = stored - base * (size - 1);
+            final int index = network.members().indexOf(this);
+            output.putInt("lava_cable_network_fe", index == 0 ? remainder : base);
+        } else {
+            output.putInt("lava_cable_network_fe", pendingShareFe);
+        }
     }
 
     @Override
@@ -182,44 +189,57 @@ public final class EnergyCableBlockEntity extends BlockEntity {
         final int ordinal = input.getIntOr("lava_cable_mode", 0);
         this.mode = ordinal < CableTransferMode.values().length
                 ? CableTransferMode.values()[ordinal] : CableTransferMode.FIRST_FOUND;
+        this.pendingShareFe = input.getIntOr("lava_cable_network_fe", 0);
     }
 
     // ------------------------------------------------------------------ Jade tooltip support
 
-    /** Snapshot of the live stats Jade shows when looking at one of the cables. */
-    public record CableStats(int transferFePerTick, int transferModeOrdinal) {
+    /**
+     * Snapshot of the live stats Jade shows when looking at one of the cables: this
+     * cable's rate and mode plus its network's shared buffer fill.
+     */
+    public record CableStats(int transferFePerTick, int transferModeOrdinal,
+                             int networkStored, int networkCapacity) {
     }
 
     public CableStats jadeStats() {
-        return new CableStats(transferFePerTick(), mode.ordinal());
+        final CableNetwork net = ensureNetwork();
+        return new CableStats(transferFePerTick(), mode.ordinal(),
+                net == null ? 0 : net.stored(), net == null ? 0 : net.capacity());
     }
 
-    /** A cable face: inserts are forwarded, extracts are refused (zero-buffer wire). */
-    private final class CableFaceHandler implements EnergyHandler {
-        private final Direction face;
+    /** Test/inspection helper: FE currently pooled by this cable's network. */
+    public int networkStoredFe() {
+        final CableNetwork net = network != null ? network : ensureNetwork();
+        return net == null ? 0 : net.stored();
+    }
 
-        CableFaceHandler(final Direction face) {
-            this.face = face;
+    /** A cable face: reads/writes the run's shared buffer (never this cable alone). */
+    private static final class NetworkFaceHandler implements EnergyHandler {
+        private final CableNetwork network;
+
+        NetworkFaceHandler(final CableNetwork network) {
+            this.network = network;
         }
 
         @Override
         public long getAmountAsLong() {
-            return 0;
+            return network.stored();
         }
 
         @Override
         public long getCapacityAsLong() {
-            return 0;
+            return network.capacity();
         }
 
         @Override
-        public int insert(final int amount, final @Nullable TransactionContext transaction) {
-            return redistribute(face, amount, transaction);
+        public int insert(final int amount, final TransactionContext transaction) {
+            return network.insertWith(amount, transaction);
         }
 
         @Override
-        public int extract(final int amount, final @Nullable TransactionContext transaction) {
-            return 0;
+        public int extract(final int amount, final TransactionContext transaction) {
+            return network.extractWith(amount, transaction);
         }
     }
 }

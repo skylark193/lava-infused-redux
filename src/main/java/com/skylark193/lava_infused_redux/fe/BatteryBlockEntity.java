@@ -40,13 +40,18 @@ import org.jspecify.annotations.Nullable;
  * (directly or through cables) and feeds whatever is adjacent to its OUTPUT faces.
  * Capacity and transfer rate are per-tier config options, read live.
  *
- * <p><b>Anti-looping.</b> The push side of a battery refuses cable and battery
- * neighbours ({@link #isLoopFreePushTarget}): cables only ever deliver energy
- * <em>into</em> a battery's INPUT faces, and batteries never put energy back on a cable
- * network, so two batteries on one network cannot charge each other — no matter how
- * faces are configured, battery energy can only ever leave toward a real consumer.
- * The per-face {@link EnergyIoMode} keeps the accepting side unambiguous too: an OUTPUT
- * face refuses incoming energy and an INPUT face refuses extraction.</p>
+ * <p><b>Battery↔battery charging is allowed and stays bounded.</b> A battery pushes
+ * each tick only out of its pure OUTPUT faces, capped by its tier transfer rate — and
+ * IN_OUT faces (the default) receive without ever actively pushing. So a chain like
+ * generator → battery A → cable → battery B only moves energy as fast as A's OUTPUT
+ * faces allow it out, and adjacent or cable-linked batteries converge toward their
+ * transfer budgets: there is no synchronous wave that can loop, every hop is a capped
+ * per-tick transfer, and a network with nowhere to spend simply parks its energy in
+ * the buffers instead of re-circulating it.</p>
+ *
+ * <p>The per-face {@link EnergyIoMode} keeps the accepting side unambiguous too: an
+ * OUTPUT face refuses incoming energy and an INPUT face refuses extraction; batteries
+ * default to {@link EnergyIoMode#IN_OUT}.</p>
  *
  * <p>The {@link BatteryBlock#CHARGE} blockstate property carries the fill stage (0-15) so
  * the bolt on the sides fills up on every client; Jade reads the exact stored FE.</p>
@@ -117,7 +122,7 @@ public final class BatteryBlockEntity extends BlockEntity implements Container, 
         super(type, pos, state);
         this.tier = tier;
         this.storage = new StorageHandler(tier.defaultCapacityFe(), tier.defaultTransferFePerTick());
-        java.util.Arrays.fill(this.io, EnergyIoMode.INPUT);
+        java.util.Arrays.fill(this.io, EnergyIoMode.IN_OUT);
     }
 
     public BatteryTier getTier() {
@@ -271,8 +276,11 @@ public final class BatteryBlockEntity extends BlockEntity implements Container, 
             }
         }
 
-        // Push out of every OUTPUT face. Loop-free by construction: cables never receive
-        // from batteries here, so a battery can never feed another battery's buffer.
+        // Push out of every OUTPUT face, sharing the tier's per-tick budget. Targets are
+        // any adjacent handler — machines, cable networks (which pool and redistribute)
+        // and other batteries: battery-to-battery charging is deliberate, and every hop
+        // is capped by this budget, so the exchange is bounded per tick (see the class
+        // javadoc).
         final int budget = entity.transferFePerTick() - usedBudget;
         int pushed = 0;
         for (final Direction dir : Direction.values()) {
@@ -280,9 +288,6 @@ public final class BatteryBlockEntity extends BlockEntity implements Container, 
                 break;
             }
             if (!entity.io[dir.ordinal()].isPushFace()) {
-                continue;
-            }
-            if (!entity.isLoopFreePushTarget(level, pos, dir)) {
                 continue;
             }
             final EnergyHandler target = entity.cacheFor(level, dir).getCapability();
@@ -301,19 +306,6 @@ public final class BatteryBlockEntity extends BlockEntity implements Container, 
             entity.lastChargeStage = stage;
             level.setBlock(pos, state.setValue(BatteryBlock.CHARGE, stage), 2);
         }
-    }
-
-    /**
-     * Anti-looping rule: never push into an energy cable or another battery. Cables
-     * deliver <em>to</em> us (their insert path), and battery→battery transfer is exactly
-     * the loop the spec calls out — disallowing it here makes battery cycles impossible
-     * while leaving generators (which do feed batteries) as the only energy sources on a
-     * cable network.
-     */
-    private boolean isLoopFreePushTarget(final ServerLevel level, final BlockPos pos, final Direction dir) {
-        final BlockState neighbour = level.getBlockState(pos.relative(dir));
-        return !(neighbour.getBlock() instanceof EnergyCableBlock)
-                && !(neighbour.getBlock() instanceof BatteryBlock);
     }
 
     /** Fill stage 0..15 for the bolt texture: proportional, non-zero whenever stored. */
@@ -338,7 +330,8 @@ public final class BatteryBlockEntity extends BlockEntity implements Container, 
     protected void loadAdditional(final ValueInput input) {
         super.loadAdditional(input);
         this.storage.deserialize(input);
-        EnergyIoMode.unpack(input.getIntOr("lava_io", 0), this.io);
+        EnergyIoMode.unpack(input.getIntOr("lava_io",
+                EnergyIoMode.packAll(EnergyIoMode.IN_OUT)), this.io);
         ContainerHelper.loadAllItems(input, this.items);
         // force a blockstate re-sync of the fill stage after load (the stage lives in
         // the state, which the chunk load already restored, but config capacity may
@@ -390,6 +383,12 @@ public final class BatteryBlockEntity extends BlockEntity implements Container, 
     /** Test/inspection helper: set the stored FE directly (clamped to capacity). */
     public void setEnergyForTesting(final int amount) {
         storage.setEnergyDirectly(Math.max(0, Math.min(capacity(), amount)));
+        setChanged();
+    }
+
+    /** Test/inspection helper: set one face's mode directly. */
+    public void setIoModeForTesting(final Direction face, final EnergyIoMode mode) {
+        io[face.ordinal()] = mode;
         setChanged();
     }
 

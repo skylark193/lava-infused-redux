@@ -56,6 +56,8 @@ public final class EnergyCableJadePlugin implements IWailaPlugin {
             return StreamCodec.composite(
                     ByteBufCodecs.VAR_INT, CableStats::transferFePerTick,
                     ByteBufCodecs.VAR_INT, CableStats::transferModeOrdinal,
+                    ByteBufCodecs.VAR_INT, CableStats::networkStored,
+                    ByteBufCodecs.VAR_INT, CableStats::networkCapacity,
                     CableStats::new);
         }
 
@@ -84,6 +86,8 @@ public final class EnergyCableJadePlugin implements IWailaPlugin {
                     cable.transferFePerTick()));
             tooltip.add(Component.translatable("lava_infused_redux.jade.fe.cable.mode",
                     mode.displayName()));
+            tooltip.add(Component.translatable("lava_infused_redux.jade.fe.cable.network",
+                    cable.networkStored(), cable.networkCapacity()));
         }
 
         @Override

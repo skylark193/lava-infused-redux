@@ -36,7 +36,9 @@ public final class CrusherScreen extends AbstractContainerScreen<CrusherMenu> {
     public static final int FLYOUT_GAP = 4;
     public static final int FLYOUT_WIDTH = 112;
 
-    private boolean statsOpen;
+    // Fly-out open state is remembered across GUI re-opens (static per screen type);
+    // client-side only, reset when the game restarts.
+    private static boolean statsOpen;
     private @Nullable LavaReduxFlyoutRenderer flyoutRenderer;
 
     public CrusherScreen(final CrusherMenu menu, final Inventory inventory, final Component title) {
@@ -48,7 +50,7 @@ public final class CrusherScreen extends AbstractContainerScreen<CrusherMenu> {
         super.init();
         // center the tier title, like vanilla centers the furnace GUI title
         this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
-        this.addRenderableWidget(Button.builder(Component.literal("i"), button -> this.statsOpen = !this.statsOpen)
+        this.addRenderableWidget(Button.builder(Component.literal("i"), button -> statsOpen = !statsOpen)
                 .bounds(this.leftPos + this.imageWidth - 16, this.topPos + 5, 12, 12)
                 .tooltip(Tooltip.create(Component.translatable("lava_infused_redux.gui.crusher.info")))
                 .build());
