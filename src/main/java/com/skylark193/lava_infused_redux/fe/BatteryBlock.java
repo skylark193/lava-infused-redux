@@ -7,6 +7,7 @@ import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -25,10 +26,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A tiered Lava-Infused Battery block. Sneak right-click a face to cycle its energy role
- * (INPUT/OUTPUT/OFF) like the generators. The 16-step {@link #CHARGE} property carries
- * the buffer fill so the lightning bolt on every side fills up bottom-to-top as stored FE
- * grows — a purely visual mirror of the block entity's buffer.
+ * A tiered Lava-Infused Battery block. Plain right-click opens the GUI (charge slot,
+ * buffer bar, face buttons); sneak right-click a face cycles its energy role
+ * (In / Out / In-Out / Off) like the generators. The 16-step {@link #CHARGE} property
+ * carries the buffer fill so the lightning bolt on every side fills up bottom-to-top as
+ * stored FE grows — a purely visual mirror of the block entity's buffer.
  */
 public class BatteryBlock extends Block implements EntityBlock {
     /** Fill stage of the internal FE buffer, 0 (empty) .. 15 (full). */
@@ -83,24 +85,38 @@ public class BatteryBlock extends Block implements EntityBlock {
     protected InteractionResult useItemOn(final ItemStack itemStack, final BlockState state,
                                           final Level level, final BlockPos pos, final Player player,
                                           final InteractionHand hand, final BlockHitResult hitResult) {
-        if (player.isSecondaryUseActive()
-                && level.getBlockEntity(pos) instanceof BatteryBlockEntity battery) {
+        if (!(level.getBlockEntity(pos) instanceof BatteryBlockEntity battery)) {
+            return InteractionResult.PASS;
+        }
+        if (player.isSecondaryUseActive()) {
             cycleFace(battery, level, pos, player, hitResult);
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
-        return InteractionResult.PASS;
+        return openMenu(battery, level, pos, player);
     }
 
     @Override
     protected InteractionResult useWithoutItem(final BlockState state, final Level level,
                                                final BlockPos pos, final Player player,
                                                final BlockHitResult hitResult) {
-        if (player.isSecondaryUseActive()
-                && level.getBlockEntity(pos) instanceof BatteryBlockEntity battery) {
+        if (!(level.getBlockEntity(pos) instanceof BatteryBlockEntity battery)) {
+            return InteractionResult.PASS;
+        }
+        if (player.isSecondaryUseActive()) {
             cycleFace(battery, level, pos, player, hitResult);
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
-        return InteractionResult.PASS;
+        return openMenu(battery, level, pos, player);
+    }
+
+    /** Opens the battery GUI (server side); the menu reads the block entity by position. */
+    private static InteractionResult openMenu(final BatteryBlockEntity battery,
+                                              final Level level, final BlockPos pos,
+                                              final Player player) {
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.openMenu(battery, buf -> buf.writeBlockPos(pos));
+        }
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     private static void cycleFace(final BatteryBlockEntity battery, final Level level,

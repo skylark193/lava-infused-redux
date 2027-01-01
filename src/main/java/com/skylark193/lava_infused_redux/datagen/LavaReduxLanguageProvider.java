@@ -125,6 +125,14 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.container.infuser_iron", "Iron Infuser");
         add("lava_infused_redux.container.infuser_gold", "Golden Infuser");
         add("lava_infused_redux.container.infuser_diamond", "Diamond Infuser");
+        add("lava_infused_redux.container.generator", "Generator");
+        add("lava_infused_redux.container.generator_iron", "Iron Generator");
+        add("lava_infused_redux.container.generator_gold", "Golden Generator");
+        add("lava_infused_redux.container.generator_diamond", "Diamond Generator");
+        add("lava_infused_redux.container.battery", "Battery");
+        add("lava_infused_redux.container.battery_iron", "Iron Battery");
+        add("lava_infused_redux.container.battery_gold", "Golden Battery");
+        add("lava_infused_redux.container.battery_diamond", "Diamond Battery");
 
         // crusher GUI stats fly-out
         add("lava_infused_redux.gui.crusher.info", "Toggle crusher stats");
@@ -160,6 +168,18 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.gui.infuser.fuel_adjustment.on", "Fuel: balanced");
         add("lava_infused_redux.gui.infuser.fuel_adjustment.off", "Fuel: speed bonus");
 
+        // FE machine GUIs: info buttons, fly-outs and the face buttons
+        add("lava_infused_redux.gui.generator.info", "Toggle generator stats");
+        add("lava_infused_redux.gui.generator.stats", "Generator Stats");
+        add("lava_infused_redux.gui.battery.info", "Toggle battery stats");
+        add("lava_infused_redux.gui.battery.stats", "Battery Stats");
+        add("lava_infused_redux.gui.fe.charging", "Charging item: %s FE/t");
+        add("lava_infused_redux.gui.fe.charge_hint",
+                "Items in the slot charge from the buffer at up to the transfer rate.");
+        add("lava_infused_redux.gui.fe.face_tooltip", "%s face: %s — click to change");
+        add("lava_infused_redux.gui.fe.sides", "Sides: %s in, %s out, %s in/out, %s off");
+        add("lava_infused_redux.gui.fe.coal_bonus", "Lava Coal: +%s%% output and burn");
+
         // Jade tooltips
         add("lava_infused_redux.jade.speed", "Smelting speed: %s%%");
         add("lava_infused_redux.jade.items_left", "Items left to smelt: %s");
@@ -176,14 +196,21 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jade.fe.generator.rate", "Generation: %s FE/t");
         add("lava_infused_redux.jade.fe.generator.burning", "Fuel remaining: %ss");
         add("lava_infused_redux.jade.fe.transfer", "Transfer: %s FE/t");
-        add("lava_infused_redux.jade.fe.battery.sides", "Sides: %s in, %s out, %s off");
+        add("lava_infused_redux.jade.fe.battery.sides", "Sides: %s in, %s out, %s in/out, %s off");
         add("lava_infused_redux.jade.fe.cable.mode", "Transfer mode: %s");
 
         // In-world feedback for the sneak-click mode cycling
         add("lava_infused_redux.fe.io.input", "In");
         add("lava_infused_redux.fe.io.output", "Out");
         add("lava_infused_redux.fe.io.off", "Off");
+        add("lava_infused_redux.fe.io.in_out", "In/Out");
         add("lava_infused_redux.fe.io_set", "Face energy mode: %s");
+        add("lava_infused_redux.fe.face.down", "Down");
+        add("lava_infused_redux.fe.face.up", "Up");
+        add("lava_infused_redux.fe.face.north", "North");
+        add("lava_infused_redux.fe.face.south", "South");
+        add("lava_infused_redux.fe.face.west", "West");
+        add("lava_infused_redux.fe.face.east", "East");
         add("lava_infused_redux.fe.cable_mode.first_found", "First Found");
         add("lava_infused_redux.fe.cable_mode.round_robin", "Round-Robin");
         add("lava_infused_redux.fe.cable_mode.random_fill", "Random Fill");

@@ -30,6 +30,11 @@ public enum GeneratorTier {
         return blockName;
     }
 
+    /** GUI-title key suffix: {@code generator}, {@code generator_iron}, ... */
+    public String containerKey() {
+        return blockName.replace("lava_", "");
+    }
+
     /** Default FE/t produced while burning fuel, until the config overrides it. */
     public int defaultGenerationFePerTick() {
         return defaultGenerationFePerTick;

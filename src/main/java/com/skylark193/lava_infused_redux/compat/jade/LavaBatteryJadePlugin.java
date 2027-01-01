@@ -84,19 +84,18 @@ public final class LavaBatteryJadePlugin implements IWailaPlugin {
                     battery.transferFePerTick()));
             int inputs = 0;
             int outputs = 0;
+            int inOut = 0;
             int off = 0;
             for (int face = 0; face < 6; face++) {
-                final int ordinal = (battery.ioPacked() >> (2 * face)) & 3;
-                if (ordinal == EnergyIoMode.INPUT.ordinal()) {
-                    inputs++;
-                } else if (ordinal == EnergyIoMode.OUTPUT.ordinal()) {
-                    outputs++;
-                } else {
-                    off++;
+                switch (EnergyIoMode.fromPacked(battery.ioPacked(), face)) {
+                    case INPUT -> inputs++;
+                    case OUTPUT -> outputs++;
+                    case IN_OUT -> inOut++;
+                    case OFF -> off++;
                 }
             }
             tooltip.add(Component.translatable("lava_infused_redux.jade.fe.battery.sides",
-                    inputs, outputs, off));
+                    inputs, outputs, inOut, off));
         }
 
         @Override

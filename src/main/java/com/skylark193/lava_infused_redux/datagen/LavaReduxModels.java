@@ -195,6 +195,17 @@ public final class LavaReduxModels extends ModelProvider {
                                         final BatteryBlock battery) {
         // cube_bottom_top, 16 charge variants: the side texture's lightning bolt fills
         // bottom-to-top with the FE buffer (BatteryBlock.CHARGE, 0..15)
+
+        // plain base model at the bare id (side = stage 0): block items resolve their
+        // inventory icon to block/<id>, so this file must exist even though the
+        // blockstate below only ever dispatches to the _charge_N variants — without it
+        // every battery item renders as the missing-texture cube
+        final TextureMapping base = new TextureMapping()
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(battery, "_top"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(battery, "_bottom"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(battery, "_side_00"));
+        ModelTemplates.CUBE_BOTTOM_TOP.create(battery, base, blockModels.modelOutput);
+
         final PropertyDispatch.C1<net.minecraft.client.data.models.MultiVariant, Integer> dispatch =
                 PropertyDispatch.initial(BatteryBlock.CHARGE);
         for (int stage = 0; stage <= 15; stage++) {
@@ -274,6 +285,18 @@ public final class LavaReduxModels extends ModelProvider {
                 for (final String face : new String[]{"down", "up", "north", "south", "west", "east"}) {
                     final JsonObject faceObj = new JsonObject();
                     faceObj.addProperty("texture", "#cable");
+                    // crop to the texture's 6px sleeve band (x 5..10): every face of
+                    // every box samples the same sleeve cross-section, so the metal and
+                    // the centre vein read at full size and stay continuous across the
+                    // core/arm joins and across neighbouring cables (without this the
+                    // whole 16x16 sheet — mostly transparent — is squeezed onto each
+                    // 6px face and cables look like flat 2d stickers)
+                    final JsonArray uv = new JsonArray();
+                    uv.add(5);
+                    uv.add(5);
+                    uv.add(11);
+                    uv.add(11);
+                    faceObj.add("uv", uv);
                     faces.add(face, faceObj);
                 }
                 element.add("faces", faces);

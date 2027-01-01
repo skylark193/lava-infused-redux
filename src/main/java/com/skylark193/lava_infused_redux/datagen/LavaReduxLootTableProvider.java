@@ -16,11 +16,15 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
 import net.minecraft.world.level.block.Block;
@@ -77,15 +81,17 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
                     : com.skylark193.lava_infused_redux.infuser.LavaInfuserTier.values()) {
                 this.dropSelf(LavaInfusedRedux.infuserBlockFor(tier).get());
             }
-            // Forge Energy machinery drops itself (fuel/energy stays in the block entity,
-            // which persists; fuel in the generator's slot spills via the inventory drop)
+            // Forge Energy machinery drops itself; generators and batteries additionally
+            // copy their stored FE and per-face config onto the drop (the two implicit
+            // components their block entities collect — items in their slots spill on
+            // break, so nothing dupes). Cables carry no state worth keeping.
             for (final com.skylark193.lava_infused_redux.fe.GeneratorTier tier
                     : com.skylark193.lava_infused_redux.fe.GeneratorTier.values()) {
-                this.dropSelf(LavaInfusedRedux.generatorBlockFor(tier).get());
+                this.add(LavaInfusedRedux.generatorBlockFor(tier).get(), this::feCarryingDrops);
             }
             for (final com.skylark193.lava_infused_redux.fe.BatteryTier tier
                     : com.skylark193.lava_infused_redux.fe.BatteryTier.values()) {
-                this.dropSelf(LavaInfusedRedux.batteryBlockFor(tier).get());
+                this.add(LavaInfusedRedux.batteryBlockFor(tier).get(), this::feCarryingDrops);
             }
             for (final com.skylark193.lava_infused_redux.fe.CableTier tier
                     : com.skylark193.lava_infused_redux.fe.CableTier.values()) {
@@ -106,6 +112,23 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
                 }
                 this.dropSelf(LavaInfusedRedux.storageBlockFor(material).get());
             }
+        }
+
+        // self-drop that copies the generator/battery's FE + face-config components onto
+        // the item (shulker-box pattern): the two implicit components the block entity
+        // collects are exactly those two, so break → place carries energy and sides while
+        // slot contents stay out (they spill on break)
+        private LootTable.Builder feCarryingDrops(final Block block) {
+            return LootTable.lootTable()
+                    .withPool(this.applyExplosionCondition(block,
+                            LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F))
+                                    .add(LootItem.lootTableItem(block)
+                                            .apply(CopyComponentsFunction.copyComponentsFromBlockEntity(
+                                                            LootContextParams.BLOCK_ENTITY)
+                                                    .include(com.skylark193.lava_infused_redux.fe.FeDataComponents
+                                                            .FE_ENERGY.get())
+                                                    .include(com.skylark193.lava_infused_redux.fe.FeDataComponents
+                                                            .FE_IO.get())))));
         }
 
         // vanilla createLapisOreDrops, re-pointed at our item: 4-9 + ore Fortune bonus

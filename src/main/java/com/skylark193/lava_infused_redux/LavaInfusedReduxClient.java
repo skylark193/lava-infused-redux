@@ -1,9 +1,13 @@
 package com.skylark193.lava_infused_redux;
 
+import com.skylark193.lava_infused_redux.client.BatteryScreen;
 import com.skylark193.lava_infused_redux.client.CrusherScreen;
+import com.skylark193.lava_infused_redux.client.GeneratorScreen;
 import com.skylark193.lava_infused_redux.client.LavaFurnaceScreen;
 import com.skylark193.lava_infused_redux.client.LavaInfuserScreen;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
+import com.skylark193.lava_infused_redux.fe.BatteryTier;
+import com.skylark193.lava_infused_redux.fe.GeneratorTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
 
@@ -24,7 +28,7 @@ public class LavaInfusedReduxClient {
         // Do not forget to add translations for your config options to the en_us.json file.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 
-        // Bind the furnace, crusher and infuser screens to each tier's menu type.
+        // Bind the furnace, crusher, infuser and FE machine screens to each tier's menu type.
         modEventBus.addListener((RegisterMenuScreensEvent event) -> {
             for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
                 event.register(LavaInfusedRedux.menuTypeFor(tier), LavaFurnaceScreen::new);
@@ -34,6 +38,12 @@ public class LavaInfusedReduxClient {
             }
             for (final LavaInfuserTier tier : LavaInfuserTier.values()) {
                 event.register(LavaInfusedRedux.infuserMenuTypeFor(tier), LavaInfuserScreen::new);
+            }
+            for (final GeneratorTier tier : GeneratorTier.values()) {
+                event.register(LavaInfusedRedux.generatorMenuTypeFor(tier), GeneratorScreen::new);
+            }
+            for (final BatteryTier tier : BatteryTier.values()) {
+                event.register(LavaInfusedRedux.batteryMenuTypeFor(tier), BatteryScreen::new);
             }
         });
     }

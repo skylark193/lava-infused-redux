@@ -34,6 +34,11 @@ public enum BatteryTier {
         return blockName;
     }
 
+    /** GUI-title key suffix: {@code battery}, {@code battery_iron}, ... */
+    public String containerKey() {
+        return blockName.replace("lava_", "");
+    }
+
     /** Default FE buffer size, until the config overrides it. */
     public int defaultCapacityFe() {
         return defaultCapacityFe;

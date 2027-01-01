@@ -7,7 +7,9 @@ import java.util.List;
 
 import com.skylark193.lava_infused_redux.Config;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.client.BatteryScreen;
 import com.skylark193.lava_infused_redux.client.CrusherScreen;
+import com.skylark193.lava_infused_redux.client.GeneratorScreen;
 import com.skylark193.lava_infused_redux.client.LavaFurnaceScreen;
 import com.skylark193.lava_infused_redux.client.LavaInfuserScreen;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
@@ -347,5 +349,7 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
         registration.addGuiContainerHandler(LavaFurnaceScreen.class, new LavaFurnaceGuiHandler());
         registration.addGuiContainerHandler(CrusherScreen.class, new LavaCrusherGuiHandler());
         registration.addGuiContainerHandler(LavaInfuserScreen.class, new LavaInfuserGuiHandler());
+        registration.addGuiContainerHandler(GeneratorScreen.class, new LavaFeGuiHandlers.GeneratorGuiHandler());
+        registration.addGuiContainerHandler(BatteryScreen.class, new LavaFeGuiHandlers.BatteryGuiHandler());
     }
 }

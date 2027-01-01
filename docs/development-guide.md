@@ -71,14 +71,20 @@ conventions:
   throws an NPE on `null`. Moves between handlers use `EnergyHandlerUtil.move(from, to, max, tx)`.
 - Neighbour queries use `BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, pos, face)`
   (self-invalidating) or `level.getCapability(...)`; capabilities are registered per block-entity
-  type, and each entity returns a per-face handler that enforces its In/Out/Off mode.
+  type, and each entity returns a per-face handler that enforces its In/Out/In-Out/Off mode
+  (the block's own per-tick push only uses pure OUTPUT faces).
 - Tier defaults live in the `GeneratorTier` / `BatteryTier` / `CableTier` enums and double as the
   `Config` defaults; block entities re-read config values every tick (buffer resize included).
 - Anti-looping is structural: batteries never push into `EnergyCableBlock`/`BatteryBlock`
   neighbours, cables are zero-buffer and never return energy out of the face it entered
-  (re-entrancy guarded per cable), and generators refuse intake on OUTPUT faces. Two gametests
-  (`fe_chain`, `fe_battery_anti_loop`) keep that contract honest — extend them when touching
-  transfer logic.
+  (re-entrancy guarded per cable), and generators refuse intake on OUTPUT faces. Cable
+  transfer modes are per-network: cycling one cable BFS-applies the mode across the whole
+  connected run, and placement inherits the adjacent run's mode. Stored FE and the packed
+  six-face config survive break→place via `FeDataComponents` implicit components + the
+  loot table's `copy_components`; the generator/battery GUIs (menus with a synced
+  `ContainerData` slice and click-menu-button face cycling) ride on the same packing. Five
+  gametests (`fe_chain`, `fe_battery_anti_loop`, `fe_menus_persistence`, `fe_in_out_faces`,
+  `fe_cable_network`) keep that contract honest — extend them when touching transfer logic.
 
 ## Data generation
 

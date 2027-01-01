@@ -10,10 +10,17 @@ import com.skylark193.lava_infused_redux.machine.MachineBonus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -32,9 +39,9 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A tiered Lava-Infused Generator: burns any vanilla furnace fuel (right-click it in, or
- * hopper it in from any side) and converts the burn into Forge Energy at the tier's
- * configured FE/t. Energy collects in a small internal buffer and is pushed each tick out
+ * A tiered Lava-Infused Generator: burns any vanilla furnace fuel (into the GUI's fuel
+ * slot, or hoppered in from any side) and converts the burn into Forge Energy at the
+ * tier's configured FE/t. Energy collects in a small internal buffer and is pushed each tick out
  * of every {@link EnergyIoMode#OUTPUT} face — into cables, batteries or any other mod's
  * machine — up to the tier's transfer rate in total.
  *
@@ -47,9 +54,19 @@ import org.jspecify.annotations.Nullable;
  * ({@link Capabilities.Energy#BLOCK}) — the legacy {@code IEnergyStorage} interface is
  * deprecated for removal in 21.9+; FE units and interop are unchanged.</p>
  */
-public final class GeneratorBlockEntity extends BlockEntity implements WorldlyContainer {
-    /** The one fuel slot; hopper-facing and right-click-facing alike. */
+public final class GeneratorBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
+    /** The one fuel slot; hopper-facing and GUI-facing alike. */
     public static final int SLOT_FUEL = 0;
+
+    // Synced data for the GUI bar / info fly-out, index-identical to GeneratorMenu.
+    public static final int DATA_ENERGY = 0;
+    public static final int DATA_CAPACITY = 1;
+    public static final int DATA_FE_PER_TICK = 2;
+    public static final int DATA_TRANSFER = 3;
+    public static final int DATA_LIT_TIME = 4;
+    public static final int DATA_IO_PACKED = 5;
+    public static final int DATA_BONUS_ACTIVE = 6;
+    public static final int DATA_COUNT = 7;
 
     private final GeneratorTier tier;
     private final NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
@@ -57,6 +74,36 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
     private int litTimeRemaining;
     /** True while the current fuel cycle burns Lava-Infused Coal (output + burn bonus). */
     private boolean bonusFuelActive;
+
+    private final ContainerData dataAccess = new ContainerData() {
+        @Override
+        public int get(final int dataId) {
+            return switch (dataId) {
+                case DATA_ENERGY -> GeneratorBlockEntity.this.buffer.getAmountAsInt();
+                case DATA_CAPACITY -> GeneratorBlockEntity.this.bufferCapacity();
+                case DATA_FE_PER_TICK -> GeneratorBlockEntity.this.effectiveGenerationFePerTick();
+                case DATA_TRANSFER -> GeneratorBlockEntity.this.transferFePerTick();
+                case DATA_LIT_TIME -> GeneratorBlockEntity.this.litTimeRemaining;
+                case DATA_IO_PACKED -> EnergyIoMode.pack(GeneratorBlockEntity.this.io);
+                // percent while the bonus cycle runs, 0 when it doesn't: one value covers
+                // both "is the bonus on" and "by how much" for the GUI fly-out
+                case DATA_BONUS_ACTIVE -> GeneratorBlockEntity.this.bonusFuelActive
+                        ? Config.generatorCoalBonus(GeneratorBlockEntity.this.tier) : 0;
+                default -> 0;
+            };
+        }
+
+        @Override
+        public void set(final int dataId, final int value) {
+            // ContainerData contract: all indices are server-derived and menus read
+            // through SyncedContainerData's client cache, so these writes are unused.
+        }
+
+        @Override
+        public int getCount() {
+            return DATA_COUNT;
+        }
+    };
 
     /** Live-resizable output buffer; its energy field IS this machine's stored FE. */
     private final BufferHandler buffer;
@@ -109,9 +156,10 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
             return null;
         }
         return switch (io[face.ordinal()]) {
+            case OFF -> null;
             case INPUT -> new FaceHandler(true, false);
             case OUTPUT -> new FaceHandler(false, true);
-            case OFF -> null;
+            case IN_OUT -> new FaceHandler(true, true);
         };
     }
 
@@ -119,7 +167,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
         return io[face.ordinal()];
     }
 
-    /** Cycle one face INPUT → OUTPUT → OFF; returns the new mode. */
+    /** Cycle one face INPUT → OUTPUT → IN_OUT → OFF; returns the new mode. */
     public EnergyIoMode cycleIoMode(final Direction face) {
         io[face.ordinal()] = io[face.ordinal()].next();
         setChanged();
@@ -132,21 +180,54 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
                 Capabilities.Energy.BLOCK, level, worldPosition.relative(d), d.getOpposite()));
     }
 
+    // ------------------------------------------------------------------ menu
+
+    public ContainerData getData() {
+        return dataAccess;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable("lava_infused_redux.container." + tier.containerKey());
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(final int containerId, final Inventory inventory,
+                                            final Player player) {
+        return new GeneratorMenu(containerId, inventory, this);
+    }
+
+    // --------------------------------------------------- carry FE + faces through drops
+
+    /**
+     * Break persistence: the drop carries the stored FE and the six-face config as data
+     * components (loot copies exactly these two — never the fuel slot, whose contents
+     * spill on break). Placement re-applies them via
+     * {@link #applyImplicitComponents(net.minecraft.core.component.DataComponentGetter)}.
+     */
+    @Override
+    protected void collectImplicitComponents(final DataComponentMap.Builder builder) {
+        builder.set(FeDataComponents.FE_ENERGY, this.buffer.getAmountAsInt());
+        builder.set(FeDataComponents.FE_IO, EnergyIoMode.pack(this.io));
+    }
+
+    @Override
+    protected void applyImplicitComponents(final DataComponentGetter components) {
+        final Integer energy = components.get(FeDataComponents.FE_ENERGY);
+        if (energy != null && energy > 0) {
+            this.buffer.set(Math.min(energy, bufferCapacity()));
+        }
+        final Integer ioPacked = components.get(FeDataComponents.FE_IO);
+        if (ioPacked != null) {
+            EnergyIoMode.unpack(ioPacked, this.io);
+        }
+    }
+
     // ------------------------------------------------------------------ fuel
 
     /** True when the stack can burn in a generator (any vanilla-furnace fuel works). */
     public static boolean isFuel(final Level level, final ItemStack stack) {
         return !stack.isEmpty() && stack.getBurnTime(RecipeType.SMELTING, level.fuelValues()) > 0;
-    }
-
-    /** Right-click/hopper entry point: puts a fuel stack into the (empty) fuel slot. */
-    public boolean insertFuel(final ItemStack stack) {
-        if (items.get(SLOT_FUEL).isEmpty() && level != null && isFuel(level, stack)) {
-            items.set(SLOT_FUEL, stack.split(1));
-            setChanged();
-            return true;
-        }
-        return false;
     }
 
     /** Burn time for one fuel stack: vanilla furnace fuel values; Lava-coal burns
@@ -198,7 +279,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
             if (pushed >= budget || entity.buffer.getAmountAsInt() <= 0) {
                 break;
             }
-            if (entity.io[dir.ordinal()] != EnergyIoMode.OUTPUT) {
+            if (!entity.io[dir.ordinal()].isPushFace()) {
                 continue;
             }
             final EnergyHandler target = entity.cacheFor(level, dir).getCapability();
@@ -228,7 +309,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
         output.putInt("lava_lit_time_remaining", this.litTimeRemaining);
         output.putBoolean("lava_bonus_fuel", this.bonusFuelActive);
         this.buffer.serialize(output);
-        output.putInt("lava_io", packIo(this.io));
+        output.putInt("lava_io", EnergyIoMode.pack(this.io));
         ContainerHelper.saveAllItems(output, this.items);
     }
 
@@ -238,26 +319,10 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
         this.litTimeRemaining = input.getIntOr("lava_lit_time_remaining", 0);
         this.bonusFuelActive = this.litTimeRemaining > 0 && input.getBooleanOr("lava_bonus_fuel", false);
         this.buffer.deserialize(input);
-        unpackIo(input.getIntOr("lava_io", 0), this.io);
+        EnergyIoMode.unpack(input.getIntOr("lava_io", 0), this.io);
         ContainerHelper.loadAllItems(input, this.items);
     }
 
-    /** Six 2-bit fields (mode ordinal per Direction.ordinal()) in one int. */
-    static int packIo(final EnergyIoMode[] modes) {
-        int packed = 0;
-        for (int i = 0; i < modes.length; i++) {
-            packed |= modes[i].ordinal() << (2 * i);
-        }
-        return packed;
-    }
-
-    static void unpackIo(final int packed, final EnergyIoMode[] into) {
-        for (int i = 0; i < into.length; i++) {
-            final int ordinal = (packed >> (2 * i)) & 3;
-            into[i] = ordinal < EnergyIoMode.values().length
-                    ? EnergyIoMode.values()[ordinal] : into[i];
-        }
-    }
 
     // ------------------------------------------------------------------ container (hopper-facing)
 
