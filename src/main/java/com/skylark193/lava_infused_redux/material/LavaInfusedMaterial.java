@@ -6,11 +6,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * The four Lava-Infused materials that get the full treatment: an ore (veined, glowing),
- * a raw material item (Lava-Infused Coal/Redstone/Lapis Lazuli/Diamond), and a storage
- * block — each a copy of its vanilla counterpart with our animated lava-vein texture on
- * top. Registration lives in {@code LavaInfusedRedux}; worldgen vein replacement in
- * {@code OreVeinReplacement}; recipes/loot/tags in the datagen providers.
+ * The six Lava-Infused materials that get the full treatment: an ore (veined, glowing),
+ * a material item (Lava-Infused Coal/Redstone/Lapis Lazuli/Diamond/Iron Ingot/Gold Ingot),
+ * and a storage block — each a copy of its vanilla counterpart with our animated lava-vein
+ * texture on top. Registration lives in {@code LavaInfusedRedux}; worldgen vein
+ * replacement in {@code OreVeinReplacement}; recipes/loot/tags in the datagen providers.
  *
  * <p>Vanilla counterparts are referenced exactly so copies (hardness, sounds, tool
  * behaviour) and mirrored values (smelt experience, drop counts) stay honest.</p>
@@ -23,7 +23,13 @@ public enum LavaInfusedMaterial {
     LAPIS("lava_infused_lapis_ore", "lava_infused_lapis_lazuli", "lava_infused_block_of_lapis",
             "Lapis Lazuli", Blocks.LAPIS_ORE, Blocks.LAPIS_BLOCK, Items.LAPIS_LAZULI, 0.2F),
     DIAMOND("lava_infused_diamond_ore", "lava_infused_diamond", "lava_infused_block_of_diamond",
-            "Diamond", Blocks.DIAMOND_ORE, Blocks.DIAMOND_BLOCK, Items.DIAMOND, 1.0F);
+            "Diamond", Blocks.DIAMOND_ORE, Blocks.DIAMOND_BLOCK, Items.DIAMOND, 1.0F),
+    // ingot materials: smelt experience mirrors the vanilla raw->ingot furnace smelts the
+    // single-step ore->ingot recipe replaces
+    IRON("lava_infused_iron_ore", "lava_infused_iron_ingot", "lava_infused_block_of_iron",
+            "Iron", Blocks.IRON_ORE, Blocks.IRON_BLOCK, Items.IRON_INGOT, 0.7F),
+    GOLD("lava_infused_gold_ore", "lava_infused_gold_ingot", "lava_infused_block_of_gold",
+            "Gold", Blocks.GOLD_ORE, Blocks.GOLD_BLOCK, Items.GOLD_INGOT, 1.0F);
 
     private final String oreId;
     private final String itemId;
@@ -66,6 +72,17 @@ public enum LavaInfusedMaterial {
     /** Material name used in display names ("Coal" -> "Lava-Infused Coal"). */
     public String displayName() {
         return displayName;
+    }
+
+    /**
+     * Display name of the material item, mirroring the vanilla item's own name
+     * ("Iron" -> "Iron Ingot" for the ingot materials, plain otherwise).
+     */
+    public String itemName() {
+        return switch (this) {
+            case IRON, GOLD -> displayName + " Ingot";
+            default -> displayName;
+        };
     }
 
     public Block vanillaOre() {

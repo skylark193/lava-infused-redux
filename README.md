@@ -21,10 +21,14 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
 - **Tiered Lava-Infused Crushers** — automatic raw-ore → 2× dust machines (150/175/200/225%
   speeds) with a furnace-style fuel GUI and stats fly-out, a blender top that spins only
   while processing, hopper I/O, and optional **Jade** tooltips.
-- **Lava-Infused materials** — Coal, Redstone, Lapis Lazuli and Diamond each as ore, item and
-  storage block, glowing and veined copies of the vanilla versions. 25% of the vanilla
-  overworld veins for those materials are replaced by the Lava-Infused ores (identical
-  distribution), and all condense/crush/smelting recipes mirror vanilla's numbers.
+- **Lava-Infused materials** — Coal, Redstone, Lapis Lazuli, Diamond, Iron and Gold each as
+  ore, item (ingots for iron/gold) and storage block, glowing and veined copies of the
+  vanilla versions. 25% of the vanilla overworld veins for those materials are replaced by
+  the Lava-Infused ores (identical distribution), and all condense/crush/smelting recipes
+  mirror vanilla's numbers.
+- **Lava-Infused tools** — full pickaxe/shovel/axe/sword/hoe sets for the Stone, Iron, Gold
+  and Diamond tiers: vanilla mining levels with **+50% durability**, **+25% mining speed**
+  and gold-tier enchantability, crafted and repaired only with the mod's own materials.
 - **Bonus fuel** — Lava-Infused Coal burns 16 items (instead of 12) in mod machines, runs
   them +25% faster while burning, and gives each finished recipe a 10% chance of a second
   output into a dedicated bonus slot (both output slots must have room to start).
@@ -32,7 +36,7 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
   cross-mod dusts are reused, missing ones get tinted generic dust items; crushing and
   dust → ingot smelting recipes are injected using `#c:` convention tags.
 - **Overworld worldgen** — granite-like lava-vein ore deposits that only replace stone (or
-  deepslate), 25% lava-infusion of the vanilla coal/redstone/lapis/diamond veins, plus
+  deepslate), 25% lava-infusion of the vanilla coal/redstone/lapis/diamond/iron/gold veins, plus
   opt-in **retroactive generation** for existing chunks via config toggles (all off by
   default).
 - **Procedural texture pipeline** — the animated vein textures (blocks and furnace tiers)

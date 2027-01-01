@@ -111,6 +111,11 @@ Per-block variety comes from presets (seed, vein count/width/meander, color ramp
 `tools/README.md` for the full CLI. The same pipeline also paints the animated **item**
 icons (the material-item presets use `dir: "item"`, or pass `--item`): veins are masked to
 the vanilla base item's alpha, so animation stays strictly inside the item's silhouette.
+In item mode the master vein additionally threads the drawn pixels' centroid with a damped
+meander, so thin icons (the **tool presets** generate all 20 tier×kind icons, pinned to the
+vertical axis the way vanilla draws tools) always read as veined instead of the vein
+missing the silhouette; the verify report measures contrast/coverage over drawn pixels in
+that mode, and checks the loop step against the largest normal frame step.
 
 ### Furnace texture recipe
 

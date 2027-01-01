@@ -63,10 +63,18 @@ public final class LavaReduxBlockTags extends IntrinsicHolderTagsProvider<Block>
         }
         this.tag(BlockTags.NEEDS_STONE_TOOL)
                 .add(LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.LAPIS).get(),
-                        LavaInfusedRedux.storageBlockFor(LavaInfusedMaterial.LAPIS).get());
+                        LavaInfusedRedux.storageBlockFor(LavaInfusedMaterial.LAPIS).get())
+                // vanilla iron ore and iron block are stone-tier (26.1 tags)
+                .add(LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.IRON).get(),
+                        LavaInfusedRedux.storageBlockFor(LavaInfusedMaterial.IRON).get());
         this.tag(BlockTags.NEEDS_IRON_TOOL)
                 .add(LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.REDSTONE).get(),
                         LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.DIAMOND).get(),
-                        LavaInfusedRedux.storageBlockFor(LavaInfusedMaterial.DIAMOND).get());
+                        LavaInfusedRedux.storageBlockFor(LavaInfusedMaterial.DIAMOND).get())
+                // vanilla gold ore and gold block are iron-tier in 26.1 (gold mining was
+                // raised from stone); the incorrect_for_* tags nest these, so lower-tier
+                // tools drop nothing from our blocks exactly like vanilla's
+                .add(LavaInfusedRedux.oreBlockFor(LavaInfusedMaterial.GOLD).get(),
+                        LavaInfusedRedux.storageBlockFor(LavaInfusedMaterial.GOLD).get());
     }
 }

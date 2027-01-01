@@ -2,7 +2,9 @@ package com.skylark193.lava_infused_redux.datagen;
 
 import java.util.concurrent.CompletableFuture;
 
+import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.dust.DustItems;
+import com.skylark193.lava_infused_redux.material.LavaInfusedToolTier;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -16,10 +18,13 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 /**
- * Convention ({@code #c:}) item tags for the dusts this mod registers itself. Reused
- * cross-mod dusts are left to their own mods' tag files — we only ever add our content to
- * tags, and the runtime recipe injection consumes other mods' dusts through their tags or
- * item ids directly.
+ * Item tags for this mod's content: convention ({@code #c:}) tags for the dusts we
+ * register ourselves, and the per-tier {@code lava_infused_*_tool_materials} tags that our
+ * tools repair with and craft from (mirroring vanilla's {@code *_tool_materials} tags —
+ * deliberately our own namespace, so Lava-Infused ingots never repair vanilla tools and
+ * vanilla materials never craft our ones). Reused cross-mod dusts are left to their own
+ * mods' tag files — we only ever add our content to tags, and the runtime recipe injection
+ * consumes other mods' dusts through their tags or item ids directly.
  */
 public final class LavaReduxItemTags extends IntrinsicHolderTagsProvider<Item> {
     public LavaReduxItemTags(final PackOutput output,
@@ -42,6 +47,13 @@ public final class LavaReduxItemTags extends IntrinsicHolderTagsProvider<Item> {
             this.tag(conventionTag("dusts")).add(dust);
             this.tag(conventionTag("dusts/" + material)).add(dust);
         });
+
+        // per-tier Lava-Infused tool material tags: our tools' repair items and the single
+        // ingredient their crafting recipes consume (mirroring vanilla's *_tool_materials)
+        for (final LavaInfusedToolTier tier : LavaInfusedToolTier.values()) {
+            final var tagBuilder = this.tag(tier.repairTag());
+            LavaInfusedRedux.toolTierRepairItems(tier).forEach(tagBuilder::add);
+        }
     }
 
     private static TagKey<Item> conventionTag(final String path) {

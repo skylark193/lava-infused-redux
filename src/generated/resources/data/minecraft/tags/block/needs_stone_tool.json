@@ -1,6 +1,8 @@
 {
   "values": [
     "lava_infused_redux:lava_infused_lapis_ore",
-    "lava_infused_redux:lava_infused_block_of_lapis"
+    "lava_infused_redux:lava_infused_block_of_lapis",
+    "lava_infused_redux:lava_infused_iron_ore",
+    "lava_infused_redux:lava_infused_block_of_iron"
   ]
 }

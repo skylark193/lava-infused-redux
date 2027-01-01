@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "minecraft:stick",
+    "X": [
+      "lava_infused_redux:lava_infused_cobblestone",
+      "lava_infused_redux:lava_infused_cobbled_deepslate"
+    ]
+  },
+  "pattern": [
+    "XXX",
+    " # ",
+    " # "
+  ],
+  "result": {
+    "id": "lava_infused_redux:lava_infused_stone_pickaxe"
+  }
+}

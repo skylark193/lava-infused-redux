@@ -91,6 +91,7 @@ public final class LavaReduxModels extends ModelProvider {
         }
         generateDustItemModels(itemModels);
         generateMaterialItemModels(itemModels);
+        generateToolItemModels(itemModels);
         // no explicit item models for any block item: like vanilla's furnace, each item
         // resolves to its block model and renders as a 3D cube in inventories
         // deliberately not calling super: the default implementation runs vanilla's own
@@ -143,7 +144,7 @@ public final class LavaReduxModels extends ModelProvider {
     }
 
     private static void generateMaterialItemModels(final ItemModelGenerators itemModels) {
-        // the four Lava-Infused material items: flat icons from their animated vein textures
+        // the Lava-Infused material items: flat icons from their animated vein textures
         // (tools/lavavein/generate_lavavein.py, --item mode)
         for (final com.skylark193.lava_infused_redux.material.LavaInfusedMaterial material
                 : com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.values()) {
@@ -154,6 +155,24 @@ public final class LavaReduxModels extends ModelProvider {
                     itemModels.modelOutput);
             itemModels.itemModelOutput.accept(LavaInfusedRedux.itemFor(material).get(),
                     ItemModelUtils.plainModel(model));
+        }
+    }
+
+    private static void generateToolItemModels(final ItemModelGenerators itemModels) {
+        // Lava-Infused tools: flat icons from veined vanilla tool textures (same generator,
+        // --item mode, so the veins stay inside the tool's own alpha)
+        for (final com.skylark193.lava_infused_redux.material.LavaInfusedToolTier tier
+                : com.skylark193.lava_infused_redux.material.LavaInfusedToolTier.values()) {
+            for (final com.skylark193.lava_infused_redux.material.ToolKind kind
+                    : com.skylark193.lava_infused_redux.material.ToolKind.values()) {
+                final Identifier path = LavaInfusedRedux.id(tier.idPath(kind.path()));
+                final Identifier model = ModelTemplates.FLAT_ITEM.create(
+                        LavaInfusedRedux.id("item/" + path.getPath()),
+                        new TextureMapping().put(TextureSlot.LAYER0, new Material(path)),
+                        itemModels.modelOutput);
+                itemModels.itemModelOutput.accept(LavaInfusedRedux.toolItemFor(tier, kind).get(),
+                        ItemModelUtils.plainModel(model));
+            }
         }
     }
 

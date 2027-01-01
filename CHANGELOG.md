@@ -179,6 +179,22 @@ summary — keep `Unreleased` current and fold it into a version section when co
   many items one fuel processes there; bonus fuels say so and note their speed boost.
   Values are computed from the current config at JEI (re)load — run `/jei reload` after
   changing machine speeds to refresh them.
+- **Lava-Infused Iron and Gold:** Lava-Infused Iron Ore, Gold Ore, their ingots, and
+  Block of Iron / Block of Gold storage blocks — each an exact copy of its vanilla
+  counterpart (hardness, sounds, mining tier: iron ore and block are stone-tier, gold ore
+  and block iron-tier like 26.1 vanilla) that glows with light 4 and carries the animated
+  lava veins. Mining drops the Lava-Infused item with vanilla's Silk Touch/Fortune
+  behaviour, and 25% of the vanilla iron and gold overworld veins (including the
+  badlands-only `ore_gold_extra`) become the Lava-Infused ores, same positions and rates.
+  Condense/unpack, smelting (ore → 1 ingot at vanilla's 0.7/1.0 XP) and crushing
+  (ore → 3 ingots) recipes all included.
+- **Full Lava-Infused tool sets:** pickaxe, shovel, axe, sword and hoe for each of the
+  Stone, Iron, Gold and Diamond tiers (20 tools, all in the creative tab). Vanilla mining
+  levels and attack damage, **+50% durability**, **+25% mining speed**, and gold-tool
+  enchantability (22) on every tier. Crafted with vanilla 26.1's exact patterns using the
+  Lava-Infused materials (stone tier: Lava-Infused Cobblestone/Cobbled Deepslate), and
+  repairable only with the mod's own `lava_infused_<tier>_tool_materials` tags — never
+  vanilla materials, and never on vanilla tools.
 
 ## [0.2.4] - 2026-12-31
 

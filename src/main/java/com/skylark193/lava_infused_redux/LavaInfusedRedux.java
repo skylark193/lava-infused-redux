@@ -1,6 +1,8 @@
 package com.skylark193.lava_infused_redux;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -21,6 +23,8 @@ import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 import com.skylark193.lava_infused_redux.gametest.ModGameTests;
 import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
+import com.skylark193.lava_infused_redux.material.LavaInfusedToolTier;
+import com.skylark193.lava_infused_redux.material.ToolKind;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -135,6 +139,52 @@ public class LavaInfusedRedux {
 
     public static DeferredItem<Item> itemFor(final LavaInfusedMaterial material) {
         return MATERIAL_ITEMS.get(material);
+    }
+
+    // Lava-Infused tools: pickaxe/shovel/axe/sword/hoe per tier (stone/iron/gold/diamond),
+    // each derived from its vanilla ToolMaterial with +50% durability, +25% mining speed,
+    // gold enchantability and the vanilla tier's mining level (see LavaInfusedToolTier).
+    private static final Map<LavaInfusedToolTier, Map<ToolKind, DeferredItem<Item>>> TOOL_ITEMS =
+            new EnumMap<>(LavaInfusedToolTier.class);
+
+    static {
+        for (final LavaInfusedToolTier tier : LavaInfusedToolTier.values()) {
+            final Map<ToolKind, DeferredItem<Item>> byKind = new EnumMap<>(ToolKind.class);
+            for (final ToolKind kind : ToolKind.values()) {
+                final String path = tier.idPath(kind.path());
+                byKind.put(kind, ITEMS.register(path,
+                        () -> kind.create(tier, ResourceKey.create(Registries.ITEM, id(path)))));
+            }
+            TOOL_ITEMS.put(tier, byKind);
+        }
+    }
+
+    public static DeferredItem<Item> toolItemFor(final LavaInfusedToolTier tier, final ToolKind kind) {
+        return TOOL_ITEMS.get(tier).get(kind);
+    }
+
+    /**
+     * Crafting/repair materials for a tool tier — the members of its
+     * {@code lava_infused_<tier>_tool_materials} tag (datagen: LavaReduxItemTags). Stone
+     * tools take either Lava-Infused cobble variant, mirroring vanilla's stone tag.
+     */
+    public static List<Item> toolTierRepairItems(final LavaInfusedToolTier tier) {
+        return switch (tier) {
+            case STONE -> List.of(LAVA_INFUSED_COBBLESTONE_ITEM.get(), LAVA_INFUSED_COBBLED_DEEPSLATE_ITEM.get());
+            case IRON -> List.of(itemFor(LavaInfusedMaterial.IRON).get());
+            case GOLD -> List.of(itemFor(LavaInfusedMaterial.GOLD).get());
+            case DIAMOND -> List.of(itemFor(LavaInfusedMaterial.DIAMOND).get());
+        };
+    }
+
+    public static List<Item> allToolItems() {
+        final List<Item> out = new ArrayList<>();
+        for (final LavaInfusedToolTier tier : LavaInfusedToolTier.values()) {
+            for (final ToolKind kind : ToolKind.values()) {
+                out.add(toolItemFor(tier, kind).get());
+            }
+        }
+        return out;
     }
 
     // Block-entity and menu type registers for the furnaces and crushers (mod bus below).
@@ -372,6 +422,8 @@ public class LavaInfusedRedux {
                         // dusts this mod registered itself (auto-detected materials); reused
                         // cross-mod dusts stay in their own mods' tabs
                         DustItems.ourDustItems().forEach(dust -> output.accept(new ItemStack(dust)));
+                        // Lava-Infused tools, tier by tier (all five kinds per tier)
+                        allToolItems().forEach(tool -> output.accept(new ItemStack(tool)));
                     })
                     .build());
 

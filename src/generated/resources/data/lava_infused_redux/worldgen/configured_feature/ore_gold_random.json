@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "default": {
+      "feature": "minecraft:ore_gold",
+      "placement": []
+    },
+    "features": [
+      {
+        "chance": 0.25,
+        "feature": {
+          "feature": "lava_infused_redux:ore_gold_lava",
+          "placement": []
+        }
+      }
+    ]
+  }
+}
