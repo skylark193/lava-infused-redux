@@ -183,14 +183,16 @@ public class EnergyCableBlock extends Block implements EntityBlock {
     /**
      * Scheduled-tick hook: the network's once-per-tick distribution pass, driven from
      * its leader cable; the network reschedules itself while it holds energy and idles
-     * out when empty (this block never ticks for any other reason).
+     * out when empty (this block never ticks for any other reason). The hook re-forms a
+     * network left fresh by a chunk reload, so scheduled ticks saved into a chunk keep
+     * distributing after that chunk comes back (see
+     * {@link EnergyCableBlockEntity#onScheduledDistributeTick()}).
      */
     @Override
     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos,
                         final RandomSource random) {
-        if (level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable
-                && cable.network != null) {
-            cable.network.distribute();
+        if (level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable) {
+            cable.onScheduledDistributeTick();
         }
     }
 

@@ -60,10 +60,33 @@ public final class CableNetwork {
         this.buffer = new PoolHandler();
     }
 
-    /** Drop members whose block entity is gone; true if any were removed. */
+    /**
+     * Drop members whose block entity is gone; true if any were removed.
+     *
+     * <p>A member whose <i>chunk</i> merely unloaded (position no longer hosts it, but it
+     * was never removed) also wrote its share of this pool to that chunk's NBT. The live
+     * pool still holds that share, so pruning deducts exactly
+     * {@link EnergyCableBlockEntity#lastSavedShareFe} — the reload hands the NBT copy back
+     * once via {@code pendingShareFe}, conserving the total instead of escalating it one
+     * share per unload/reload cycle. Members removed by block breaking never reload from
+     * NBT, so their share simply stays in the run (energy conserved, capacity follows on
+     * the next capacity call).</p>
+     */
     private boolean pruneMembers() {
-        return members.removeIf(cable -> cable.isRemoved()
-                || level.getBlockEntity(cable.getBlockPos()) != cable);
+        boolean removed = false;
+        for (final java.util.Iterator<EnergyCableBlockEntity> it = members.iterator(); it.hasNext();) {
+            final EnergyCableBlockEntity cable = it.next();
+            if (cable.isRemoved()) {
+                it.remove();
+                removed = true;
+            } else if (level.getBlockEntity(cable.getBlockPos()) != cable) {
+                buffer.setEnergyDirectly(Math.max(0, buffer.getAmountAsInt() - cable.lastSavedShareFe));
+                cable.lastSavedShareFe = 0;
+                it.remove();
+                removed = true;
+            }
+        }
+        return removed;
     }
 
     /** Sum of every member's tier transfer rate × {@link #BUFFER_MULTIPLE}. */
@@ -214,6 +237,10 @@ public final class CableNetwork {
         long pooledEnergy = 0;
         final List<EnergyCableBlockEntity> seeds = new ArrayList<>();
         for (final CableNetwork network : affected) {
+            // stale (chunk-unloaded) members are dropped <i>with</i> their saved share
+            // deducted, so they can't ride into the pool as detachAll seeds while their
+            // reloaded block entities re-add the same share below
+            network.pruneMembers();
             pooledEnergy += network.stored();
             seeds.addAll(network.detachAll());
         }
@@ -305,6 +332,9 @@ public final class CableNetwork {
         for (final Direction dir : Direction.values()) {
             if (level.getBlockEntity(cable.getBlockPos().relative(dir))
                     instanceof EnergyCableBlockEntity neighbour && neighbour.network != null) {
+                // evict any stale same-position member (and its saved share) before this
+                // cable re-adds that share through pendingShareFe
+                neighbour.network.pruneMembers();
                 final int share = cable.pendingShareFe;
                 cable.pendingShareFe = 0;
                 neighbour.network.members.add(cable);

@@ -242,6 +242,12 @@ public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
                             }
                         }
                         if (isLit) {
+                            if (entity.cookingTotalTime <= 0) {
+                                // legacy/partially-written saves can hold a fitted input
+                                // with the total never seeded; re-seed it from the matched
+                                // recipe so progress can never stall forever
+                                entity.cookingTotalTime = recipe.value().cookingTime() * TICK_SCALE;
+                            }
                             entity.cookingTimer += entity.effectiveSpeedPercent();
                             if (entity.cookingTotalTime > 0 && entity.cookingTimer >= entity.cookingTotalTime) {
                                 entity.cookingTimer = 0;

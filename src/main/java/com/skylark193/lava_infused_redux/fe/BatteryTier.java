@@ -6,11 +6,12 @@ package com.skylark193.lava_infused_redux.fe;
  * speed per tier (256K/256, 512K/512, 1,024K/1024, 2,048K/2048 FE and FE/t). Both numbers
  * are per-tier config options.
  *
- * <p>Anti-looping: a battery only ever pushes FE to <em>non-cable, non-battery</em>
- * neighbours, and its per-face {@link EnergyIoMode} decides where it accepts. Two
- * batteries on the same cable network therefore cannot feed each other — cables deliver
- * energy <em>into</em> a battery's INPUT faces, but batteries never put energy back on
- * the wire. (See {@link BatteryBlockEntity#serverTick}.)</p>
+ * <p>Circulation rules: a battery only ever <em>pushes</em> FE out through pure OUTPUT
+ * faces (IN_OUT faces receive and answer extraction but never actively feed), under its
+ * per-tier transfer budget. That lets batteries charge cables, machines and — since the
+ * battery-charging update — other batteries: chains equalise toward parity and stop, so
+ * no pair can pump energy back and forth without bound. (See
+ * {@link BatteryBlockEntity#serverTick}.)</p>
  */
 public enum BatteryTier {
     BASE("lava_battery", 256_000, 256),

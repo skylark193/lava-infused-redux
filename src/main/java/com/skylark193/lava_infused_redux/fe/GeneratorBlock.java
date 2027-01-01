@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A tiered Lava-Infused Generator block. Not directional: every face is symmetric, and
- * each face's energy role (In / Out / In-Out / Off) is configured either from the GUI's
+ * each face's energy role (Out / Off — generators never accept energy) is configured from the GUI's
  * face buttons or in-world by sneak right-clicking a face (any item, or empty-handed) to
  * cycle it; the new mode shows in the action bar and in Jade. Plain right-click opens the
  * GUI, which holds the fuel slot, the buffer bar and the face buttons; hoppers can feed

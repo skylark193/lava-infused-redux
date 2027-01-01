@@ -116,6 +116,10 @@ public final class ModGameTests {
                 new FeCableConnectionsTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("fe_generator_tier_rate"),
+                new FeGeneratorTierRateTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
     }
 
     private static final class FurnaceBonusSlotTest extends BaseCodeTest {
@@ -556,6 +560,62 @@ public final class ModGameTests {
                                 + "(capacity " + capacity + ")");
                 helper.assertTrue(stored <= capacity,
                         "the network buffer must never exceed its capacity");
+                helper.succeed();
+            });
+        }
+    }
+
+    /**
+     * Generator tiers are not throttled to the base tier: a golden generator produces
+     * 512 FE/t (filling 1,024 FE of buffer within two lit ticks, not four) and lets a
+     * consumer extract its 1,024 FE/t bus worth in one operation. Guards the audit's
+     * High finding that {@code SimpleEnergyHandler}'s insert/extract clamps must be
+     * re-set with the tier, not left at the constructor's base 256.
+     */
+    private static final class FeGeneratorTierRateTest extends BaseCodeTest {
+        FeGeneratorTierRateTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final BlockPos pos = new BlockPos(1, 1, 0);
+            helper.setBlock(pos, LavaInfusedRedux.generatorBlockFor(GeneratorTier.GOLD)
+                    .get().defaultBlockState());
+            final var level = helper.getLevel();
+            if (!(level.getBlockEntity(helper.absolutePos(pos))
+                    instanceof GeneratorBlockEntity generator)) {
+                helper.fail("placing a golden generator should create its block entity", pos);
+                return;
+            }
+            final long startTick = level.getGameTime();
+            generator.setFuelForTesting(new ItemStack(Items.COAL));
+
+            helper.succeedWhen(() -> {
+                final int stored = generator.getEnergyStored();
+                if (stored < 1_024) {
+                    helper.fail("retry while the buffer fills");
+                }
+                // 512 FE/t means 1,024 FE two lit ticks after fuelling; the old 256/t
+                // production clamp needs at least four
+                helper.assertTrue(level.getGameTime() - startTick <= 3,
+                        "a golden generator should accumulate its 512 FE/t generation, not"
+                                + " a throttled 256 (1,024 FE took "
+                                + (level.getGameTime() - startTick) + " ticks)");
+                // one extract through a face may move the whole 1,024 FE/t bus
+                final var eastFace = generator.getEnergyHandler(Direction.EAST);
+                if (eastFace == null) {
+                    helper.fail("an OUTPUT face must expose an energy handler", pos);
+                    return;
+                }
+                final int extracted;
+                try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.open(null)) {
+                    extracted = eastFace.extract(1_000, tx);
+                    tx.commit();
+                }
+                helper.assertTrue(extracted == 1_000,
+                        "a golden generator face should hand out more than the base-tier"
+                                + " 256 clamp allows (extracted " + extracted + ")");
                 helper.succeed();
             });
         }

@@ -105,6 +105,32 @@ summary — keep `Unreleased` current and fold it into a version section when co
   "hit" if the GUI happened to sit at (0,0) and the shortcuts never fired. The areas are now
   expressed relative to the GUI; hovering the arrow/flame shows JEI's "show recipes" tooltip
   and clicking opens the matching category.
+- **Every generator tier above base silently ran at base-tier rates.** The internal FE
+  buffer clamped inserts and extractions to its construction-time 256 FE/t regardless of
+  tier, so Iron/Gold/Diamond generators accumulated and pushed at 256 FE/t instead of
+  their configured 512/1024/2048. Buffer limits are now re-set with the tier/config
+  every tick; a new gametest (`fe_generator_tier_rate`) pins the golden tier's real
+  production and extraction rates.
+- **Cable networks gained energy every time a member's chunk unloaded and reloaded.** The
+  run's shared buffer was persisted as an equal share per cable but the live pool never
+  gave a chunk-unloaded member's share back, so the reload's share stacked on top of it —
+  escalating once per unload/reload cycle. Members now record exactly what they saved
+  and the pool deducts it once when a stale member is pruned; totals are conserved
+  across chunk boundaries.
+- **A charged cable run could go silent after its chunk reloaded.** The saved
+  distribution tick fired against a freshly-loaded cable whose network field was empty
+  and did nothing; the tick hook now re-forms the network (a cheap no-op while the run
+  is live) before distributing.
+- **Furnaces/Infusers with a corrupted or partially-written save could cook forever
+  without ever finishing** (a zero total cook time was never re-seeded). Progress now
+  re-seeds from the matched recipe whenever the total is unset.
+- **A high-tier generator broken while holding FE could lose that energy when placed
+  back** — its buffer was only base-tier-sized until its first tick, but placed FE
+  restores happen earlier. Buffers are now tier-sized from construction.
+- **A hand-corrupted `dust_history.txt` line could crash startup** while building the
+  dust id; invalid lines are now skipped with a warning.
+- Dev-built JARs no longer mislabel themselves `0.2.4` — the local fallback version
+  follows the shipped releases.
 
 ### Changed
 - **Cable routing modes are per-network, not per-cable.** Sneak-right-clicking any cable now
@@ -406,8 +432,21 @@ summary — keep `Unreleased` current and fold it into a version section when co
   (it was swapped), and all item textures were regenerated with it; the dust icons also
   use the generator's new `base_file`/`tint` preset options and a horizontal master vein
   tuned for the wide, low powder silhouette.
+- **Documentation restructured for players vs developers**: the docs site now has a
+  **User Guide** (getting started, worldgen & retrogen, blocks/materials/tools, machines,
+  Forge Energy, configuration reference, compatibility, FAQ) and a **Developer Guide**
+  (architecture, building & testing, texture tools, adding content, FE network design,
+  dust internals, contributing & releases); the README is a slim entry point linking to
+  both. Stale FE/battery documentation text was corrected everywhere (code comments,
+  tooltips docs, README).
+- **CI hardening**: third-party actions SHA-pinned with Dependabot keeping pins fresh
+  (Gradle ecosystem too), a strict `mkdocs build --strict` check on every PR, the `Build`
+  workflow's push trigger restricted to `main` (no double CI runs per PR), and a
+  `SECURITY.md` private-disclosure policy added.
 
 ### Removed
+- Dead helpers `EnergyIoMode.canAccept()`/`canGive()` (never called since the face
+  handlers switched to mode-driven handlers).
 - **Per-item tooltip info lines** (the v0.12.0 feature). The JEI description pages carry
   the same knowledge in full now, so item tooltips are back to vanilla brevity.
 

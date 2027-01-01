@@ -30,7 +30,7 @@ import org.jspecify.annotations.Nullable;
  * fly-out (painted above JEI by {@link LavaReduxFlyoutRenderer}, and excluded from JEI
  * via {@code LavaFeGuiHandlers}) lists all six sides with their mode, a colour chip and
  * an icon preview of whatever block sits on that face; clicking a row cycles that face
- * In → Out → In/Out → Off on the real block.
+ * Out ⇄ Off on the real block (generators are source-only).
  */
 public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
     private static final Identifier LIT_PROGRESS_SPRITE =

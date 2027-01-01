@@ -54,6 +54,17 @@ public final class EnergyCableBlockEntity extends BlockEntity {
     /** Share of a network's buffer this cable saved before its network formed (chunk reloads). */
     int pendingShareFe;
 
+    /**
+     * Share of the network pool this block entity most recently wrote to NBT (see
+     * {@link #saveAdditional}). When only a member's <i>chunk</i> unloads, the live pool
+     * still contains that member's share while the NBT copy is on disk; {@link
+     * CableNetwork#pruneMembers} deducts exactly this amount when the stale member is
+     * dropped, so the reload handing {@code pendingShareFe} back into the pool neither
+     * double-counts it nor escalates the run's total per unload/reload cycle. Members
+     * removed by block breaking never re-load, so they are pruned without deducting.
+     */
+    int lastSavedShareFe;
+
     public EnergyCableBlockEntity(final BlockEntityType<?> type, final BlockPos pos,
                                   final BlockState state, final CableTier tier) {
         super(type, pos, state);
@@ -150,6 +161,19 @@ public final class EnergyCableBlockEntity extends BlockEntity {
         return network;
     }
 
+    /**
+     * Scheduled block tick from {@link CableNetwork#scheduleDistribute}: re-forms the
+     * network if a chunk reload left this cable fresh ({@link #ensureNetwork()} is a cheap
+     * no-op while the run is live) and runs one distribution pass — so saved block ticks
+     * survive chunk reloads instead of silently dying at a {@code null} network field.
+     */
+    void onScheduledDistributeTick() {
+        final CableNetwork net = ensureNetwork();
+        if (net != null) {
+            net.distribute();
+        }
+    }
+
     /** Routing order for one distribution pass through this cable (mode + round-robin cursor). */
     List<Direction> orderedTargets(final List<Direction> faces) {
         return mode.orderedTargets(faces, roundRobinCursor++,
@@ -177,7 +201,9 @@ public final class EnergyCableBlockEntity extends BlockEntity {
             final int base = stored / Math.max(1, size);
             final int remainder = stored - base * (size - 1);
             final int index = network.members().indexOf(this);
-            output.putInt("lava_cable_network_fe", index == 0 ? remainder : base);
+            final int written = index == 0 ? remainder : base;
+            output.putInt("lava_cable_network_fe", written);
+            this.lastSavedShareFe = written;
         } else {
             output.putInt("lava_cable_network_fe", pendingShareFe);
         }
