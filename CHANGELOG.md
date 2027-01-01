@@ -9,6 +9,16 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ## [Unreleased]
 
+### Fixed
+- **The machine GUIs' progress arrow and flame were not clickable.** Every machine (furnace,
+  crusher and infuser) registers JEI clickable areas for them — arrow opens the machine's
+  recipes, flame opens its live fuel list — but the areas were handed to JEI as
+  screen-absolute rectangles while JEI 29 queries handlers with mouse coordinates already
+  relative to the GUI's top-left and offsets returned areas itself. The zones therefore only
+  "hit" if the GUI happened to sit at (0,0) and the shortcuts never fired. The areas are now
+  expressed relative to the GUI; hovering the arrow/flame shows JEI's "show recipes" tooltip
+  and clicking opens the matching category.
+
 ### Changed
 - **Crushers now run at their same-tier furnace's pace.** One ore now takes as long as one
   smelt at the same speed setting (base 200 ticks at 100%, not 100), so a crusher processes

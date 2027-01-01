@@ -29,16 +29,15 @@ public final class LavaCrusherGuiHandler implements IGuiContainerHandler<Crusher
 
     @Override
     public Collection<IGuiClickableArea> getGuiClickableAreas(final CrusherScreen screen,
-                                                              final double mouse_x, final double mouse_y) {
-        final int left = screen.getGuiLeft();
-        final int top = screen.getGuiTop();
+                                                              final double guiMouseX, final double guiMouseY) {
+        // GUI-relative: JEI matches against relative mouse coords and re-offsets areas itself
         return List.of(
                 IGuiClickableArea.createBasic(
-                        left + LavaFurnaceScreen.ARROW_X, top + LavaFurnaceScreen.ARROW_Y,
+                        LavaFurnaceScreen.ARROW_X, LavaFurnaceScreen.ARROW_Y,
                         LavaFurnaceScreen.ARROW_W, LavaFurnaceScreen.ARROW_H,
                         LavaJeiRecipeTypes.CRUSHING),
                 IGuiClickableArea.createBasic(
-                        left + LavaFurnaceScreen.FLAME_X, top + LavaFurnaceScreen.FLAME_Y,
+                        LavaFurnaceScreen.FLAME_X, LavaFurnaceScreen.FLAME_Y,
                         LavaFurnaceScreen.FLAME_W, LavaFurnaceScreen.FLAME_H,
                         LavaJeiRecipeTypes.crusherFuelOf(screen.getMenu().getTier())));
     }
