@@ -7,7 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 /**
- * The text behind the mod's seven JEI description pages, in one place.
+ * The text behind the mod's eight JEI description pages, in one place.
  *
  * <p>The same strings feed two consumers: the datagen language provider (they ship as
  * {@code lava_infused_redux.jei.desc.*} lang entries, so translations win when present)
@@ -64,6 +64,18 @@ public final class JeiDescriptions {
                 + "crush for a bonus yield: 3 of their material (3 dust for iron/gold).\n\n"
                 + "Hoppers feed ore in from above and pull dust out below (bonus slot first). Click the "
                 + "arrow in its GUI to browse every crushing recipe; click the flame for its fuels.");
+        TEXT.put("desc.infuser", "Lava-Infuser");
+        TEXT.put("desc.infuser.body",
+                "Infuses vanilla coal, iron, gold, redstone, lapis lazuli and diamond into their "
+                + "Lava-Infused copies at %s%% speed — every tier configurable.\n\n"
+                + "Deliberately slow: the base tier needs 40 seconds per item, so one coal finishes "
+                + "2 infusions where a vanilla furnace smelts 8. Fuel burn scales with the speed by "
+                + "default, so every tier still gets the same 2 infusions per coal.\n\n"
+                + "Fueled with Lava-Infused Coal it runs %s%% faster while that fuel burns (its "
+                + "extended burn time still applies) and rolls a %s%% chance of a second output in "
+                + "the bonus slot beside the normal one.\n\n"
+                + "Click the progress arrow in its GUI to see its recipes in JEI; click the flame to "
+                + "see its fuels with live burn times.");
         TEXT.put("desc.fuel", "Bonus Fuel");
         TEXT.put("desc.fuel.body",
                 "Lava-Infused Coal is this mod's bonus fuel. In vanilla furnaces it burns like normal "

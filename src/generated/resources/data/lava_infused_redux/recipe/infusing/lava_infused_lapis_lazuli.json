@@ -1,0 +1,10 @@
+{
+  "type": "lava_infused_redux:infusing",
+  "category": "misc",
+  "cookingtime": 800,
+  "experience": 0.0,
+  "ingredient": "minecraft:lapis_lazuli",
+  "result": {
+    "id": "lava_infused_redux:lava_infused_lapis_lazuli"
+  }
+}

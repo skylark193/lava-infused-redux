@@ -57,6 +57,8 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
             this.add(LavaInfusedRedux.LAVA_INFUSED_DEEPSLATE.get(),
                     this::lavaDeepslateDrops);
             this.dropSelf(LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get());
+            // smooth stone always drops itself, exactly like vanilla smooth stone
+            this.dropSelf(LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get());
             // furnaces always drop themselves (contents spill via the block's container
             // drop like vanilla; the drop table itself is a plain self-drop)
             for (final com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier tier
@@ -68,6 +70,12 @@ public final class LavaReduxLootTableProvider extends LootTableProvider {
             for (final com.skylark193.lava_infused_redux.crusher.CrusherTier tier
                     : com.skylark193.lava_infused_redux.crusher.CrusherTier.values()) {
                 this.dropSelf(LavaInfusedRedux.crusherBlockFor(tier).get());
+            }
+            // infusers likewise drop themselves (items in their slots spill via the
+            // vanilla inventory-drop path)
+            for (final com.skylark193.lava_infused_redux.infuser.LavaInfuserTier tier
+                    : com.skylark193.lava_infused_redux.infuser.LavaInfuserTier.values()) {
+                this.dropSelf(LavaInfusedRedux.infuserBlockFor(tier).get());
             }
             // Lava-Infused ores mirror their vanilla counterparts' drops (with Silk Touch
             // on the ore and explosion decay/Fortune bonuses); the ingot materials drop their

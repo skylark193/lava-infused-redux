@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "c": "lava_infused_redux:lava_infuser",
+    "r": "lava_infused_redux:lava_infused_redstone",
+    "t": "lava_infused_redux:lava_infused_block_of_iron"
+  },
+  "pattern": [
+    "rrr",
+    "tct",
+    "ttt"
+  ],
+  "result": {
+    "id": "lava_infused_redux:lava_infuser_iron"
+  }
+}

@@ -11,9 +11,10 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
 
 ## Features (current)
 
-- **Lava-Infused stone family** — Stone, Cobblestone, Deepslate, and Cobbled Deepslate variants of
-  the vanilla blocks, glowing with light level 4, covered in slowly flowing animated lava veins.
-  Stone-tier mining, vanilla-style drops, and smelting recipes; all in their own creative tab.
+- **Lava-Infused stone family** — Stone, Cobblestone, Deepslate, Cobbled Deepslate, and
+  Smooth Stone variants of the vanilla blocks, glowing with light level 4, covered in slowly
+  flowing animated lava veins. Stone-tier mining, vanilla-style drops, and smelting recipes
+  (cobble → stone, stone → smooth stone); all in their own creative tab.
 - **Tiered Lava-Infused Furnaces** — Base (150%), Iron (175%), Golden (200%) and Diamond
   (225%) furnaces with configurable per-tier speeds, constant items-per-fuel (fuel burn
   scales with speed by default), an in-GUI stats fly-out, and optional **JEI** recipe/fuel
@@ -21,6 +22,13 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
 - **Tiered Lava-Infused Crushers** — automatic raw-ore → 2× dust machines (150/175/200/225%
   speeds) with a furnace-style fuel GUI and stats fly-out, a blender top that spins only
   while processing, hopper I/O, and optional **Jade** tooltips.
+- **Tiered Lava-Infusers** — smooth-stone machines (100/125/150/175% speeds, configurable)
+  that **infuse** vanilla Coal, Redstone, Lapis Lazuli, Diamond and Iron/Gold ingots into
+  their Lava-Infused copies. They run only the mod's `lava_infused_redux:infusing` recipe
+  type (never standard smelting) and are deliberately slow: one coal powers 2 infusions
+  where a vanilla furnace smelts 8. Built on a new **Lava-Infused Smooth Stone** block
+  (the smelted Lava-Infused Stone); JEI shows an Infusing category and per-tier fuel lists,
+  and Jade tooltips report live speed, items left and fuel time.
 - **Lava-Infused materials** — Coal, Redstone, Lapis Lazuli, Diamond, Iron and Gold each as
   ore, item and storage block, glowing and veined copies of the vanilla versions; Iron and
   Gold run the full ore → raw ore → dust → ingot chain (their ores drop veined raw ores, and
@@ -43,8 +51,8 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
 - **In-game documentation** — themed JEI description pages on every mod item: vein
   replacement, drop/processing chains, fuel and bonus-fuel numbers, tool deltas and
   repair rules, machine behaviour — with speeds read live from the config.
-- **Procedural texture pipeline** — the animated vein textures (blocks and furnace tiers)
-  are generated and validated by reusable tools in [`tools/lavavein/`](tools/README.md).
+- **Procedural texture pipeline** — the animated vein textures (all blocks and machine
+  tiers) are generated and validated by reusable tools in [`tools/lavavein/`](tools/README.md).
 
 See the [Content Guide](https://skylark193.github.io/lava-infused-redux/content/) for details.
 

@@ -1,0 +1,10 @@
+{
+  "type": "lava_infused_redux:infusing",
+  "category": "misc",
+  "cookingtime": 800,
+  "experience": 0.0,
+  "ingredient": "minecraft:redstone",
+  "result": {
+    "id": "lava_infused_redux:lava_infused_redstone"
+  }
+}

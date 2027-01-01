@@ -2,6 +2,7 @@ package com.skylark193.lava_infused_redux;
 
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -81,8 +82,37 @@ public class Config {
                     "more items per fuel.")
             .define("adjustCrusherFuelToSpeed", true);
 
+    // Infuser speeds. Percentages of the base infusing rate (100% = 800 ticks per item:
+    // infusing is deliberately slow, and one Lava-Infused Coal finishes 2 items in the base
+    // tier), allowed range 100-400, read live like the furnace/crusher speeds and shown in
+    // the infuser GUI.
+    public static final ModConfigSpec.IntValue BASE_INFUSER_SPEED = BUILDER
+            .pop() // leave "crushers" and open the sibling "infusers" section
+            .push("infusers")
+            .comment("Lava-Infuser infusing speed as a percentage of the base rate (100-400).")
+            .defineInRange("baseInfuserSpeedPercent", LavaInfuserTier.BASE.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue IRON_INFUSER_SPEED = BUILDER
+            .comment("Iron Lava-Infuser infusing speed as a percentage of the base rate (100-400).")
+            .defineInRange("ironInfuserSpeedPercent", LavaInfuserTier.IRON.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue GOLD_INFUSER_SPEED = BUILDER
+            .comment("Golden Lava-Infuser infusing speed as a percentage of the base rate (100-400).")
+            .defineInRange("goldInfuserSpeedPercent", LavaInfuserTier.GOLD.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.IntValue DIAMOND_INFUSER_SPEED = BUILDER
+            .comment("Diamond Lava-Infuser infusing speed as a percentage of the base rate (100-400).")
+            .defineInRange("diamondInfuserSpeedPercent", LavaInfuserTier.DIAMOND.defaultSpeedPercent(), 100, 400);
+
+    public static final ModConfigSpec.BooleanValue ADJUST_INFUSER_FUEL_TO_SPEED = BUILDER
+            .comment("When true (default), each infuser tier burns fuel faster so that every tier",
+                    "infuses the same total number of items per fuel item (2 per Lava-Infused Coal).",
+                    "When false, fuel burns at its normal rate and faster tiers infuse proportionally",
+                    "more items per fuel.")
+            .define("adjustInfuserFuelToSpeed", true);
+
     static {
-        BUILDER.pop(); // closes the "crushers" section
+        BUILDER.pop(); // closes the "infusers" section (crushers was closed above)
     }
 
     public static final ModConfigSpec SPEC = BUILDER.pop().build();
@@ -104,6 +134,16 @@ public class Config {
             case IRON -> IRON_CRUSHER_SPEED.get();
             case GOLD -> GOLD_CRUSHER_SPEED.get();
             case DIAMOND -> DIAMOND_CRUSHER_SPEED.get();
+        };
+    }
+
+    /** The configured infusing speed percentage (100-400) for an infuser tier. */
+    public static int infuserSpeed(final LavaInfuserTier tier) {
+        return switch (tier) {
+            case BASE -> BASE_INFUSER_SPEED.get();
+            case IRON -> IRON_INFUSER_SPEED.get();
+            case GOLD -> GOLD_INFUSER_SPEED.get();
+            case DIAMOND -> DIAMOND_INFUSER_SPEED.get();
         };
     }
 }

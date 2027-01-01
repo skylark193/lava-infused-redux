@@ -4,6 +4,8 @@ import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
+import com.skylark193.lava_infused_redux.infuser.InfusingRecipe;
+import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
 import com.skylark193.lava_infused_redux.material.LavaInfusedMaterial;
 
 import net.minecraft.core.HolderLookup;
@@ -40,6 +42,8 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
     protected void buildRecipes() {
         buildFurnaceRecipes();
         buildCrusherRecipes();
+        buildInfuserRecipes();
+        buildInfusingRecipes();
         buildMaterialRecipes();
         buildToolRecipes();
 
@@ -57,6 +61,16 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
                         LavaInfusedRedux.LAVA_INFUSED_DEEPSLATE.get(), 0.1F, 200)
                 .unlockedBy("has_lava_infused_cobbled_deepslate",
                         this.has(LavaInfusedRedux.LAVA_INFUSED_COBBLED_DEEPSLATE.get()))
+                .save(this.output);
+
+        // Lava-Infused Stone -> Lava-Infused Smooth Stone, mirroring vanilla's smooth stone
+        // smelt (0.1 XP, 200 ticks)
+        SimpleCookingRecipeBuilder.smelting(
+                        Ingredient.of(LavaInfusedRedux.LAVA_INFUSED_STONE.get()),
+                        RecipeCategory.BUILDING_BLOCKS, CookingBookCategory.BLOCKS,
+                        LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get(), 0.1F, 200)
+                .unlockedBy("has_lava_infused_stone",
+                        this.has(LavaInfusedRedux.LAVA_INFUSED_STONE.get()))
                 .save(this.output);
     }
 
@@ -214,6 +228,75 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
                 .define('c', LavaInfusedRedux.crusherBlockFor(previous).get())
                 .unlockedBy("has_crusher", this.has(LavaInfusedRedux.crusherBlockFor(previous).get()))
                 .save(this.output);
+    }
+
+    /**
+     * Infuser crafting: the base infuser is a ring of Lava-Infused Smooth Stone around a
+     * Lava-Infused Redstone centre; each upgrade puts three Lava-Infused Redstone on the
+     * top row, the previous tier's infuser in the centre, and wraps the rest in that tier's
+     * Lava-Infused storage block. (The spec's "Lava-Infused Redstone Dust" maps to the
+     * existing Lava-Infused Redstone item — this mod has no separate redstone dust.)
+     */
+    private void buildInfuserRecipes() {
+        final Item lavaRedstone = LavaInfusedRedux.itemFor(LavaInfusedMaterial.REDSTONE).get();
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS, LavaInfusedRedux.LAVA_INFUSER.get())
+                .pattern("sss")
+                .pattern("srs")
+                .pattern("sss")
+                .define('s', LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get())
+                .define('r', lavaRedstone)
+                .unlockedBy("has_lava_infused_smooth_stone",
+                        this.has(LavaInfusedRedux.LAVA_INFUSED_SMOOTH_STONE.get()))
+                .save(this.output);
+
+        buildInfuserUpgrade(LavaInfuserTier.IRON);
+        buildInfuserUpgrade(LavaInfuserTier.GOLD);
+        buildInfuserUpgrade(LavaInfuserTier.DIAMOND);
+    }
+
+    private void buildInfuserUpgrade(final LavaInfuserTier tier) {
+        final LavaInfuserTier previous = switch (tier) {
+            case IRON -> LavaInfuserTier.BASE;
+            case GOLD -> LavaInfuserTier.IRON;
+            case DIAMOND -> LavaInfuserTier.GOLD;
+            default -> throw new IllegalArgumentException("no upgrade into " + tier);
+        };
+        final LavaInfusedMaterial material = switch (tier) {
+            case IRON -> LavaInfusedMaterial.IRON;
+            case GOLD -> LavaInfusedMaterial.GOLD;
+            case DIAMOND -> LavaInfusedMaterial.DIAMOND;
+            default -> throw new IllegalArgumentException("no storage block for " + tier);
+        };
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.DECORATIONS, LavaInfusedRedux.infuserBlockFor(tier).get())
+                .pattern("rrr")
+                .pattern("tct")
+                .pattern("ttt")
+                .define('r', LavaInfusedRedux.itemFor(LavaInfusedMaterial.REDSTONE).get())
+                .define('t', LavaInfusedRedux.storageBlockFor(material).get())
+                .define('c', LavaInfusedRedux.infuserBlockFor(previous).get())
+                .unlockedBy("has_infuser", this.has(LavaInfusedRedux.infuserBlockFor(previous).get()))
+                .save(this.output);
+    }
+
+    /**
+     * The six infusing recipes: vanilla coal, redstone, lapis, diamond and the iron/gold
+     * ingots become their Lava-Infused copies at {@code InfusingRecipe.DEFAULT_COOKING_TIME}
+     * (800 ticks — the deliberate 2-items-per-coal pace) with no XP (the input is the
+     * vanilla item; the value is the glowing copy, and the ore path already pays XP).
+     */
+    private void buildInfusingRecipes() {
+        for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
+            final Item vanilla = material.vanillaItem();
+            SimpleCookingRecipeBuilder.generic(
+                            Ingredient.of(vanilla),
+                            RecipeCategory.MISC, CookingBookCategory.MISC,
+                            LavaInfusedRedux.itemFor(material).get(), 0.0F,
+                            InfusingRecipe.DEFAULT_COOKING_TIME, InfusingRecipe::new)
+                    .unlockedBy("has_" + net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                    .getKey(vanilla).getPath(),
+                            this.has(vanilla))
+                    .save(this.output, recipeKey("infusing/" + material.itemId()));
+        }
     }
 
     /**
