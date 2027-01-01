@@ -216,15 +216,18 @@ of the block, and push it out through the faces you configure.
 | Diamond Lava-Infused Generator | 1024 FE/t | 2048 FE/t | 4096 FE |
 
 - **GUI:** right-click opens the generator GUI — a fuel slot, a vertical energy bar that
-  fills with the internal buffer, six labelled face buttons (U/D/N/S/W/E) outlined in their
-  mode's colour, and the "i"-style live stats fly-out like the other machines (stored FE,
-  generation and transfer rates, burn time, side summary).
+  fills with the internal buffer, an "i"-style live stats fly-out like the other machines
+  (stored FE, generation and transfer rates, burn time, side summary), and an "s" button
+  opening the **side configuration fly-out**: all six faces listed with their mode, a
+  mode-coloured chip and a preview icon of the block sitting on each face (hover a row to
+  read what is connected there; click to cycle the mode).
 - **Fuel:** everything that burns in a vanilla furnace burns here at its normal burn time.
   **Lava-Infused Coal** is the best fuel: it generates **+50%** power and burns **+50%**
   longer in generators. Feed it through the GUI's fuel slot (hoppers work too; the fuel
   slot is reachable from any face).
-- **Per-face I/O:** every face starts as **Out**. Click a face button in the GUI — or
-  sneak-right-click the face in-world — to cycle **In → Out → In/Out → Off**; the mode
+- **Per-face I/O:** every face starts as **Out**. Click a face row in the side
+  configuration fly-out — or sneak-right-click the face in-world — to cycle
+  **In → Out → In/Out → Off**; the mode
   persists with the block. An In/Out face both accepts pushed energy and lets neighbours
   extract, but the generator's own push only ever uses Out faces, so two generators can
   never backfeed each other.
@@ -253,10 +256,12 @@ Four tiers of Lava-Infused Battery store FE and hand it out to adjacent devices.
 - **GUI:** right-click opens the battery GUI — a vertical energy bar that fills with the
   stored charge, a **charge slot** that accepts any energy-bearing item and tops it up at
   up to the tier's transfer rate (sharing the per-tick budget with the battery's output
-  faces), six labelled face buttons (U/D/N/S/W/E) outlined in their mode's colour, and the
-  "i"-style live stats fly-out like the other machines.
+  faces), the "i"-style live stats fly-out like the other machines, and an "s" button
+  opening the **side configuration fly-out** (six faces with mode chips and a preview
+  icon of the block on each face).
 - **Per-face I/O:** every face starts as **In** — cables deliver energy to batteries.
-  Click a face button in the GUI — or sneak-right-click the face in-world — to cycle
+  Click a face row in the side configuration fly-out — or sneak-right-click the face
+  in-world — to cycle
   **In → Out → In/Out → Off**; an Out face feeds adjacent machines and other mods' devices
   directly, and an In/Out face does both (while the battery's own push still only uses Out
   faces).

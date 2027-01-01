@@ -9,6 +9,16 @@ summary — keep `Unreleased` current and fold it into a version section when co
 
 ## [Unreleased]
 
+### Added
+- **Face configuration moved into a side configuration fly-out** on the generator and
+  battery GUIs. The six face buttons are gone from the panel itself; an "s" button beside
+  the "i" stats button opens a fly-out listing all six faces with their mode, a
+  mode-coloured chip and — when something is connected — a **preview icon of the block on
+  that face** (hovering a row names the connected block; empty faces show a dash).
+  Clicking a row cycles that face In → Out → In/Out → Off, exactly like the old buttons
+  and the in-world sneak-click. The fly-out paints above JEI and its screen area is
+  registered as a JEI exclusion, so the JEI panel can never cover it.
+
 ### Fixed
 - **The generator and battery GUIs were near-black.** They now use the vanilla GUI grey panel
   with a dark bevel like every other machine screen (the stats fly-out keeps the mod's dark

@@ -5,10 +5,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
- * Paints the machine stats fly-outs after everything else on screen, including JEI, for
- * the furnace screens ({@link LavaFurnaceScreen}), the crusher screens
- * ({@link CrusherScreen}), the infuser screens ({@link LavaInfuserScreen}) and the FE
- * screens ({@link GeneratorScreen}, {@link BatteryScreen}).
+ * Paints the machine stats fly-outs (and the FE screens' face configuration fly-outs)
+ * after everything else on screen, including JEI, for the furnace screens
+ * ({@link LavaFurnaceScreen}), the crusher screens ({@link CrusherScreen}), the infuser
+ * screens ({@link LavaInfuserScreen}) and the FE screens ({@link GeneratorScreen},
+ * {@link BatteryScreen}).
  *
  * JEI draws its panel on {@link ScreenEvent.Render.Foreground} at
  * {@link EventPriority#LOWEST} and its per-screen exclusion areas (registered by our JEI
@@ -27,10 +28,18 @@ public final class LavaReduxFlyoutRenderer {
             screen.extractStatsFlyout(event.getGuiGraphics());
         } else if (event.getScreen() instanceof LavaInfuserScreen screen && screen.isStatsOpen()) {
             screen.extractStatsFlyout(event.getGuiGraphics());
-        } else if (event.getScreen() instanceof GeneratorScreen screen && screen.isStatsOpen()) {
-            screen.extractStatsFlyout(event.getGuiGraphics());
-        } else if (event.getScreen() instanceof BatteryScreen screen && screen.isStatsOpen()) {
-            screen.extractStatsFlyout(event.getGuiGraphics());
+        } else if (event.getScreen() instanceof GeneratorScreen screen) {
+            if (screen.isFacesOpen()) {
+                screen.extractFacesFlyout(event.getGuiGraphics());
+            } else if (screen.isStatsOpen()) {
+                screen.extractStatsFlyout(event.getGuiGraphics());
+            }
+        } else if (event.getScreen() instanceof BatteryScreen screen) {
+            if (screen.isFacesOpen()) {
+                screen.extractFacesFlyout(event.getGuiGraphics());
+            } else if (screen.isStatsOpen()) {
+                screen.extractStatsFlyout(event.getGuiGraphics());
+            }
         }
     }
 }

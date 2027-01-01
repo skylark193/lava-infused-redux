@@ -176,7 +176,10 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.gui.fe.charging", "Charging item: %s FE/t");
         add("lava_infused_redux.gui.fe.charge_hint",
                 "Items in the slot charge from the buffer at up to the transfer rate.");
-        add("lava_infused_redux.gui.fe.face_tooltip", "%s face: %s — click to change");
+        add("lava_infused_redux.gui.fe.faces", "Toggle side configuration");
+        add("lava_infused_redux.gui.fe.faces_title", "Side Configuration");
+        add("lava_infused_redux.gui.fe.faces_hint", "Click a side to change its mode.");
+        add("lava_infused_redux.gui.fe.faces_none", "Nothing connected");
         add("lava_infused_redux.gui.fe.sides", "Sides: %s in, %s out, %s in/out, %s off");
         add("lava_infused_redux.gui.fe.coal_bonus", "Lava Coal: +%s%% output and burn");
 
