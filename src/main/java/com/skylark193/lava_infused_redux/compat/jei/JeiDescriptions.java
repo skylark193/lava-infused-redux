@@ -103,14 +103,18 @@ public final class JeiDescriptions {
         return TEXT;
     }
 
-    /** Title + body Components for one page, always renderable even without the lang file. */
+    /**
+     * Title + body Components for one page, always renderable even without the lang file.
+     * The body carries no colour on purpose: JEI renders description pages on its light
+     * grey panel, so the default black text is the readable choice (GRAY was near-invisible
+     * there, and gold titles already carry the accent).
+     */
     public static Component[] page(final String suffixKey, final Object... bodyArgs) {
         return new Component[]{
                 Component.translatableWithFallback(KEY_PREFIX + suffixKey, TEXT.get(suffixKey))
                         .withStyle(ChatFormatting.GOLD),
                 Component.translatableWithFallback(KEY_PREFIX + suffixKey + ".body",
-                                TEXT.get(suffixKey + ".body"), bodyArgs)
-                        .withStyle(ChatFormatting.GRAY),
+                                TEXT.get(suffixKey + ".body"), bodyArgs),
         };
     }
 }
