@@ -14,10 +14,15 @@ import net.minecraft.client.renderer.Rect2i;
 /**
  * JEI glue for the Lava-Infused furnace GUI:
  * <ul>
- *   <li>tells JEI the stats fly-out rectangle so the JEI panel never overlaps it;</li>
+ *   <li>tells JEI the stats fly-out rectangle (absolute screen coords) so the JEI panel
+ *       never overlaps it;</li>
  *   <li>the vanilla arrow is clickable to show smelting recipes for this furnace, and
  *       the flame opens this tier's speed-adjusted fuel list.</li>
  * </ul>
+ * Note: JEI hands {@code getGuiClickableAreas} mouse coordinates already relative to the
+ * GUI's top-left, and offsets the returned areas back to screen space itself — so the
+ * clickable areas must be GUI-relative. (Absolute rects silently never match unless the
+ * GUI sits at 0,0.)
  */
 public final class LavaFurnaceGuiHandler implements IGuiContainerHandler<LavaFurnaceScreen> {
 
@@ -28,17 +33,15 @@ public final class LavaFurnaceGuiHandler implements IGuiContainerHandler<LavaFur
 
     @Override
     public Collection<IGuiClickableArea> getGuiClickableAreas(final LavaFurnaceScreen screen,
-                                                              final double mouse_x, final double mouse_y) {
+                                                              final double guiMouseX, final double guiMouseY) {
         final LavaFurnaceTier tier = screen.getMenu().getTier();
-        final int left = screen.getGuiLeft();
-        final int top = screen.getGuiTop();
         return List.of(
                 IGuiClickableArea.createBasic(
-                        left + LavaFurnaceScreen.ARROW_X, top + LavaFurnaceScreen.ARROW_Y,
+                        LavaFurnaceScreen.ARROW_X, LavaFurnaceScreen.ARROW_Y,
                         LavaFurnaceScreen.ARROW_W, LavaFurnaceScreen.ARROW_H,
                         RecipeTypes.SMELTING),
                 IGuiClickableArea.createBasic(
-                        left + LavaFurnaceScreen.FLAME_X, top + LavaFurnaceScreen.FLAME_Y,
+                        LavaFurnaceScreen.FLAME_X, LavaFurnaceScreen.FLAME_Y,
                         LavaFurnaceScreen.FLAME_W, LavaFurnaceScreen.FLAME_H,
                         LavaJeiRecipeTypes.of(tier)));
     }

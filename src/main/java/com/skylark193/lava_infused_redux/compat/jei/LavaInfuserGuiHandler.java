@@ -28,17 +28,16 @@ public final class LavaInfuserGuiHandler implements IGuiContainerHandler<LavaInf
 
     @Override
     public Collection<IGuiClickableArea> getGuiClickableAreas(final LavaInfuserScreen screen,
-                                                              final double mouse_x, final double mouse_y) {
+                                                              final double guiMouseX, final double guiMouseY) {
         final LavaInfuserTier tier = screen.getMenu().getTier();
-        final int left = screen.getGuiLeft();
-        final int top = screen.getGuiTop();
+        // GUI-relative: JEI matches against relative mouse coords and re-offsets areas itself
         return List.of(
                 IGuiClickableArea.createBasic(
-                        left + LavaFurnaceScreen.ARROW_X, top + LavaFurnaceScreen.ARROW_Y,
+                        LavaFurnaceScreen.ARROW_X, LavaFurnaceScreen.ARROW_Y,
                         LavaFurnaceScreen.ARROW_W, LavaFurnaceScreen.ARROW_H,
                         LavaJeiRecipeTypes.INFUSING),
                 IGuiClickableArea.createBasic(
-                        left + LavaFurnaceScreen.FLAME_X, top + LavaFurnaceScreen.FLAME_Y,
+                        LavaFurnaceScreen.FLAME_X, LavaFurnaceScreen.FLAME_Y,
                         LavaFurnaceScreen.FLAME_W, LavaFurnaceScreen.FLAME_H,
                         LavaJeiRecipeTypes.infuserFuelOf(tier)));
     }
