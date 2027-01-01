@@ -431,6 +431,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#lava-infusers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lava-Infusers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#dusts-and-crushing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -711,6 +722,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#lava-infusers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lava-Infusers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#dusts-and-crushing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -816,10 +838,11 @@
 <h1 id="content-guide">Content Guide<a class="headerlink" href="#content-guide" title="Permanent link">&para;</a></h1>
 <p>What the mod currently adds, and how it behaves in-world.</p>
 <h2 id="blocks">Blocks<a class="headerlink" href="#blocks" title="Permanent link">&para;</a></h2>
-<p>The four stone-family blocks are exact copies of their vanilla counterparts (same hardness,
-tool, and drop family) with one addition: they <strong>emit light level 4</strong> from their lava veins.
-(The <a href="#lava-infused-materials">Lava-Infused material ores and storage blocks</a> work the same
-way.)</p>
+<p>The stone-family blocks are exact copies of their vanilla counterparts (same hardness, tool,
+and drop family) with one addition: they <strong>emit light level 4</strong> from their lava veins. Lava-Infused
+Smooth Stone is the smelted form of Lava-Infused Stone and doubles as the crafting body of the
+<a href="#lava-infusers">Lava-Infuser</a>. (The <a href="#lava-infused-materials">Lava-Infused material ores and storage
+blocks</a> work the same way.)</p>
 <table>
 <thead>
 <tr>
@@ -844,15 +867,20 @@ way.)</p>
 <td>Lava-Infused Cobbled Deepslate</td>
 <td>Drops itself</td>
 </tr>
+<tr>
+<td>Lava-Infused Smooth Stone</td>
+<td>Drops itself (like vanilla smooth stone)</td>
+</tr>
 </tbody>
 </table>
 <ul>
 <li><strong>Mining:</strong> a pickaxe, and at least <strong>stone tier</strong> (wooden picks are too slow, via the
   <code>incorrect_for_wooden_tool</code> convention).</li>
-<li><strong>Recipes:</strong> smelting Lava-Infused Cobblestone → Lava-Infused Stone and Lava-Infused
-  Cobbled Deepslate → Lava-Infused Deepslate (mirrors vanilla cobblestone → stone).</li>
-<li><strong>Creative tab:</strong> a dedicated <strong>Lava Infused Redux</strong> tab holds all four items — positioned
-  after the vanilla content tabs, as is customary for mods.</li>
+<li><strong>Recipes:</strong> smelting Lava-Infused Cobblestone → Lava-Infused Stone, Lava-Infused
+  Cobbled Deepslate → Lava-Infused Deepslate, and Lava-Infused Stone → Lava-Infused Smooth
+  Stone (all mirror vanilla's stone-smelt values).</li>
+<li><strong>Creative tab:</strong> a dedicated <strong>Lava Infused Redux</strong> tab holds every item the mod adds —
+  positioned after the vanilla content tabs, as is customary for mods.</li>
 <li><strong>Textures:</strong> each block has one master magma vein threading right through the rock (the
   orientation and path differ per block type) with thinner branches off it — short offshoots
   plus long runners that cross the whole block and continue into the next one — all in dark
@@ -1105,6 +1133,70 @@ of ores per fuel as its furnace counterpart smelts (12 ores per coal; 16 with th
 <li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself (its slots' contents spill
   like the furnaces').</li>
 </ul>
+<h2 id="lava-infusers">Lava-Infusers<a class="headerlink" href="#lava-infusers" title="Permanent link">&para;</a></h2>
+<p>Four tiers of Lava-Infuser: smooth-stone machines that <strong>infuse</strong> vanilla materials into
+their Lava-Infused counterparts. They process <em>only</em> the mod's
+<code>lava_infused_redux:infusing</code> recipes — standard smelting recipes never run in an infuser,
+and infusing ingredients never smelt in a furnace.</p>
+<table>
+<thead>
+<tr>
+<th>Infuser</th>
+<th>Default speed</th>
+<th>Crafting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lava-Infuser</td>
+<td>100%</td>
+<td>Ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Redstone</td>
+</tr>
+<tr>
+<td>Iron Lava-Infuser</td>
+<td>125%</td>
+<td>3 Lava-Infused Redstone on top, the base infuser centred, wrapped in Lava-Infused Iron storage blocks</td>
+</tr>
+<tr>
+<td>Golden Lava-Infuser</td>
+<td>150%</td>
+<td>Same shape around the Iron infuser, Lava-Infused Gold storage blocks</td>
+</tr>
+<tr>
+<td>Diamond Lava-Infuser</td>
+<td>175%</td>
+<td>Same shape around the Golden infuser, Lava-Infused Diamond storage blocks</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Deliberately slow:</strong> one item takes 800 ticks (40 seconds) at 100% speed, so a single
+  coal powers <strong>2 infusions</strong> where a vanilla furnace smelts 8. Speeds are configurable
+  from 100% to 400% (like the other machines, read live), and with fuel adjustment on
+  (default) <em>every tier infuses the same 2 items per coal</em>; with it off, faster tiers do
+  more per fuel.</li>
+<li><strong>Infusing recipes:</strong> vanilla Coal, Redstone, Lapis Lazuli, Diamond, Iron Ingot and Gold
+  Ingot each become their glowing Lava-Infused copy (no XP — the ore path already pays it).
+  The recipe type is data-driven: packs can add their own JSON recipes of type
+  <code>lava_infused_redux:infusing</code> (same <code>ingredient</code>/<code>result</code>/<code>cookingtime</code> shape as smelting;
+  <code>cookingtime</code> defaults to 800).</li>
+<li><strong>Interface:</strong> the furnace GUI shell (input/fuel/result, flame and arrow), a bonus output
+  slot beside the result, and the same "i" stats fly-out. Hoppers feed like the other
+  machines (input from above/sides, outputs and unused fuel out the bottom, bonus slot
+  first). <a href="#bonus-fuel">Bonus fuel</a> behaves as in the furnaces and crushers: extended burn,
+  +25% speed while burning, 10% bonus-output roll — so one Lava-Infused Coal finishes 4
+  infusions at the base tier.</li>
+<li><strong>Textures:</strong> every tier is the veined Lava-Infused Smooth Stone body colour-graded
+  toward its tier (iron/gold/diamond), with the recognisable furnace face cut into the
+  front (generated by <a href="../development-guide/#lava-vein-texture-tool">make_infusers.py</a>);
+  the base tier's faces are the smooth-stone texture itself, so a base infuser tiles
+  seamlessly into built smooth-stone structures.</li>
+<li><strong>JEI:</strong> the infuser is a catalyst for an "Infusing" category listing every loaded
+  infusing recipe, plus its own speed-adjusted fuel list — clicking the arrow or flame in
+  its GUI opens them.</li>
+<li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself (its slots' contents
+  spill like the other machines').</li>
+</ul>
 <h2 id="dusts-and-crushing">Dusts and crushing<a class="headerlink" href="#dusts-and-crushing" title="Permanent link">&para;</a></h2>
 <p>Raw-ore dust coverage is <strong>automatic</strong> and cross-mod:</p>
 <ul>
@@ -1160,9 +1252,9 @@ light-gray tint until textures are regenerated.</p>
   bonus-fuel line while it is active.</li>
 </ul>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>Common config <code>config/lava_infused_redux-common.toml</code>. Furnace and crusher options apply
-live — no restart needed — and the GUIs and Jade tooltip always show the server's current
-values.</p>
+<p>Common config <code>config/lava_infused_redux-common.toml</code>. Furnace, crusher and infuser options
+apply live — no restart needed — and the GUIs and Jade tooltip always show the server's
+current values.</p>
 <table>
 <thead>
 <tr>
@@ -1222,6 +1314,31 @@ values.</p>
 <td><code>true</code></td>
 <td>Divide crusher burn time by the speed factor so items-per-fuel stays constant</td>
 </tr>
+<tr>
+<td><code>baseInfuserSpeedPercent</code></td>
+<td>100–400 / 100</td>
+<td>Base infuser infusing speed (100% = 800 ticks per item)</td>
+</tr>
+<tr>
+<td><code>ironInfuserSpeedPercent</code></td>
+<td>100–400 / 125</td>
+<td>Iron infuser speed</td>
+</tr>
+<tr>
+<td><code>goldInfuserSpeedPercent</code></td>
+<td>100–400 / 150</td>
+<td>Golden infuser speed</td>
+</tr>
+<tr>
+<td><code>diamondInfuserSpeedPercent</code></td>
+<td>100–400 / 175</td>
+<td>Diamond infuser speed</td>
+</tr>
+<tr>
+<td><code>adjustInfuserFuelToSpeed</code></td>
+<td><code>true</code></td>
+<td>Divide infuser burn time by the speed factor so every tier infuses the same 2 items per coal</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition note">
@@ -1234,23 +1351,24 @@ values.</p>
 <li><strong>JEI</strong> (optional): every furnace appears as a smelting catalyst. In the machine GUIs
   both the progress arrow and the flame are clickable: the arrow opens what that machine
   makes (smelting for furnaces, the mod's <strong>Crushing</strong> category for crushers — raw ore →
-  dust, lava-infused ore blocks → materials, and the cross-mod dust conversions), and the
-  flame opens a <strong>per-tier fuel list</strong> showing every fuel with the burn time and
-  items-per-fuel that exact machine gets — computed from the current speed and
+  dust, lava-infused ore blocks → materials, and the cross-mod dust conversions — and the
+  mod's <strong>Infusing</strong> category for infusers — vanilla materials → their Lava-Infused
+  copies), and the flame opens a <strong>per-tier fuel list</strong> showing every fuel with the burn
+  time and items-per-fuel that exact machine gets — computed from the current speed and
   fuel-adjustment config (run <code>/jei reload</code> after changing it). Lava-Infused Coal is
   flagged as a bonus fuel there, with its machine-only burn time and speed boost. Every
-  furnace and crusher is a catalyst for its own categories, so looking up any of them or
-  any dust in JEI shows how it is processed. The JEI panel is kept clear of the stats
-  fly-out while it is open. Pressing <strong>i</strong> on mod items opens themed <strong>description
+  furnace, crusher and infuser is a catalyst for its own categories, so looking up any of
+  them or any dust in JEI shows how it is processed. The JEI panel is kept clear of the
+  stats fly-out while it is open. Pressing <strong>i</strong> on mod items opens themed <strong>description
   pages</strong> — Lava-Infused worldgen (on the ores), the raw/dust/ingot chain (on those
-  items), furnaces and crushers each at their live configured speed, the bonus fuel (on
-  Lava-Infused Coal), the tool rules (on all 20 tools), and the plain material
+  items), furnaces, crushers and infusers each at their live configured speed, the bonus
+  fuel (on Lava-Infused Coal), the tool rules (on all 20 tools), and the plain material
   round-trips — so the mod's core knowledge is readable inside JEI itself. Run
   <code>/jei reload</code> after config changes to refresh the machine pages' numbers.</li>
 <li><strong>Jade</strong> (optional): looking at any furnace shows its smelting speed and — while lit — the
   items its current fuel can still finish and the remaining burn time; looking at any
-  crusher does the same for crushing. Both add a line while Lava-Infused Coal bonus fuel is
-  active.</li>
+  crusher or Lava-Infuser does the same for crushing and infusing. All three add a line
+  while Lava-Infused Coal bonus fuel is active.</li>
 </ul>
 <h2 id="world-generation">World generation<a class="headerlink" href="#world-generation" title="Permanent link">&para;</a></h2>
 <p>Lava-Infused ore veins generate in the <strong>overworld</strong> like granite/diorite/andesite/tuff —
