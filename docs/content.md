@@ -237,6 +237,27 @@ values.
    JEI's speed-adjusted fuel lists are computed when JEI loads; after changing speeds or the
    adjustment toggle, run `/jei reload` to refresh them.
 
+## Item tooltips
+
+Every item the mod adds carries built-in info lines on its tooltip (regular inventories
+and JEI alike — no mod required), so the core mechanics are explainable in-game without
+leaving for the wiki:
+
+- **Ores** — that they replace 25% of the matching vanilla veins, what they drop (silk /
+  Fortune like vanilla), and both processing routes (smelt → 1 item; crush block → 3).
+- **Lava-Infused Coal** — its fuel values: vanilla furnaces (as the loaded datapack
+  defines it) and the in-mod bonus (16 items, +25% speed while burning, 10% bonus-output
+  roll — values read from the same constants the machines use).
+- **Raw ores / dusts** — the full chain: smelt-or-blast targets and crush yields.
+- **Tools** — the Lava-Infused deltas (+50% durability, +25% mining speed, enchantability
+  22), the vanilla mining level, and the Lava-Infused-only repair rule.
+- **Furnaces / crushers** — the live configured speed, bonus-slot behaviour, hopper I/O,
+  and (only when JEI is loaded) the clickable GUI hint for recipe/fuel lookups.
+- **Stone family / storage blocks** — the light-4 glow and the smelt/pack round-trips.
+
+Speed-dependent lines read the config at render time, so tooltips stay honest after a
+speed change.
+
 ## Mod compatibility
 
 - **JEI** (optional): every furnace appears as a smelting catalyst. In the machine GUIs
