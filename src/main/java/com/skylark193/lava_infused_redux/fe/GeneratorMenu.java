@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Face configuration: six GUI buttons send {@link #clickMenuButton(Player, int)} ids
  * {@link #FACE_BUTTON_BASE}..{@code +5}; on the server each cycles that face of the open
- * generator through In → Out → In/Out → Off, exactly like the in-world sneak-click. The
+ * generator through Out ⇄ Off, exactly like the in-world sneak-click. The
  * new state rides back to the client in the per-tick data sync.</p>
  */
 public final class GeneratorMenu extends AbstractContainerMenu {

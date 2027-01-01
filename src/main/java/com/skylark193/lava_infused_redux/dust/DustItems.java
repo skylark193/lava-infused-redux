@@ -176,9 +176,17 @@ public final class DustItems {
             if (Files.isRegularFile(file)) {
                 for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
                     final String material = line.trim();
-                    if (!material.isEmpty()) {
-                        history.add(material);
+                    if (material.isEmpty()) {
+                        continue;
                     }
+                    // a hand-corrupted line would otherwise throw while building the
+                    // dust_<material> id during registry load — skip it instead
+                    if (!Identifier.isValidPath("dust_" + material)) {
+                        LavaInfusedRedux.LOGGER.warn("Ignoring malformed dust-history line"
+                                + " '{}' — material names must be valid registry id paths", line);
+                        continue;
+                    }
+                    history.add(material);
                 }
             }
         } catch (IOException | UncheckedIOException e) {

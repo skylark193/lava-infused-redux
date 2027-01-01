@@ -38,10 +38,10 @@ public enum CableTransferMode {
     }
 
     /**
-     * The face order this insert should use. {@code base} is the fixed
-     * {@link Direction#values()} order minus the face the energy came in on (never a
-     * target); {@code cursor} is the cable's round-robin counter; {@code random} shuffles
-     * per insert.
+     * The face order one distribution pass should use. {@code base} is this cable's
+     * faces minus any that connect to another cable of the same run (those are served
+     * from the shared pool, never face-to-face); {@code cursor} is the cable's
+     * round-robin counter; {@code random} shuffles for the RANDOM mode.
      */
     public List<Direction> orderedTargets(final List<Direction> base, final int cursor,
                                           final RandomSource random) {

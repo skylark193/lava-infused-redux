@@ -121,7 +121,9 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
                                 final BlockState state, final GeneratorTier tier) {
         super(type, pos, state);
         this.tier = tier;
-        this.buffer = new BufferHandler();
+        // sized for the tier immediately: placement restores FE components before the
+        // first tick, so a base-sized buffer here would silently shrink carried energy
+        this.buffer = new BufferHandler(bufferCapacity(), transferFePerTick());
         java.util.Arrays.fill(this.io, EnergyIoMode.OUTPUT);
     }
 
@@ -256,7 +258,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
 
     public static void serverTick(final ServerLevel level, final BlockPos pos, final BlockState state,
                                   final GeneratorBlockEntity entity) {
-        entity.buffer.reconfigure(entity.bufferCapacity());
+        entity.buffer.reconfigure(entity.bufferCapacity(), entity.transferFePerTick());
 
         final ItemStack fuel = entity.items.get(SLOT_FUEL);
         final boolean bufferHasRoom = entity.buffer.getAmountAsInt() < entity.bufferCapacity();
@@ -436,22 +438,26 @@ public final class GeneratorBlockEntity extends BlockEntity implements WorldlyCo
     // ------------------------------------------------------------------ handler pieces
 
     /**
-     * The generator's internal FE buffer. Capacity follows the config live (cheap field
-     * writes; the journal machinery comes from {@link SimpleEnergyHandler} so external
-     * transactions roll back correctly).
+     * The generator's internal FE buffer. Capacity and the per-operation transfer limit
+     * follow the config live (cheap field writes; the journal machinery comes from
+     * {@link SimpleEnergyHandler} so external transactions roll back correctly).
+     *
+     * <p>Both clamp fields must be re-set with the capacity: {@code SimpleEnergyHandler}
+     * clamps every insert to {@code maxInsert} and every extract to {@code maxExtract},
+     * so leaving them at the constructor's base-tier 256 would silently run every tier at
+     * base-tier rates. The only inserts are the generator's own per-tick production (the
+     * faces refuse external ones), so {@code maxInsert} just needs headroom; extraction
+     * is capped at the live bus rate.</p>
      */
     private static final class BufferHandler extends SimpleEnergyHandler {
-        BufferHandler() {
-            super(256, 256, 256, 0);
+        BufferHandler(final int capacity, final int transferFePerTick) {
+            super(capacity, capacity, transferFePerTick, 0);
         }
 
-        void reconfigure(final int capacity) {
-            if (this.capacity != capacity) {
-                this.capacity = capacity;
-                if (this.energy > this.capacity) {
-                    this.energy = this.capacity;
-                }
-            }
+        void reconfigure(final int capacity, final int transferFePerTick) {
+            this.capacity = Math.max(capacity, this.energy);
+            this.maxInsert = this.capacity;
+            this.maxExtract = Math.max(1, transferFePerTick);
         }
     }
 

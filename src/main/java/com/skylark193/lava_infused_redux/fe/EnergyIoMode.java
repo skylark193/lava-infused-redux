@@ -56,16 +56,6 @@ public enum EnergyIoMode {
         return this == OUTPUT ? OFF : OUTPUT;
     }
 
-    /** True when this face may receive energy from a neighbour. */
-    public boolean canAccept() {
-        return this == INPUT || this == IN_OUT;
-    }
-
-    /** True when a neighbour may extract energy through this face. */
-    public boolean canGive() {
-        return this == OUTPUT || this == IN_OUT;
-    }
-
     /** True when the block itself pushes energy out through this face each tick. */
     public boolean isPushFace() {
         return this == OUTPUT;

@@ -137,19 +137,19 @@ public class Config {
             .defineInRange("diamondGeneratorFePerTick", GeneratorTier.DIAMOND.defaultGenerationFePerTick(), 1, 100000);
 
     public static final ModConfigSpec.IntValue BASE_GENERATOR_TRANSFER = BUILDER
-            .comment("Lava-Infused Generator FE/t it can push out and accept across all faces.")
+            .comment("Lava-Infused Generator FE/t it can push out across all faces (generators never accept energy).")
             .defineInRange("baseGeneratorTransferFePerTick", GeneratorTier.BASE.defaultTransferFePerTick(), 1, 100000);
 
     public static final ModConfigSpec.IntValue IRON_GENERATOR_TRANSFER = BUILDER
-            .comment("Iron Lava-Infused Generator FE/t it can push out and accept across all faces.")
+            .comment("Iron Lava-Infused Generator FE/t it can push out across all faces (generators never accept energy).")
             .defineInRange("ironGeneratorTransferFePerTick", GeneratorTier.IRON.defaultTransferFePerTick(), 1, 100000);
 
     public static final ModConfigSpec.IntValue GOLD_GENERATOR_TRANSFER = BUILDER
-            .comment("Golden Lava-Infused Generator FE/t it can push out and accept across all faces.")
+            .comment("Golden Lava-Infused Generator FE/t it can push out across all faces (generators never accept energy).")
             .defineInRange("goldGeneratorTransferFePerTick", GeneratorTier.GOLD.defaultTransferFePerTick(), 1, 100000);
 
     public static final ModConfigSpec.IntValue DIAMOND_GENERATOR_TRANSFER = BUILDER
-            .comment("Diamond Lava-Infused Generator FE/t it can push out and accept across all faces.")
+            .comment("Diamond Lava-Infused Generator FE/t it can push out across all faces (generators never accept energy).")
             .defineInRange("diamondGeneratorTransferFePerTick", GeneratorTier.DIAMOND.defaultTransferFePerTick(), 1, 100000);
 
     public static final ModConfigSpec.IntValue BASE_GENERATOR_COAL_BONUS = BUILDER
