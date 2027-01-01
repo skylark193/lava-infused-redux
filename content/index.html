@@ -865,8 +865,8 @@ way.)</p>
 <p>Six materials — <strong>Coal, Redstone, Lapis Lazuli, Diamond, Iron and Gold</strong> — get the full
 Lava-Infused treatment: an ore block, a material item, and a storage block, each an exact
 copy of its vanilla counterpart (same hardness, tool tier and drop behaviour) that glows
-with light level 4 and carries the animated magma veins. Iron and Gold end in <strong>ingots</strong>
-(Lava-Infused Iron Ingot / Lava-Infused Gold Ingot) and are the crafting material for the
+with light level 4 and carries the animated magma veins. Iron and Gold run the full ore →
+raw → dust → <strong>ingot</strong> chain (like vanilla) — the ingots are the crafting material for the
 <a href="#lava-infused-tools">tools</a>.</p>
 <table>
 <thead>
@@ -899,12 +899,12 @@ with light level 4 and carries the animated magma veins. Iron and Gold end in <s
 </tr>
 <tr>
 <td>Iron</td>
-<td>Lava-Infused Iron Ore → Lava-Infused Iron Ingot</td>
+<td>Lava-Infused Iron Ore → Raw Lava-Infused Iron → Lava-Infused Iron Dust → Ingot</td>
 <td>Lava-Infused Block of Iron</td>
 </tr>
 <tr>
 <td>Gold</td>
-<td>Lava-Infused Gold Ore → Lava-Infused Gold Ingot</td>
+<td>Lava-Infused Gold Ore → Raw Lava-Infused Gold → Lava-Infused Gold Dust → Ingot</td>
 <td>Lava-Infused Block of Gold</td>
 </tr>
 </tbody>
@@ -912,14 +912,23 @@ with light level 4 and carries the animated magma veins. Iron and Gold end in <s
 <ul>
 <li><strong>Worldgen:</strong> these ores do <strong>not</strong> add new veins — instead <strong>25% of the vanilla veins</strong>
   of each material in the overworld are replaced with the Lava-Infused version (see
-  <a href="#world-generation">world generation</a>). Mining a Lava-Infused ore drops the Lava-Infused
-  item with exactly the vanilla drop counts/bonuses (silk keeps the ore; Fortune applies;
-  lapis drops 4–9, redstone 4–5, iron/gold use vanilla's ore_drops bonus), and the tool
+  <a href="#world-generation">world generation</a>). Mining a Lava-Infused ore drops its Lava-Infused
+  counterpart item — the raw ore for iron/gold — with exactly the vanilla drop
+  counts/bonuses (silk keeps the ore; Fortune applies; lapis drops 4–9, redstone 4–5,
+  iron/gold use vanilla's ore_drops bonus), and the tool
   tier matches vanilla (lapis needs stone, redstone and diamond need iron, iron ore needs
   stone, gold ore needs iron — vanilla 26.1 raised gold mining to iron tier).</li>
 <li><strong>Recipes:</strong> condense 9 items → storage block (shaped 3×3), unpack block → 9 items
   (shapeless), smelt ore → 1 item (vanilla XP values), and <strong>crush ore block → 3 items</strong>
-  in a Crusher — more total yield per vein than smelting, at the cost of the furnace XP.</li>
+  in a Crusher — more total yield per vein than smelting, at the cost of the furnace XP
+  (iron/gold ores crush into <strong>3 of their dust</strong> instead, re-smelting to 3 ingots).</li>
+<li><strong>Raw + dust chain (Iron/Gold):</strong> Raw Lava-Infused Iron/Gold are veined copies of the
+  vanilla raw items, dropped by the ores like vanilla and smeltable/blastable straight to
+  the ingot (vanilla values). Crushers turn <strong>1 raw → 2 dust</strong> like every other raw ore in
+  the pack (they ride the <a href="#dusts-and-crushing">dust census</a>: <code>raw_lava_infused_iron</code> →
+  <code>dust_lava_infused_iron</code>), and the Lava-Infused dusts smelt/blast to the ingot too. The
+  two dusts draw dedicated veined powder icons (tint baked in) instead of the generic
+  tinted powder.</li>
 <li><strong>Fuel:</strong> Lava-Infused Coal burns 12 items in vanilla furnaces (2400 ticks, via the
   NeoForge fuel data map) and gets a bonus inside this mod's machines — see
   <a href="#bonus-fuel">bonus fuel</a>.</li>
@@ -1104,6 +1113,11 @@ of ores per fuel as its furnace counterpart smelts (12 ores per coal; 16 with th
   an existing dust from another mod (e.g. FTB Materials' <code>&lt;material&gt;_dust</code>) is <strong>reused</strong>,
   otherwise a plain <code>lava_infused_redux:dust_&lt;material&gt;</code> item is registered, drawn with the
   mod's single generic dust icon tinted per material.</li>
+<li>The mod's own raw ores are part of the census too: <code>raw_lava_infused_iron</code> /
+  <code>raw_lava_infused_gold</code> give <code>dust_lava_infused_iron</code> / <code>dust_lava_infused_gold</code>, which
+  draw <strong>dedicated veined powder icons</strong> (material colour baked into the texture) instead
+  of the tinted generic powder, and whose smelting/blasting recipes ship pre-generated —
+  the injection notices they exist and skips its own duplicate.</li>
 <li>A <strong>crushing recipe</strong> (1 raw ore → 2 dust) is injected for <strong>every detected raw-ore item</strong>
   — including other mods' own <code>raw_&lt;material&gt;</code> items, each of which gets its own recipe.</li>
 <li>For every dust a <strong>dust → ingot smelting</strong> recipe is injected (via <code>#c:dusts/&lt;material&gt;</code>

@@ -900,11 +900,21 @@ Per-block variety comes from presets (seed, vein count/width/meander, color ramp
 <code>tools/README.md</code> for the full CLI. The same pipeline also paints the animated <strong>item</strong>
 icons (the material-item presets use <code>dir: "item"</code>, or pass <code>--item</code>): veins are masked to
 the vanilla base item's alpha, so animation stays strictly inside the item's silhouette.
-In item mode the master vein additionally threads the drawn pixels' centroid with a damped
-meander, so thin icons (the <strong>tool presets</strong> generate all 20 tier×kind icons, pinned to the
-vertical axis the way vanilla draws tools) always read as veined instead of the vein
-missing the silhouette; the verify report measures contrast/coverage over drawn pixels in
-that mode, and checks the loop step against the largest normal frame step.</p>
+In item mode the master vein additionally threads the drawn pixels' centroid (pinned on the
+vein's cross axis — x for a vertical master, y for a horizontal one) with a damped meander,
+so thin icons (the <strong>tool presets</strong> generate all 20 tier×kind icons, pinned to the vertical
+axis the way vanilla draws tools) always read as veined instead of the vein missing the
+silhouette; the verify report measures contrast/coverage over drawn pixels in
+that mode, and checks the loop step against the largest normal frame step.
+The <strong>raw-ore presets</strong> extend vanilla <code>raw_iron</code>/<code>raw_gold</code> the same way as the ingots.
+The <strong>lava-dust presets</strong> show the other base options: <code>base_file</code> paints from a local
+texture instead of the jar (the generic <code>dust.png</code> powder pile) and <code>tint</code> bakes the
+material colour in before veining (so the veins keep their own magma tones — a model tint
+would multiply them too); a wide, low silhouette like the powder pile veins best with
+<code>h_prob: 1.0</code>, a horizontal master crossing every drawn row. Item-model texture ids must
+live under <code>item/</code> — <code>LavaReduxModels.flatIcon</code> keeps model id and texture id in step
+(a <code>Material</code> without the folder looks for <code>textures/&lt;id&gt;.png</code> and renders broken-checker
+icons, which is exactly the bug that broke all 20 tool icons once).</p>
 <h3 id="furnace-texture-recipe">Furnace texture recipe<a class="headerlink" href="#furnace-texture-recipe" title="Permanent link">&para;</a></h3>
 <p>The four furnace tier textures come from the same pipeline via a companion script:</p>
 <div class="highlight"><pre><span></span><code>.venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/make_furnaces.py<span class="w"> </span>--verify
