@@ -436,6 +436,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#forge-energy-fe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forge Energy (fe/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-generation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -474,6 +485,17 @@
     <span class="md-ellipsis">
       
         Crusher texture recipe
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#forge-energy-texture-recipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forge Energy texture recipe
       
     </span>
   </a>
@@ -684,6 +706,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#forge-energy-fe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forge Energy (fe/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-generation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -722,6 +755,17 @@
     <span class="md-ellipsis">
       
         Crusher texture recipe
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#forge-energy-texture-recipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forge Energy texture recipe
       
     </span>
   </a>
@@ -819,6 +863,7 @@
     │   │   ├── LavaInfusedReduxClient.java    # client-only entrypoint (@Mod dist = CLIENT)
     │   │   ├── Config.java                    # ModConfigSpec definition (retrogen toggles)
     │   │   ├── datagen/                       # data providers (models, loot, recipes, tags, lang, worldgen JSON)
+    │   │   ├── fe/                            # Forge Energy: generators, batteries, cables, per-face I/O, capability wiring
     │   │   └── worldgen/                      # ore feature constants + retrogen handler/saved data
     │   ├── resources/
     │   │   ├── lava_infused_redux.mixins.json # mixin configuration (currently empty)
@@ -855,6 +900,26 @@ these plus the Java package must change together.</p>
 <p><code>BLOCKS</code>, <code>ITEMS</code>, and <code>CREATIVE_MODE_TABS</code> are already wired to the mod event bus. For items and
 blocks, also add translations to <code>en_us.json</code> (<code>block.lava_infused_redux.&lt;name&gt;</code> /
 <code>item.lava_infused_redux.&lt;name&gt;</code>) and prefer <strong>convention tags</strong> (<code>#c:...</code>) for cross-mod compat.</p>
+<h2 id="forge-energy-fe">Forge Energy (<code>fe/</code>)<a class="headerlink" href="#forge-energy-fe" title="Permanent link">&para;</a></h2>
+<p>All FE blocks expose NeoForge 26.1's <strong>native <code>EnergyHandler</code> capability</strong>
+(<code>Capabilities.Energy.BLOCK</code>, id <code>neoforge:energy_handler</code>) via <code>FeCapabilities.registerOn(modEventBus)</code>;
+the legacy <code>IEnergyStorage</code> is deprecated-for-removal since 1.21.9, so do not build on it. Key
+conventions:</p>
+<ul>
+<li>Transfers are <strong>transactional</strong>: wrap changes in <code>Transaction.open(null)</code> and commit, and pass a
+  real <code>TransactionContext</code> to <code>insert</code>/<code>extract</code> — <code>SimpleEnergyHandler</code> journals through it and
+  throws an NPE on <code>null</code>. Moves between handlers use <code>EnergyHandlerUtil.move(from, to, max, tx)</code>.</li>
+<li>Neighbour queries use <code>BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, pos, face)</code>
+  (self-invalidating) or <code>level.getCapability(...)</code>; capabilities are registered per block-entity
+  type, and each entity returns a per-face handler that enforces its In/Out/Off mode.</li>
+<li>Tier defaults live in the <code>GeneratorTier</code> / <code>BatteryTier</code> / <code>CableTier</code> enums and double as the
+  <code>Config</code> defaults; block entities re-read config values every tick (buffer resize included).</li>
+<li>Anti-looping is structural: batteries never push into <code>EnergyCableBlock</code>/<code>BatteryBlock</code>
+  neighbours, cables are zero-buffer and never return energy out of the face it entered
+  (re-entrancy guarded per cable), and generators refuse intake on OUTPUT faces. Two gametests
+  (<code>fe_chain</code>, <code>fe_battery_anti_loop</code>) keep that contract honest — extend them when touching
+  transfer logic.</li>
+</ul>
 <h2 id="data-generation">Data generation<a class="headerlink" href="#data-generation" title="Permanent link">&para;</a></h2>
 <p>Prefer data generators over hand-written JSON. Run:</p>
 <div class="highlight"><pre><span></span><code>./gradlew<span class="w"> </span>runData
@@ -941,6 +1006,27 @@ entity flips it while it is actually crushing, so the blender only spins when th
 is working. The side strip gets the tier's veins, and the bottom reuses the side. The
 script also writes the grayscale <code>textures/item/dust.png</code> powder-mound icon used by
 auto-registered dusts (see below); visually inspect the PNGs after regenerating.</p>
+<h3 id="forge-energy-texture-recipe">Forge Energy texture recipe<a class="headerlink" href="#forge-energy-texture-recipe" title="Permanent link">&para;</a></h3>
+<p>The twelve FE block textures come from a third companion script:</p>
+<div class="highlight"><pre><span></span><code>.venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/make_fe_blocks.py<span class="w"> </span>--verify
+</code></pre></div>
+<ul>
+<li><strong>Generators</strong> (<code>lava_generator[_tier]</code>): animated veined sides/bottom over the tier's
+  base block (stone for the base, iron/gold/diamond blocks for the tiers) plus a static
+  <code>_top</code> bolt and an 8-frame yellow <code>_top_active</code> pulse (frame_time 5); the blockstate
+  dispatches on the block's <code>active</code> boolean.</li>
+<li><strong>Batteries</strong> (<code>lava_battery[_tier]</code>): static veined <code>_top</code>/<code>_bottom</code> and sixteen side
+  textures <code>_side_00..15</code> — the bolt on the side fills bottom-up by <code>(stage+1)/16</code>, so the
+  16-stage <code>charge</code> IntProperty in the blockstate maps stored FE straight onto a painted
+  bolt level.</li>
+<li><strong>Cables</strong> (<code>lava_cable[_tier]</code>): a single 16×16 sleeve texture (6px metal gradient with
+  a thin lava vein; tier tints on the metal only, <code>alpha_opaque: false</code> so the corners stay
+  transparent). The multipart blockstate composes a <code>_core</code> cube plus one <code>_arm_&lt;dir&gt;</code> per
+  connected face — all raw element models sharing that one texture; the item uses an
+  all-connected <code>_inventory</code> model.</li>
+</ul>
+<p><code>--verify</code> checks vein coverage, bolt fill monotonicity and cable alpha; visually inspect
+the PNGs after regenerating.</p>
 <h2 id="dusts-and-recipe-injection">Dusts and recipe injection<a class="headerlink" href="#dusts-and-recipe-injection" title="Permanent link">&para;</a></h2>
 <p>The automatic raw-ore dust system spans two classes and only works as a pair:</p>
 <ul>

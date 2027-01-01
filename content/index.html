@@ -442,6 +442,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#generators-forge-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generators (Forge Energy)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#batteries-forge-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batteries (Forge Energy)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#energy-cables-forge-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Energy Cables (Forge Energy)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#dusts-and-crushing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -726,6 +759,39 @@
     <span class="md-ellipsis">
       
         Lava-Infusers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generators-forge-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generators (Forge Energy)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#batteries-forge-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batteries (Forge Energy)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#energy-cables-forge-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Energy Cables (Forge Energy)
       
     </span>
   </a>
@@ -1197,6 +1263,157 @@ and infusing ingredients never smelt in a furnace.</p>
 <li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself (its slots' contents
   spill like the other machines').</li>
 </ul>
+<h2 id="generators-forge-energy">Generators (Forge Energy)<a class="headerlink" href="#generators-forge-energy" title="Permanent link">&para;</a></h2>
+<p>Four tiers of Lava-Infused Generator turn <strong>any furnace fuel</strong> into Forge Energy right out
+of the block, and push it out through the faces you configure.</p>
+<table>
+<thead>
+<tr>
+<th>Generator</th>
+<th>Generation</th>
+<th>Transfer out</th>
+<th>Buffer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lava-Infused Generator</td>
+<td>128 FE/t</td>
+<td>256 FE/t</td>
+<td>512 FE</td>
+</tr>
+<tr>
+<td>Iron Lava-Infused Generator</td>
+<td>256 FE/t</td>
+<td>512 FE/t</td>
+<td>1024 FE</td>
+</tr>
+<tr>
+<td>Golden Lava-Infused Generator</td>
+<td>512 FE/t</td>
+<td>1024 FE/t</td>
+<td>2048 FE</td>
+</tr>
+<tr>
+<td>Diamond Lava-Infused Generator</td>
+<td>1024 FE/t</td>
+<td>2048 FE/t</td>
+<td>4096 FE</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Fuel:</strong> everything that burns in a vanilla furnace burns here at its normal burn time.
+  <strong>Lava-Infused Coal</strong> is the best fuel: it generates <strong>+50%</strong> power and burns <strong>+50%</strong>
+  longer in generators. Right-click to feed fuel (hoppers work too; the fuel slot is
+  reachable from any face).</li>
+<li><strong>Per-face I/O:</strong> every face starts as <strong>Out</strong>. Sneak-right-click a face to cycle
+  <strong>In → Out → Off</strong>; the mode persists with the block. Output faces refuse energy pushed
+  in from outside, so two generators can never backfeed each other.</li>
+<li><strong>Buffer and pause:</strong> the internal buffer holds 2× the tier's rates; when it is full,
+  burning <em>pauses</em> (the burn timer freezes) instead of wasting fuel.</li>
+<li><strong>Visuals:</strong> a lightning bolt on the top face is hollow while idle and pulses yellow
+  while burning; the bolt texture is animated, so a running generator is obvious from
+  across a field.</li>
+<li><strong>Crafting:</strong> a ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Coal; upgrades
+  wrap the previous tier in a ring of Iron/Gold/Diamond Blocks.</li>
+<li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself.</li>
+</ul>
+<h2 id="batteries-forge-energy">Batteries (Forge Energy)<a class="headerlink" href="#batteries-forge-energy" title="Permanent link">&para;</a></h2>
+<p>Four tiers of Lava-Infused Battery store FE and hand it out to adjacent devices.</p>
+<table>
+<thead>
+<tr>
+<th>Battery</th>
+<th>Capacity</th>
+<th>Transfer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lava-Infused Battery</td>
+<td>256,000 FE</td>
+<td>256 FE/t</td>
+</tr>
+<tr>
+<td>Iron Lava-Infused Battery</td>
+<td>512,000 FE</td>
+<td>512 FE/t</td>
+</tr>
+<tr>
+<td>Golden Lava-Infused Battery</td>
+<td>1,024,000 FE</td>
+<td>1024 FE/t</td>
+</tr>
+<tr>
+<td>Diamond Lava-Infused Battery</td>
+<td>2,048,000 FE</td>
+<td>2048 FE/t</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Per-face I/O:</strong> every face starts as <strong>In</strong> — cables deliver energy to batteries.
+  Sneak-right-click cycles <strong>In → Out → Off</strong>; an Out face feeds adjacent machines and
+  other mods' devices directly.</li>
+<li><strong>Anti-looping:</strong> a battery <strong>never</strong> pushes into a cable or another battery. Two
+  batteries on the same cable network can therefore never charge each other — a battery
+  bank evens out through the generator feeding it, not by robbing its neighbour.</li>
+<li><strong>Visuals:</strong> a bolt on every face fills bottom-up as the battery charges (16 stages);
+  stored energy also shows in the <a href="#mod-compatibility">Jade</a> tooltip.</li>
+<li><strong>Crafting:</strong> a ring of 8 Lava-Infused Smooth Stone around a Lava-Infused Redstone;
+  upgrades wrap the previous tier in a ring of Iron/Gold/Diamond Blocks.</li>
+<li><strong>Mining:</strong> a pickaxe, at least stone tier; always drops itself, stored FE included.</li>
+</ul>
+<h2 id="energy-cables-forge-energy">Energy Cables (Forge Energy)<a class="headerlink" href="#energy-cables-forge-energy" title="Permanent link">&para;</a></h2>
+<p>Four tiers of Lava-Infused Energy Cable move FE between machines — glass-pane-style
+connection arms reach out to every energy-capable neighbour, and the sleeve carries a
+lava vein tinted per tier.</p>
+<table>
+<thead>
+<tr>
+<th>Cable</th>
+<th>Transfer per tick</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lava-Infused Energy Cable</td>
+<td>1024 FE/t</td>
+</tr>
+<tr>
+<td>Iron Lava-Infused Energy Cable</td>
+<td>2048 FE/t</td>
+</tr>
+<tr>
+<td>Golden Lava-Infused Energy Cable</td>
+<td>4096 FE/t</td>
+</tr>
+<tr>
+<td>Diamond Lava-Infused Energy Cable</td>
+<td>8192 FE/t</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Transfer modes:</strong> sneak-right-click a cable to cycle <strong>First Found</strong> (fill the first
+  accepting neighbour first), <strong>Round-Robin</strong> (take turns between neighbours) and <strong>Random
+  Fill</strong> (shuffle each tick). The mode persists and shows in Jade tooltips.</li>
+<li><strong>Zero buffer, no loops:</strong> a cable holds nothing — what arrives leaves the same tick, and
+  it is never sent back out of the side it arrived from. Cable rings and meshes are
+  therefore harmless: only real consumers (generator In faces, batteries, other mods'
+  machines) absorb energy, and a ring can never feed the source feeding it. Cables also
+  refuse extraction — they deliver, they never drain.</li>
+<li><strong>Crafting:</strong> a row of Lava-Infused Smooth Stone + Lava-Infused Redstone + Smooth Stone
+  makes <strong>6</strong> cables; stacking a tier block over the previous cable makes <strong>4</strong> of the next
+  tier.</li>
+<li><strong>Mining:</strong> a pickaxe (any tier); always drops itself.</li>
+</ul>
+<p>All FE values above are defaults — see <a href="#configuration">Configuration</a> — and every machine
+re-reads them live. The FE network uses NeoForge 26.1's native <code>EnergyHandler</code> capability
+(<code>#neoforge:energy_handler</code>), so generators, cables and batteries interoperate with any
+Forge Energy device from other mods (generators and machines of other mods, energy pipes,
+etc.).</p>
 <h2 id="dusts-and-crushing">Dusts and crushing<a class="headerlink" href="#dusts-and-crushing" title="Permanent link">&para;</a></h2>
 <p>Raw-ore dust coverage is <strong>automatic</strong> and cross-mod:</p>
 <ul>
@@ -1252,9 +1469,9 @@ light-gray tint until textures are regenerated.</p>
   bonus-fuel line while it is active.</li>
 </ul>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>Common config <code>config/lava_infused_redux-common.toml</code>. Furnace, crusher and infuser options
-apply live — no restart needed — and the GUIs and Jade tooltip always show the server's
-current values.</p>
+<p>Common config <code>config/lava_infused_redux-common.toml</code>. Furnace, crusher, infuser and all
+Forge Energy options apply live — no restart needed — and the GUIs, Jade tooltips and JEI
+pages always show the server's current values (FE pages refresh with <code>/jei reload</code>).</p>
 <table>
 <thead>
 <tr>
@@ -1339,13 +1556,134 @@ current values.</p>
 <td><code>true</code></td>
 <td>Divide infuser burn time by the speed factor so every tier infuses the same 2 items per coal</td>
 </tr>
+<tr>
+<td><code>baseGeneratorFePerTick</code></td>
+<td>1–100000 / 128</td>
+<td>Base generator FE produced per tick while burning</td>
+</tr>
+<tr>
+<td><code>ironGeneratorFePerTick</code></td>
+<td>1–100000 / 256</td>
+<td>Iron generator FE/t</td>
+</tr>
+<tr>
+<td><code>goldGeneratorFePerTick</code></td>
+<td>1–100000 / 512</td>
+<td>Golden generator FE/t</td>
+</tr>
+<tr>
+<td><code>diamondGeneratorFePerTick</code></td>
+<td>1–100000 / 1024</td>
+<td>Diamond generator FE/t</td>
+</tr>
+<tr>
+<td><code>baseGeneratorTransferFePerTick</code></td>
+<td>1–100000 / 256</td>
+<td>Base generator FE/t across its faces</td>
+</tr>
+<tr>
+<td><code>ironGeneratorTransferFePerTick</code></td>
+<td>1–100000 / 512</td>
+<td>Iron generator transfer FE/t</td>
+</tr>
+<tr>
+<td><code>goldGeneratorTransferFePerTick</code></td>
+<td>1–100000 / 1024</td>
+<td>Golden generator transfer FE/t</td>
+</tr>
+<tr>
+<td><code>diamondGeneratorTransferFePerTick</code></td>
+<td>1–100000 / 2048</td>
+<td>Diamond generator transfer FE/t</td>
+</tr>
+<tr>
+<td><code>baseGeneratorCoalBonusPercent</code></td>
+<td>0–1000 / 50</td>
+<td>Lava-Infused Coal output + burn-time bonus in the base generator</td>
+</tr>
+<tr>
+<td><code>ironGeneratorCoalBonusPercent</code></td>
+<td>0–1000 / 50</td>
+<td>…in the Iron generator</td>
+</tr>
+<tr>
+<td><code>goldGeneratorCoalBonusPercent</code></td>
+<td>0–1000 / 50</td>
+<td>…in the Golden generator</td>
+</tr>
+<tr>
+<td><code>diamondGeneratorCoalBonusPercent</code></td>
+<td>0–1000 / 50</td>
+<td>…in the Diamond generator</td>
+</tr>
+<tr>
+<td><code>baseBatteryCapacityFe</code></td>
+<td>1000–100000000 / 256000</td>
+<td>Base battery FE capacity (shrinking it keeps any leftover charge)</td>
+</tr>
+<tr>
+<td><code>ironBatteryCapacityFe</code></td>
+<td>1000–100000000 / 512000</td>
+<td>Iron battery capacity</td>
+</tr>
+<tr>
+<td><code>goldBatteryCapacityFe</code></td>
+<td>1000–100000000 / 1024000</td>
+<td>Golden battery capacity</td>
+</tr>
+<tr>
+<td><code>diamondBatteryCapacityFe</code></td>
+<td>1000–100000000 / 2048000</td>
+<td>Diamond battery capacity</td>
+</tr>
+<tr>
+<td><code>baseBatteryTransferFePerTick</code></td>
+<td>1–1000000 / 256</td>
+<td>Base battery FE/t accepted and pushed</td>
+</tr>
+<tr>
+<td><code>ironBatteryTransferFePerTick</code></td>
+<td>1–1000000 / 512</td>
+<td>Iron battery transfer FE/t</td>
+</tr>
+<tr>
+<td><code>goldBatteryTransferFePerTick</code></td>
+<td>1–1000000 / 1024</td>
+<td>Golden battery transfer FE/t</td>
+</tr>
+<tr>
+<td><code>diamondBatteryTransferFePerTick</code></td>
+<td>1–1000000 / 2048</td>
+<td>Diamond battery transfer FE/t</td>
+</tr>
+<tr>
+<td><code>baseCableTransferFePerTick</code></td>
+<td>1–1000000 / 1024</td>
+<td>Base cable FE/t carried past</td>
+</tr>
+<tr>
+<td><code>ironCableTransferFePerTick</code></td>
+<td>1–1000000 / 2048</td>
+<td>Iron cable FE/t</td>
+</tr>
+<tr>
+<td><code>goldCableTransferFePerTick</code></td>
+<td>1–1000000 / 4096</td>
+<td>Golden cable FE/t</td>
+</tr>
+<tr>
+<td><code>diamondCableTransferFePerTick</code></td>
+<td>1–1000000 / 8192</td>
+<td>Diamond cable FE/t</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 </div>
-<p>JEI's speed-adjusted fuel lists are computed when JEI loads; after changing speeds or the
-   adjustment toggle, run <code>/jei reload</code> to refresh them.</p>
+<p>JEI's speed-adjusted fuel lists and FE description pages are computed when JEI loads;
+   after changing speeds, the adjustment toggle or any FE option, run <code>/jei reload</code> to
+   refresh them.</p>
 <h2 id="mod-compatibility">Mod compatibility<a class="headerlink" href="#mod-compatibility" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>JEI</strong> (optional): every furnace appears as a smelting catalyst. In the machine GUIs
@@ -1361,14 +1699,24 @@ current values.</p>
   them or any dust in JEI shows how it is processed. The JEI panel is kept clear of the
   stats fly-out while it is open. Pressing <strong>i</strong> on mod items opens themed <strong>description
   pages</strong> — Lava-Infused worldgen (on the ores), the raw/dust/ingot chain (on those
-  items), furnaces, crushers and infusers each at their live configured speed, the bonus
-  fuel (on Lava-Infused Coal), the tool rules (on all 20 tools), and the plain material
-  round-trips — so the mod's core knowledge is readable inside JEI itself. Run
-  <code>/jei reload</code> after config changes to refresh the machine pages' numbers.</li>
+  items, including our legacy cross-mod dusts), the glowing stone family (on its five
+  blocks), furnaces, crushers and infusers each at their live configured speed, the bonus
+  fuel (on Lava-Infused Coal), the tool rules (on all 20 tools), the plain material
+  round-trips, and the Forge Energy <strong>generators, batteries and cables</strong> each at their
+  live configured FE rates — so every block and item in the mod carries an info page and
+  the mod's core knowledge is readable inside JEI itself. Run <code>/jei reload</code> after config
+  changes to refresh the machine and FE pages' numbers.</li>
 <li><strong>Jade</strong> (optional): looking at any furnace shows its smelting speed and — while lit — the
   items its current fuel can still finish and the remaining burn time; looking at any
   crusher or Lava-Infuser does the same for crushing and infusing. All three add a line
-  while Lava-Infused Coal bonus fuel is active.</li>
+  while Lava-Infused Coal bonus fuel is active. The Forge Energy blocks have their own
+  tooltips: generators show stored FE/buffer, live generation and transfer rates and the
+  remaining burn time; batteries show stored FE/capacity, the transfer rate and how many
+  faces are In/Out/Off; cables show their transfer rate and current transfer mode.</li>
+<li><strong>Forge Energy interop:</strong> all FE content runs on NeoForge 26.1's native energy
+  capability (<code>EnergyHandler</code> at <code>#neoforge:energy_handler</code>, the transactional successor to
+  the deprecated <code>IEnergyStorage</code>), with plain FE units — so other mods' FE generators,
+  machines and conduits plug straight into lava cables, batteries and generator In faces.</li>
 </ul>
 <h2 id="world-generation">World generation<a class="headerlink" href="#world-generation" title="Permanent link">&para;</a></h2>
 <p>Lava-Infused ore veins generate in the <strong>overworld</strong> like granite/diorite/andesite/tuff —
