@@ -49,11 +49,23 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Getting Started: getting-started.md
-  - Content Guide: content.md
-  - Development Guide: development-guide.md
-  - Repository Workflow: repository-workflow.md
-  - Release Process: release-process.md
+  - User Guide:
+    - user/getting-started.md
+    - user/worldgen-and-retrogen.md
+    - user/blocks-and-materials.md
+    - user/machines.md
+    - user/forge-energy.md
+    - user/configuration-reference.md
+    - user/compatibility.md
+    - user/faq.md
+  - Developer Guide:
+    - dev/architecture.md
+    - dev/building-and-testing.md
+    - dev/texture-tools.md
+    - dev/adding-content.md
+    - dev/fe-network-design.md
+    - dev/dust-system-internals.md
+    - dev/contributing-and-releases.md
   - AI Disclosure: ai-disclosure.md
 
 plugins:

@@ -2,10 +2,11 @@
 
 **A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.**
 
-Lava Infused Redux is a [NeoForge](https://neoforged.net/) mod, currently in early development.
-It adds lava-infused variants of stone and deepslate with slowly flowing animated lava veins,
-overworld ore veins (with opt-in retroactive generation for old worlds), smelting recipes, and
-a dedicated creative tab.
+Lava Infused Redux is a [NeoForge](https://neoforged.net/) mod. It adds lava-veined
+stone and ore families with animated textures, tiered machines (furnaces, crushers,
+infusers), a full Forge Energy power network (generators, batteries, cables), Lava-Infused
+materials and tools, an automatic cross-mod dust system, and overworld worldgen with
+opt-in retroactive generation for existing worlds.
 
 | | |
 |---|---|
@@ -15,16 +16,28 @@ a dedicated creative tab.
 | Mod ID | `lava_infused_redux` |
 | License | [MIT](https://github.com/skylark193/lava-infused-redux/blob/main/LICENSE) |
 
-## Where things live
+Downloads live on [GitHub Releases](https://github.com/skylark193/lava-infused-redux/releases).
 
-- **Source:** [`src/main/java/com/skylark193/lava_infused_redux/`](https://github.com/skylark193/lava-infused-redux/tree/main/src/main/java/com/skylark193/lava_infused_redux)
-- **Releases (downloadable JARs):** [GitHub Releases](https://github.com/skylark193/lava-infused-redux/releases)
-- **This documentation:** built from [`docs/`](https://github.com/skylark193/lava-infused-redux/tree/main/docs) and deployed automatically to GitHub Pages
+## User Guide — playing with the mod
 
-## Start here
+- [Getting Started](user/getting-started.md) — installing the mod and first steps in a new world
+- [World Generation & Retrogen](user/worldgen-and-retrogen.md) — veins, 25% ore replacement, retrogen toggles
+- [Blocks, Ores & Tools](user/blocks-and-materials.md) — the stone family, six Lava-Infused materials, 20 tools
+- [Machines](user/machines.md) — furnaces, crushers, infusers, and bonus fuel
+- [Forge Energy](user/forge-energy.md) — generators, batteries, cables, per-face I/O and transfer modes
+- [Configuration Reference](user/configuration-reference.md) — every option, range and default
+- [Mod Compatibility](user/compatibility.md) — JEI, Jade, other mods' FE devices, the dust system
+- [FAQ](user/faq.md) — quick answers to the questions that come up most
 
-- New to the project? Read the [Getting Started](getting-started.md) guide to set up a development environment.
-- Curious what the mod adds? The [Content Guide](content.md) covers blocks, worldgen, and the retrogen config.
-- Working on the mod? The [Development Guide](development-guide.md) explains the project layout and NeoForge patterns in use.
-- Shipping a version? The [Release Process](release-process.md) describes how tags turn into downloadable JARs — automatically.
-- Note: this project is developed with AI assistance — see the [AI Disclosure](ai-disclosure.md).
+## Developer Guide — building and changing the mod
+
+- [Architecture](dev/architecture.md) — project layout, entry points, naming rules
+- [Building & Testing](dev/building-and-testing.md) — Gradle setup, gametests, headless checks
+- [Texture Tools](dev/texture-tools.md) — the procedural lava-vein generators behind every texture
+- [Adding Content](dev/adding-content.md) — registration, datagen, tags, lang
+- [FE Network Design](dev/fe-network-design.md) — how the cable buffer, faces and persistence work
+- [Dust System Internals](dev/dust-system-internals.md) — the auto-dust census and recipe injection
+- [Contributing & Releases](dev/contributing-and-releases.md) — branches, Conventional Commits, auto-releases
+
+!!! note
+    This project is developed with AI assistance — see the [AI Disclosure](ai-disclosure.md).
