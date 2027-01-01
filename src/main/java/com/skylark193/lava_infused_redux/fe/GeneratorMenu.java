@@ -3,6 +3,7 @@ package com.skylark193.lava_infused_redux.fe;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.machine.SyncedContainerData;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
@@ -95,6 +96,11 @@ public final class GeneratorMenu extends AbstractContainerMenu {
 
     public GeneratorTier getTier() {
         return tier;
+    }
+
+    /** Position of the open generator, or {@code null} on the fallback menu (no block entity). */
+    public @Nullable BlockPos getBlockPos() {
+        return blockEntity == null ? null : blockEntity.getBlockPos();
     }
 
     // ------------------------------------------------------------------ synced stats
