@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lava_infused_redux:item/raw_lava_infused_iron"
+  }
+}

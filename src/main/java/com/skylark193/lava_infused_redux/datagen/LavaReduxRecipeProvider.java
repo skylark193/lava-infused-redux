@@ -61,9 +61,16 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
     }
 
     /**
-     * Per material (coal/redstone/lapis/diamond), mirroring the vanilla counterparts:
-     * 9 items -> storage block (shaped 3x3), storage block -> 9 items (shapeless),
-     * ore -> 1 item (smelting, vanilla XP), and crushing: ore block -> 3 items.
+     * Per material, mirroring the vanilla counterparts: 9 items -> storage block
+     * (shaped 3x3), storage block -> 9 items (shapeless), ore -> 1 item (smelting,
+     * vanilla XP), and crushing: ore block -> 3 items — the ingot materials instead
+     * crush into 3 of their Lava-Infused dust (see below).
+     *
+     * <p>Ingot materials additionally carry the raw-ore chain: raw -> ingot via
+     * smelting/blasting (vanilla's raw->ingot values), and dust -> ingot via
+     * smelting/blasting here — the runtime dust injection (DustRecipeJsons) sees these
+     * loaded first and skips its own smelting duplicate. Raw -> 2 dust crushing comes
+     * from that same census injection, like every other raw ore in the pack.</p>
      */
     private void buildMaterialRecipes() {
         for (final LavaInfusedMaterial material : LavaInfusedMaterial.values()) {
@@ -95,14 +102,54 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
                     .save(this.output, recipeKey(material.itemId() + "_from_smelting_" + material.oreId()));
 
             // crusher-only recipe: the ore block crushes into 3 items (more total yield
-            // than smelting the same vein, at the cost of furnace XP)
+            // than smelting the same vein, at the cost of furnace XP); ingot materials
+            // crush into 3 of their census dust instead, re-smelting to 3 ingots
+            final Item crushOutput = material.rawId() != null
+                    ? LavaInfusedRedux.lavaDustItem(material) : item;
             final ResourceKey<Recipe<?>> crushingId = recipeKey("crushing/" + material.oreId());
             final RecipeUnlockAdvancementBuilder unlock = new RecipeUnlockAdvancementBuilder();
             unlock.unlockedBy("has_" + material.oreId(), this.has(oreItem));
             this.output.accept(crushingId,
-                    new CrushingRecipe(Ingredient.of(ore), new ItemStackTemplate(item, 3)),
+                    new CrushingRecipe(Ingredient.of(ore), new ItemStackTemplate(crushOutput, 3)),
                     unlock.build(this.output, crushingId, RecipeCategory.MISC));
+
+            if (material.rawId() != null) {
+                buildRawChainRecipes(material);
+            }
         }
+    }
+
+    /**
+     * Raw-ore chain for the ingot materials: raw -> ingot (vanilla's smelt time and XP,
+     * blasting at vanilla's half time) and dust -> ingot (same values; the dust smelting
+     * written here also keeps DustRecipeJsons' injected duplicate from appearing).
+     * Dust cooking time follows the dust-system convention (200t smelt / 100t blast).
+     */
+    private void buildRawChainRecipes(final LavaInfusedMaterial material) {
+        final Item ingot = LavaInfusedRedux.itemFor(material).get();
+        final Item raw = LavaInfusedRedux.rawItemFor(material).get();
+        final Item dust = LavaInfusedRedux.lavaDustItem(material);
+
+        cook(Ingredient.of(raw), ingot, material.smeltExperience(), "smelting", 200,
+                "has_" + material.rawId(), raw, material.itemId() + "_from_smelting_" + material.rawId());
+        cook(Ingredient.of(raw), ingot, material.smeltExperience(), "blasting", 100,
+                "has_" + material.rawId(), raw, material.itemId() + "_from_blasting_" + material.rawId());
+        cook(Ingredient.of(dust), ingot, material.smeltExperience(), "smelting", 200,
+                "has_dust_" + material.dustKey(), dust, material.itemId() + "_from_smelting_dust");
+        cook(Ingredient.of(dust), ingot, material.smeltExperience(), "blasting", 100,
+                "has_dust_" + material.dustKey(), dust, material.itemId() + "_from_blasting_dust");
+    }
+
+    private void cook(final Ingredient ingredient, final Item result, final float experience,
+                      final String kind, final int time, final String unlockName,
+                      final Item unlockItem, final String recipePath) {
+        final SimpleCookingRecipeBuilder builder = "blasting".equals(kind)
+                ? SimpleCookingRecipeBuilder.blasting(ingredient, RecipeCategory.MISC,
+                        CookingBookCategory.MISC, result, experience, time)
+                : SimpleCookingRecipeBuilder.smelting(ingredient, RecipeCategory.MISC,
+                        CookingBookCategory.MISC, result, experience, time);
+        builder.unlockedBy(unlockName, this.has(unlockItem))
+                .save(this.output, recipeKey(recipePath));
     }
 
     /**

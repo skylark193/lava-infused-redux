@@ -148,14 +148,25 @@ public final class LavaReduxModels extends ModelProvider {
         // (tools/lavavein/generate_lavavein.py, --item mode)
         for (final com.skylark193.lava_infused_redux.material.LavaInfusedMaterial material
                 : com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.values()) {
-            final Identifier model = ModelTemplates.FLAT_ITEM.create(
-                    LavaInfusedRedux.id("item/" + material.itemId()),
-                    new TextureMapping().put(TextureSlot.LAYER0,
-                            new Material(LavaInfusedRedux.id("item/" + material.itemId()))),
-                    itemModels.modelOutput);
+            flatIcon(itemModels, material.itemId());
             itemModels.itemModelOutput.accept(LavaInfusedRedux.itemFor(material).get(),
-                    ItemModelUtils.plainModel(model));
+                    ItemModelUtils.plainModel(LavaInfusedRedux.id("item/" + material.itemId())));
+            // raw-ore items (ingot materials) ride the same flat-icon pattern
+            if (material.rawId() != null) {
+                flatIcon(itemModels, material.rawId());
+                itemModels.itemModelOutput.accept(LavaInfusedRedux.rawItemFor(material).get(),
+                        ItemModelUtils.plainModel(LavaInfusedRedux.id("item/" + material.rawId())));
+            }
         }
+    }
+
+    /** models/item/<path>.json flat generated-item model using textures/item/<path>.png. */
+    private static void flatIcon(final ItemModelGenerators itemModels, final String path) {
+        ModelTemplates.FLAT_ITEM.create(
+                LavaInfusedRedux.id("item/" + path),
+                new TextureMapping().put(TextureSlot.LAYER0,
+                        new Material(LavaInfusedRedux.id("item/" + path))),
+                itemModels.modelOutput);
     }
 
     private static void generateToolItemModels(final ItemModelGenerators itemModels) {
@@ -165,10 +176,14 @@ public final class LavaReduxModels extends ModelProvider {
                 : com.skylark193.lava_infused_redux.material.LavaInfusedToolTier.values()) {
             for (final com.skylark193.lava_infused_redux.material.ToolKind kind
                     : com.skylark193.lava_infused_redux.material.ToolKind.values()) {
+                // the model id lives under models/item/, and so must the texture id:
+                // a bare Material(path) would look for textures/<id>.png and miss the
+                // actual textures/item/<id>.png (broken-checker icons in game)
                 final Identifier path = LavaInfusedRedux.id(tier.idPath(kind.path()));
                 final Identifier model = ModelTemplates.FLAT_ITEM.create(
                         LavaInfusedRedux.id("item/" + path.getPath()),
-                        new TextureMapping().put(TextureSlot.LAYER0, new Material(path)),
+                        new TextureMapping().put(TextureSlot.LAYER0,
+                                new Material(LavaInfusedRedux.id("item/" + path.getPath()))),
                         itemModels.modelOutput);
                 itemModels.itemModelOutput.accept(LavaInfusedRedux.toolItemFor(tier, kind).get(),
                         ItemModelUtils.plainModel(model));
@@ -191,9 +206,34 @@ public final class LavaReduxModels extends ModelProvider {
             if (dust == null || dust == Items.AIR) {
                 return;
             }
+            // the ingot materials' lava dusts get dedicated veined powder icons instead of
+            // the tinted generic powder (the colour is baked into their textures)
+            if (lavaDustKeys().contains(material)) {
+                return;
+            }
             final int tint = DUST_TINTS.getOrDefault(material, DEFAULT_DUST_TINT);
             itemModels.itemModelOutput.accept(dust,
                     ItemModelUtils.tintedModel(sharedModel, ItemModelUtils.constantTint(tint)));
         });
+
+        for (final com.skylark193.lava_infused_redux.material.LavaInfusedMaterial material
+                : com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.values()) {
+            final Item dust = LavaInfusedRedux.lavaDustItem(material);
+            if (dust == null) {
+                continue;
+            }
+            final String dustPath = "dust_" + material.dustKey();
+            flatIcon(itemModels, dustPath);
+            itemModels.itemModelOutput.accept(dust,
+                    ItemModelUtils.plainModel(LavaInfusedRedux.id("item/" + dustPath)));
+        }
+    }
+
+    /** Census material keys of the ingot materials' dedicated lava dusts. */
+    private static java.util.Set<String> lavaDustKeys() {
+        return java.util.Arrays.stream(com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.values())
+                .filter(m -> m.rawId() != null)
+                .map(com.skylark193.lava_infused_redux.material.LavaInfusedMaterial::dustKey)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 }

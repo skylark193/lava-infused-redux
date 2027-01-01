@@ -47,6 +47,13 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
             add(LavaInfusedRedux.storageBlockFor(material).get(),
                     "Lava-Infused Block of " + (material == LavaInfusedMaterial.LAPIS
                             ? "Lapis" : material.displayName()));
+            if (material.rawId() != null) {
+                // "Raw Lava-Infused Iron" — vanilla's "Raw Iron" wording, our prefix
+                add(LavaInfusedRedux.rawItemFor(material).get(),
+                        "Raw Lava-Infused " + material.displayName());
+                add(LavaInfusedRedux.lavaDustItem(material),
+                        "Lava-Infused " + material.displayName() + " Dust");
+            }
         }
 
         // Lava-Infused tools: "Lava-Infused <Tier> <Tool>" ("Golden" reads like vanilla's
@@ -62,9 +69,14 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
 
         // dust items registered for auto-detected raw ores — including legacy dusts kept
         // alive for old saves (reused cross-mod dusts carry their own translations);
-        // "<Material> Dust" from the detected material name
-        DustItems.ourDustIds().forEach((material, dustId) ->
-                add("item." + dustId.getNamespace() + "." + dustId.getPath(), titleCase(material) + " Dust"));
+        // "<Material> Dust" from the detected material name. The ingot materials' lava
+        // dusts got their "Lava-Infused <Material> Dust" names in the loop above.
+        DustItems.ourDustIds().forEach((material, dustId) -> {
+            if (material.startsWith("lava_infused_")) {
+                return;
+            }
+            add("item." + dustId.getNamespace() + "." + dustId.getPath(), titleCase(material) + " Dust");
+        });
 
         // GUI container titles: tiers show in the window title ("Iron Crusher"), while
         // the block/item names above keep the "Lava-Infused" prefix

@@ -3,6 +3,6 @@
   "ingredient": "lava_infused_redux:lava_infused_iron_ore",
   "result": {
     "count": 3,
-    "id": "lava_infused_redux:lava_infused_iron_ingot"
+    "id": "lava_infused_redux:dust_lava_infused_iron"
   }
 }

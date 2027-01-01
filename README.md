@@ -22,10 +22,11 @@ A Minecraft mod all about lava: hot, molten, and everywhere it shouldn't be.
   speeds) with a furnace-style fuel GUI and stats fly-out, a blender top that spins only
   while processing, hopper I/O, and optional **Jade** tooltips.
 - **Lava-Infused materials** — Coal, Redstone, Lapis Lazuli, Diamond, Iron and Gold each as
-  ore, item (ingots for iron/gold) and storage block, glowing and veined copies of the
-  vanilla versions. 25% of the vanilla overworld veins for those materials are replaced by
-  the Lava-Infused ores (identical distribution), and all condense/crush/smelting recipes
-  mirror vanilla's numbers.
+  ore, item and storage block, glowing and veined copies of the vanilla versions; Iron and
+  Gold run the full ore → raw ore → dust → ingot chain (their ores drop veined raw ores, and
+  their dusts get dedicated veined powder icons). 25% of the vanilla overworld veins for
+  those materials are replaced by the Lava-Infused ores (identical distribution), and all
+  condense/crush/smelting recipes mirror vanilla's numbers.
 - **Lava-Infused tools** — full pickaxe/shovel/axe/sword/hoe sets for the Stone, Iron, Gold
   and Diamond tiers: vanilla mining levels with **+50% durability**, **+25% mining speed**
   and gold-tier enchantability, crafted and repaired only with the mod's own materials.

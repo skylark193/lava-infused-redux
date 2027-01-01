@@ -111,11 +111,21 @@ Per-block variety comes from presets (seed, vein count/width/meander, color ramp
 `tools/README.md` for the full CLI. The same pipeline also paints the animated **item**
 icons (the material-item presets use `dir: "item"`, or pass `--item`): veins are masked to
 the vanilla base item's alpha, so animation stays strictly inside the item's silhouette.
-In item mode the master vein additionally threads the drawn pixels' centroid with a damped
-meander, so thin icons (the **tool presets** generate all 20 tier×kind icons, pinned to the
-vertical axis the way vanilla draws tools) always read as veined instead of the vein
-missing the silhouette; the verify report measures contrast/coverage over drawn pixels in
+In item mode the master vein additionally threads the drawn pixels' centroid (pinned on the
+vein's cross axis — x for a vertical master, y for a horizontal one) with a damped meander,
+so thin icons (the **tool presets** generate all 20 tier×kind icons, pinned to the vertical
+axis the way vanilla draws tools) always read as veined instead of the vein missing the
+silhouette; the verify report measures contrast/coverage over drawn pixels in
 that mode, and checks the loop step against the largest normal frame step.
+The **raw-ore presets** extend vanilla `raw_iron`/`raw_gold` the same way as the ingots.
+The **lava-dust presets** show the other base options: `base_file` paints from a local
+texture instead of the jar (the generic `dust.png` powder pile) and `tint` bakes the
+material colour in before veining (so the veins keep their own magma tones — a model tint
+would multiply them too); a wide, low silhouette like the powder pile veins best with
+`h_prob: 1.0`, a horizontal master crossing every drawn row. Item-model texture ids must
+live under `item/` — `LavaReduxModels.flatIcon` keeps model id and texture id in step
+(a `Material` without the folder looks for `textures/<id>.png` and renders broken-checker
+icons, which is exactly the bug that broke all 20 tool icons once).
 
 ### Furnace texture recipe
 

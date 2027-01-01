@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 0.7,
+  "ingredient": "lava_infused_redux:dust_lava_infused_iron",
+  "result": {
+    "id": "lava_infused_redux:lava_infused_iron_ingot"
+  }
+}

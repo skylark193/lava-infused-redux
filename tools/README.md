@@ -16,9 +16,15 @@ Reusable generator that produces the mod's animated lava-vein textures:
   identical neighbouring blocks line up and the animation flows across the seam.
 - **Item mode (`--item`, or `dir: "item"` in a preset):** output is masked by the base texture's
   alpha, so lava never appears outside the item's drawn bounds. The master vein is pinned
-  (damped meander) to thread the drawn pixels' centroid, so thin icons — tools especially —
-  always read as veined instead of the vein missing the silhouette; tool presets also fix the
-  master to the vertical axis (`h_prob: 0`) to match how vanilla draws tools.
+  (damped meander) to thread the drawn pixels' centroid on the vein's cross axis, so thin
+  icons — tools especially — always read as veined instead of the vein missing the
+  silhouette; tool presets also fix the master to the vertical axis (`h_prob: 0`) to match
+  how vanilla draws tools, while wide, low silhouettes (the lava-dust powder pile) vein best
+  with a horizontal master (`h_prob: 1`).
+- **Preset base & tint options:** `base_file` paints from a local PNG instead of the jar
+  (the dust presets base on the mod's own generic `dust.png`), and `tint` multiplies the
+  base RGB before veining — baking the material colour into powder icons so a model-level
+  tint (which would multiply the veins too) stays unnecessary.
 - **Variety:** per-block presets (seed, branch count range, master width, master orientation
   probability, colour ramp); master path, branch count/placement, and orientation are
   randomized per block, while the torus geometry keeps every texture tileable. Different

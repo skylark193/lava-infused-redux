@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "lava_infused_redux:lava_infused_gold_sword"
+    "layer0": "lava_infused_redux:item/lava_infused_gold_sword"
   }
 }
