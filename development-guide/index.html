@@ -899,7 +899,12 @@ continuity — keep it clean.
 Per-block variety comes from presets (seed, vein count/width/meander, color ramp); see
 <code>tools/README.md</code> for the full CLI. The same pipeline also paints the animated <strong>item</strong>
 icons (the material-item presets use <code>dir: "item"</code>, or pass <code>--item</code>): veins are masked to
-the vanilla base item's alpha, so animation stays strictly inside the item's silhouette.</p>
+the vanilla base item's alpha, so animation stays strictly inside the item's silhouette.
+In item mode the master vein additionally threads the drawn pixels' centroid with a damped
+meander, so thin icons (the <strong>tool presets</strong> generate all 20 tier×kind icons, pinned to the
+vertical axis the way vanilla draws tools) always read as veined instead of the vein
+missing the silhouette; the verify report measures contrast/coverage over drawn pixels in
+that mode, and checks the loop step against the largest normal frame step.</p>
 <h3 id="furnace-texture-recipe">Furnace texture recipe<a class="headerlink" href="#furnace-texture-recipe" title="Permanent link">&para;</a></h3>
 <p>The four furnace tier textures come from the same pipeline via a companion script:</p>
 <div class="highlight"><pre><span></span><code>.venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/make_furnaces.py<span class="w"> </span>--verify
