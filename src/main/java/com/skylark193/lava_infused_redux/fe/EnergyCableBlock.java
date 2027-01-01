@@ -12,9 +12,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -22,14 +26,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import org.jspecify.annotations.Nullable;
 
 /**
  * A tiered Lava-Infused Energy Cable block. A small central core with an arm toward every
@@ -114,52 +115,65 @@ public class EnergyCableBlock extends Block implements EntityBlock {
                 pos, state, tier);
     }
 
+    /**
+     * The placed state is computed from the current neighbours, so a cable is born
+     * already connected (vanilla pane style — see {@link #updateShape}).
+     */
+    @Override
+    public BlockState getStateForPlacement(final BlockPlaceContext context) {
+        BlockState state = this.defaultBlockState();
+        final LevelReader level = context.getLevel();
+        final BlockPos pos = context.getClickedPos();
+        for (final Map.Entry<Direction, BooleanProperty> entry : PROPERTY_BY_DIRECTION.entrySet()) {
+            final Direction dir = entry.getKey();
+            final BlockPos neighbourPos = pos.relative(dir);
+            state = state.setValue(entry.getValue(),
+                    isConnectable(level, neighbourPos, level.getBlockState(neighbourPos),
+                            dir.getOpposite()));
+        }
+        return state;
+    }
+
+    /**
+     * A neighbour was placed/removed beside this cable: re-evaluate just that face.
+     * Vanilla invokes this automatically during every {@code setBlock} (the neighbour
+     * shape-update pass glass panes use), so connection state stays in sync through
+     * placement, removal and replacement without any manual {@code setBlock} here —
+     * a manual one inside {@code onPlace} would actually *suppress* the placement's
+     * neighbour notifications (Level#setBlock skips them once the state changed).
+     */
+    @Override
+    protected BlockState updateShape(final BlockState state, final LevelReader level,
+                                     final ScheduledTickAccess ticks, final BlockPos pos,
+                                     final Direction directionToNeighbour, final BlockPos neighbourPos,
+                                     final BlockState neighbourState, final RandomSource random) {
+        return state.setValue(PROPERTY_BY_DIRECTION.get(directionToNeighbour),
+                isConnectable(level, neighbourPos, neighbourState, directionToNeighbour.getOpposite()));
+    }
+
     @Override
     protected void onPlace(final BlockState state, final Level level, final BlockPos pos,
                            final BlockState oldState, final boolean movedByPiston) {
-        if (!level.isClientSide()) {
-            updateConnections(level, pos, state);
+        if (!level.isClientSide()
+                && level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable) {
             // join the run's routing mode: a cable placed onto an existing network
             // starts with that network's transfer mode instead of the default
-            if (level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable) {
-                final CableTransferMode inherited = EnergyCableBlockEntity.inheritedMode(level, pos);
-                if (inherited != null && cable.getTransferMode() != inherited) {
-                    EnergyCableBlockEntity.applyModeToNetwork(level, pos, inherited);
-                }
+            final CableTransferMode inherited = EnergyCableBlockEntity.inheritedMode(level, pos);
+            if (inherited != null && cable.getTransferMode() != inherited) {
+                EnergyCableBlockEntity.applyModeToNetwork(level, pos, inherited);
             }
         }
     }
 
-    @Override
-    protected void neighborChanged(final BlockState state, final Level level, final BlockPos pos,
-                                   final Block neighborBlock, final @Nullable Orientation orientation,
-                                   final boolean movedByPiston) {
-        if (!level.isClientSide()) {
-            updateConnections(level, pos, state);
-        }
-    }
-
-    /** Re-evaluate the six connection properties against the current neighbours. */
-    private static void updateConnections(final Level level, final BlockPos pos, final BlockState state) {
-        BlockState next = state;
-        for (final Map.Entry<Direction, BooleanProperty> entry : PROPERTY_BY_DIRECTION.entrySet()) {
-            final boolean connected = isConnectable(level, pos.relative(entry.getKey()),
-                    entry.getKey().getOpposite());
-            next = next.setValue(entry.getValue(), connected);
-        }
-        if (!next.equals(state)) {
-            // flag 2: sync + relight, but no neighbour re-update (avoids connect ping-pong)
-            level.setBlock(pos, next, 2);
-        }
-    }
-
-    private static boolean isConnectable(final Level level, final BlockPos neighbourPos,
-                                         final Direction faceFromNeighbour) {
-        final BlockState neighbour = level.getBlockState(neighbourPos);
+    private static boolean isConnectable(final BlockGetter level, final BlockPos neighbourPos,
+                                         final BlockState neighbour, final Direction faceFromNeighbour) {
         if (neighbour.getBlock() instanceof EnergyCableBlock) {
             return true;
         }
-        return level.getCapability(Capabilities.Energy.BLOCK, neighbourPos, faceFromNeighbour) != null;
+        // the capability lookup helper is only declared on Level (both client and server
+        // levels qualify); world-gen regions have no energy neighbours anyway
+        return level instanceof Level capableLevel
+                && capableLevel.getCapability(Capabilities.Energy.BLOCK, neighbourPos, faceFromNeighbour) != null;
     }
 
     @Override

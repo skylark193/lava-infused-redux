@@ -18,7 +18,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jspecify.annotations.Nullable;
 
 /**
- * GUI for all four battery tiers, in the same dark machine-panel style as
+ * GUI for all four battery tiers, on the same vanilla-grey machine panel as
  * {@link GeneratorScreen}: a charge slot (glows gold while an item is being charged),
  * the buffer energy bar, the six In → Out → In/Out → Off face buttons, and the "i"
  * info button with a live fly-out (stored FE, transfer rate, live charge draw, sides).
@@ -32,12 +32,17 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
     public static final int FLYOUT_GAP = 4;
     public static final int FLYOUT_WIDTH = 112;
 
-    // panel style (fly-out colours, panel-sized)
-    private static final int PANEL_FILL = 0xF0141012;
-    private static final int PANEL_BORDER = 0xFF7A5230;
-    private static final int BAR_BG = 0xFF0D0A0B;
+    // panel style: vanilla GUI greys, matching the furnace/crusher/infuser panels
+    private static final int PANEL_FILL = 0xFFC6C6C6;
+    private static final int PANEL_BORDER = 0xFF555555;
+    private static final int PANEL_DIVIDER = 0xFF8B8B8B;
+    private static final int BAR_BG = 0xFF2B2B2B;
     private static final int BAR_FILL = 0xFFFFB84C;
-    private static final int CHARGE_GLOW = 0xFFFFD96A;
+    private static final int CHARGE_GLOW = 0xFFFFB300;
+
+    // stats fly-out keeps the mod's dark fly-out style used by every machine
+    private static final int FLYOUT_FILL = 0xF0141012;
+    private static final int FLYOUT_BORDER = 0xFF7A5230;
 
     /** Energy bar rectangle inside the panel (x from left edge, y from top, w, h). */
     private static final int BAR_X = 80;
@@ -80,7 +85,8 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
             final Button button = Button.builder(Component.literal(faceInitial(face)), b ->
                             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
                                     BatteryMenu.FACE_BUTTON_BASE + face.ordinal()))
-                    .bounds(faceButtonX(slot), faceButtonY(slot), FACE_BUTTON_WIDTH, FACE_BUTTON_HEIGHT)
+                    .bounds(this.leftPos + faceButtonX(slot), this.topPos + faceButtonY(slot),
+                            FACE_BUTTON_WIDTH, FACE_BUTTON_HEIGHT)
                     .build();
             this.faceButtons[slot] = button;
             this.addRenderableWidget(button);
@@ -132,14 +138,14 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
         final int width = this.imageWidth;
         final int height = this.imageHeight;
 
-        // dark machine panel with the copper-brown border, like the stats fly-outs
+        // vanilla-grey machine panel with a dark bevel, like the other machines' screens
         graphics.fill(x, y, x + width, y + height, PANEL_FILL);
         graphics.fill(x, y, x + width, y + 1, PANEL_BORDER);
         graphics.fill(x, y + height - 1, x + width, y + height, PANEL_BORDER);
         graphics.fill(x, y, x + 1, y + height, PANEL_BORDER);
         graphics.fill(x + width - 1, y, x + width, y + height, PANEL_BORDER);
         // divider above the player-inventory rows
-        graphics.fill(x + 4, y + 79, x + width - 4, y + 80, PANEL_BORDER);
+        graphics.fill(x + 4, y + 79, x + width - 4, y + 80, PANEL_DIVIDER);
 
         // slot recesses behind every slot (machine + player), vanilla sprite
         for (final var slot : this.menu.slots) {
@@ -213,11 +219,11 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
         final int y = this.topPos;
         final int width = FLYOUT_WIDTH;
         final int height = this.imageHeight;
-        graphics.fill(x, y, x + width, y + height, PANEL_FILL);
-        graphics.fill(x, y, x + width, y + 1, PANEL_BORDER);
-        graphics.fill(x, y + height - 1, x + width, y + height, PANEL_BORDER);
-        graphics.fill(x, y, x + 1, y + height, PANEL_BORDER);
-        graphics.fill(x + width - 1, y, x + width, y + height, PANEL_BORDER);
+        graphics.fill(x, y, x + width, y + height, FLYOUT_FILL);
+        graphics.fill(x, y, x + width, y + 1, FLYOUT_BORDER);
+        graphics.fill(x, y + height - 1, x + width, y + height, FLYOUT_BORDER);
+        graphics.fill(x, y, x + 1, y + height, FLYOUT_BORDER);
+        graphics.fill(x + width - 1, y, x + width, y + height, FLYOUT_BORDER);
 
         final BatteryMenu menu = this.menu;
         final int textX = x + 8;

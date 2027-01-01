@@ -12,6 +12,7 @@ import com.skylark193.lava_infused_redux.fe.BatteryMenu;
 import com.skylark193.lava_infused_redux.fe.BatteryTier;
 import com.skylark193.lava_infused_redux.fe.CableTier;
 import com.skylark193.lava_infused_redux.fe.CableTransferMode;
+import com.skylark193.lava_infused_redux.fe.EnergyCableBlock;
 import com.skylark193.lava_infused_redux.fe.EnergyCableBlockEntity;
 import com.skylark193.lava_infused_redux.fe.EnergyIoMode;
 import com.skylark193.lava_infused_redux.fe.FeDataComponents;
@@ -100,6 +101,10 @@ public final class ModGameTests {
                         100, 0, true)));
         event.registerTest(LavaInfusedRedux.id("fe_cable_network"),
                 new FeCableNetworkTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("fe_cable_connections"),
+                new FeCableConnectionsTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
     }
@@ -706,6 +711,64 @@ public final class ModGameTests {
                             && joinedCable.getTransferMode() == CableTransferMode.ROUND_ROBIN,
                     "a cable placed onto a run must start with that run's transfer mode");
             helper.succeed();
+        }
+    }
+
+    /**
+     * Cable connection state stays in sync through placement, removal and replacement:
+     * adjacent cables show arms toward each other, the neighbour's arm retracts when its
+     * cable is broken, and grows back when a cable is placed there again.
+     */
+    private static final class FeCableConnectionsTest extends BaseCodeTest {
+        FeCableConnectionsTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final BlockPos aPos = new BlockPos(0, 1, 0);
+            final BlockPos bPos = new BlockPos(1, 1, 0);
+            final var cableState = LavaInfusedRedux.cableBlockFor(CableTier.BASE)
+                    .get().defaultBlockState();
+
+            // connections run through vanilla's neighbour shape-update pass (the pane
+            // mechanism); succeedWhen phases let any queued follow-up work settle between
+            // actions (succeedWhen retries every 10 ticks)
+            helper.setBlock(aPos, cableState);
+            helper.setBlock(bPos, cableState);
+            final var aAbs = helper.absolutePos(aPos);
+            final var bAbs = helper.absolutePos(bPos);
+            helper.assertTrue(level.getBlockState(bAbs).getValue(EnergyCableBlock.WEST),
+                    "a newly placed cable should connect to its neighbour");
+
+            final int[] phase = {0};
+            helper.succeedWhen(() -> {
+                switch (phase[0]++) {
+                    case 0 -> {
+                        helper.assertTrue(level.getBlockState(aAbs).getValue(EnergyCableBlock.EAST),
+                                "the neighbour's arm must grow within a tick of the cable being placed");
+                        // break cable B: A's queued neighbour update must retract its arm
+                        helper.setBlock(bPos, net.minecraft.world.level.block.Blocks.AIR
+                                .defaultBlockState());
+                        helper.fail("retry after removal");
+                    }
+                    case 1 -> {
+                        helper.assertTrue(!level.getBlockState(aAbs).getValue(EnergyCableBlock.EAST),
+                                "the neighbour's arm must retract when its cable is removed");
+                        // place a fresh cable at B: both arms must come back
+                        helper.setBlock(bPos, cableState);
+                        helper.fail("retry after replacement");
+                    }
+                    default -> {
+                        helper.assertTrue(level.getBlockState(aAbs).getValue(EnergyCableBlock.EAST),
+                                "the neighbour's arm must grow back when a cable is placed again");
+                        helper.assertTrue(level.getBlockState(bAbs).getValue(EnergyCableBlock.WEST),
+                                "a replaced cable must connect back to its neighbour");
+                        helper.succeed();
+                    }
+                }
+            });
         }
     }
 
