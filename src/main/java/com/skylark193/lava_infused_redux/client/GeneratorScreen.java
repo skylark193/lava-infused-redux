@@ -145,8 +145,9 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         }
 
         // burn flame over the fuel slot, vanilla furnace sprite (full flame while lit);
-        // seconds left print beside the flame so the fuel state is readable at a glance
-        // without opening the stats fly-out
+        // seconds left print centred UNDER the fuel slot — beside the flame it read as a
+        // label glued to the icon, below the slot it stays legible at a glance without
+        // opening the stats fly-out
         if (this.menu.isLit()) {
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LIT_PROGRESS_SPRITE,
                     14, 14, 0, 0,
@@ -154,7 +155,8 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
             final Component fuelLeft = Component.translatable("lava_infused_redux.gui.fe.fuel_left",
                     this.menu.getFuelSeconds());
             graphics.text(this.font, fuelLeft,
-                    x + BAR_X - 5 - this.font.width(fuelLeft), y + 23, 0xFF3A3A3A);
+                    x + GeneratorMenu.FUEL_SLOT_X + 9 - this.font.width(fuelLeft) / 2,
+                    y + GeneratorMenu.FUEL_SLOT_Y + 21, 0xFF3A3A3A);
         }
 
         // energy bar: capacity frame, dark well, fill grows from the bottom

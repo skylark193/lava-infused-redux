@@ -29,9 +29,13 @@ import org.jspecify.annotations.Nullable;
  */
 public final class BatteryMenu extends AbstractContainerMenu {
     public static final int CHARGE_SLOT = 0;
-    /** GUI position of the charge slot. */
-    public static final int CHARGE_SLOT_X = 56;
-    public static final int CHARGE_SLOT_Y = 36;
+    /**
+     * GUI position of the charge slot: centred under the horizontal buffer gauge
+     * (see {@code BatteryScreen} — the gauge spans the panel's upper area, the slot
+     * sits directly beneath it).
+     */
+    public static final int CHARGE_SLOT_X = 79;
+    public static final int CHARGE_SLOT_Y = 48;
     /** Face button ids: {@code FACE_BUTTON_BASE + Direction.ordinal()} (clickMenuButton). */
     public static final int FACE_BUTTON_BASE = 1;
 

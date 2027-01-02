@@ -6,6 +6,7 @@ import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.dust.DustItems;
 import com.skylark193.lava_infused_redux.fe.Wrenches;
 import com.skylark193.lava_infused_redux.material.LavaInfusedToolTier;
+import com.skylark193.lava_infused_redux.material.ToolKind;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -15,6 +16,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.IntrinsicHolderTagsProvider;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
@@ -61,6 +63,31 @@ public final class LavaReduxItemTags extends IntrinsicHolderTagsProvider<Item> {
         // theirs (see fe/Wrenches for the full interop contract)
         this.tag(Wrenches.WRENCHES).add(LavaInfusedRedux.LAVA_WRENCH.get());
         this.tag(conventionTag("wrenches")).add(LavaInfusedRedux.LAVA_WRENCH.get());
+
+        // Vanilla tool-type tags: every vanilla enchantment applies through
+        // #minecraft:enchantable/*, and those tags all pull these in — so membership is
+        // what makes /enchant, the enchanting table, anvil combinations, mob behaviour and
+        // JEI's "compatible enchantments" treat our tools as the tool they are. Other
+        // mods' tool/enchantment addons key off these tags the same way; the c: twins
+        // cover mods that follow the convention namespace instead (fix: tools previously
+        // accepted no enchantment at all because they were in neither).
+        for (final LavaInfusedToolTier tier : LavaInfusedToolTier.values()) {
+            for (final ToolKind kind : ToolKind.values()) {
+                final Item tool = LavaInfusedRedux.toolItemFor(tier, kind).get();
+                this.tag(vanillaToolTag(kind)).add(tool);
+                this.tag(conventionTag(kind.path() + "s")).add(tool);
+            }
+        }
+    }
+
+    private static TagKey<Item> vanillaToolTag(final ToolKind kind) {
+        return switch (kind) {
+            case PICKAXE -> ItemTags.PICKAXES;
+            case SWORD -> ItemTags.SWORDS;
+            case AXE -> ItemTags.AXES;
+            case SHOVEL -> ItemTags.SHOVELS;
+            case HOE -> ItemTags.HOES;
+        };
     }
 
     private static TagKey<Item> conventionTag(final String path) {

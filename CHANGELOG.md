@@ -31,7 +31,7 @@ summary — keep `Unreleased` current and fold it into a version section when co
   extractable by other mods, and shows as a **Network buffer** line in the cable's
   Jade tooltip.
 - **Generator GUI burn-time indicator**: while fuel is lit, the remaining burn seconds
-  print beside the flame in the main GUI — no need to open the stats fly-out.
+  print just below the fuel slot in the main GUI — no need to open the stats fly-out.
 - **Jade shows the looked-at face's mode** on generators and batteries (new
   "Looking at <face> face: <mode>" line); cable tooltips gain the network buffer line.
 - **Fly-out panels remember their open/closed state** across GUI re-opens, for every
@@ -87,6 +87,12 @@ summary — keep `Unreleased` current and fold it into a version section when co
   line ≈ 1% of one game tick).
 
 ### Changed
+- **Battery GUI redesigned:** the vertical bar became a wide horizontal gauge that fills
+  left → right with the stored charge, the charge slot sits directly beneath it, and an
+  exact **stored / total FE** read-out prints centred between the two — the panel's empty
+  middle finally does something useful.
+- **Generator burn-time read-out moved below the fuel slot** (was printed beside the
+  flame, where it looked glued to the icon).
 - **Dependabot PRs can now auto-merge.** `.github/dependabot.yml` asks for
   `commit-message: style: conventional` (their commits and PR titles come out as
   `chore(deps): bump ...`), and a new `commitlint.config.mjs` relaxes exactly the two rules
@@ -115,6 +121,14 @@ summary — keep `Unreleased` current and fold it into a version section when co
   and plain right-clicks keep opening GUIs. `fe_wrench_service` pins the wrench itself.
 
 ### Fixed
+- **Lava-Infused tools accepted no enchantments at all** — not from the enchanting
+  table, an anvil, or even `/enchant`, and JEI listed nothing compatible. Enchantment
+  applicability is tag-driven: every `#minecraft:enchantable/*` tag pulls in vanilla's
+  tool-type tags, and our tools were in none of them. They now register as the tool they
+  are (`#minecraft:swords/pickaxes/axes/shovels/hoes` plus the matching `#c:` tags), so
+  each accepts exactly its vanilla counterpart's enchantments and other mods' tool and
+  enchantment addons see them correctly. Pinned by the new `tool_enchantability`
+  gametest.
 - **Extending a live cable run could kill the whole run's supply.** Neighbouring
   machines look cable faces up through self-invalidating capability caches that pin the
   returned handler *object* — and that handler was bound to the network object current
