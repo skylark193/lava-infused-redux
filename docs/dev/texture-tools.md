@@ -99,11 +99,16 @@ The FE block textures come from a third companion script:
   textures `_side_00..15` — the bolt on the side fills bottom-up by `(stage+1)/16`, so the
   16-stage `charge` IntProperty in the blockstate maps stored FE straight onto a painted
   bolt level.
-- **Cables** (`lava_cable[_tier]`): a single 16×16 sleeve texture (6px metal gradient with
-  a thin lava vein; tier tints on the metal only, `alpha_opaque: false` so the corners
-  stay transparent). The multipart blockstate composes a `_core` cube plus one `_arm_<dir>`
-  per connected face — all raw element models sharing that one texture; the item uses an
-  all-connected `_inventory` model.
+- **Cables** (`lava_cable[_tier]`): a painted real-cable cross-section — concentric rings
+  inside the central 6×6 window only (`alpha_opaque: false` outside): dark jacket edge,
+  jacket body with a flowing lava-vein dash, and the tier's wire metal as a 2×2 lit/shaded
+  core. Tier palettes tint the jacket and wire (red rubber/copper base, grey/iron,
+  mustard/gold, teal/diamond). 48-frame strip + mcmeta like every other animated block;
+  the vein pattern has period 8 and the loop shifts 16 px, so it is seamless. The
+  multipart blockstate composes a `_core` cube plus one `_arm_<dir>` per connected face —
+  all raw element models cropping every face to that same 6×6 window, so the cross-section
+  reads on every facing; the item shows the core stub.
 
-`--verify` checks vein coverage, bolt fill monotonicity and cable alpha; visually inspect
-the PNGs after regenerating.
+`--verify` checks vein coverage, bolt fill monotonicity, cable alpha/animation (constant
+alpha mask, frame-to-frame motion, frame-at-loop-end identical to frame 0, non-flat wire
+core); visually inspect the PNGs after regenerating.

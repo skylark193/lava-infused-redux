@@ -85,8 +85,9 @@ Four tiers of Lava-Infused Battery store FE and hand it out to adjacent devices.
 ## Energy Cables (Forge Energy)
 
 Four tiers of Lava-Infused Energy Cable move FE between machines — glass-pane-style
-connection arms reach out to every energy-capable neighbour, and the sleeve carries a
-lava vein tinted per tier.
+connection arms reach out to every energy-capable neighbour. Each cable looks like a
+real power cable: protective sheathing tinted to its tier, the tier's metal as a wire
+running through the centre, and small lava veins flowing through the sheath.
 
 | Cable | Transfer per tick | Buffer per cable |
 |---|---|---|

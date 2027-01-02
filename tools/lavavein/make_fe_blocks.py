@@ -19,11 +19,16 @@ All tiers follow the machine family's look: a veined body from the same lava-vei
     the animation): the bolt outline in dark charcoal with its lower (stage+1)/16 filled
     bright yellow, so the bolt fills bottom-up as the FE buffer fills.
 - Cables (`lava_cable[_tier]`):
-  * a small-cable sleeve texture (6px metal sleeve with a static lava vein running down
-    its centre), drawn from scratch (not from a vanilla base). Iron/Gold/Diamond share
-    the same shape, with only the metal pixels tinted toward their tier's colour.
-    Static (single frame): the cable's vein reads through the arms and core without a
-    48-frame strip on every facing.
+  * a real-power-cable cross-section, drawn from scratch (not from a vanilla base): an
+    outer protective sheath (jacket) tinted to the tier — red rubber/copper for Base,
+    grey/iron, mustard/gold, teal/diamond — with small lava veins flowing through the
+    jacket, and the tier's wire metal exposed as a 2×2 core at the centre. The multipart
+    models crop every face to the texture's central 6×6 window, so the jacket rings the
+    face and the wire sits in the middle of every facing — from the side it reads as a
+    jacketed cable with a wire stripe, from the end as a cross-section. Animated on the
+    family's standard 48-frame / 12-tick strip like every other block, with the vein
+    dashes (and their edge branches) flowing along the cable at exactly one pattern
+    cycle per loop, so the loop is seamless.
 
 Run from the repository root:
 
@@ -38,8 +43,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I implies -P (no script dir)
 
 from generate_lavavein import (
+    FLOW_PER_FRAME,
     FRAMES,
     image_to_px,
+    lerp,
+    lerp3,
     load_base_texture,
     make_branches,
     make_master,
@@ -99,13 +107,21 @@ VEIN_PARAMS = {
 }
 H_PROB = 0.35
 
-# cable tier tints: gains applied to the sleeve metal only (vein pixels are left alone),
-# steering the gray sleeve toward each tier's metal
-CABLE_TINTS = {
-    "base": None,
-    "iron": (1.9, 1.9, 1.95),
-    "gold": (1.9, 1.55, 0.55),
-    "diamond": (0.6, 1.75, 1.7),
+# cable tier palettes — real-power-cable look: a protective rubber sheath tinted to the
+# tier, and the tier's wire metal exposed at the core. Base rides the mod's own ladder
+# (the recipe's Lava-Infused Redstone reads as red rubber) with a copper wire, the
+# classic power-conductor material.
+CABLE_PALETTES = {
+    # jacket_edge: outermost dark rubber ring; jacket: sheath body;
+    # wire_light/wire_dark: round-shaded core (lit side / shaded side)
+    "base": dict(jacket_edge=(52, 20, 17), jacket=(92, 34, 28),
+                 wire_light=(208, 120, 64), wire_dark=(150, 80, 44)),
+    "iron": dict(jacket_edge=(84, 86, 92), jacket=(130, 132, 140),
+                 wire_light=(216, 218, 222), wire_dark=(150, 152, 160)),
+    "gold": dict(jacket_edge=(126, 88, 26), jacket=(186, 140, 54),
+                 wire_light=(252, 222, 96), wire_dark=(198, 156, 48)),
+    "diamond": dict(jacket_edge=(30, 92, 96), jacket=(58, 138, 142),
+                    wire_light=(160, 244, 240), wire_dark=(100, 196, 198)),
 }
 
 
@@ -260,40 +276,56 @@ def gen_battery(jar, tier, do_verify):
 
 
 def gen_cable(jar, tier, do_verify):
-    """Small cable sleeve: 6px metal body with a static centre vein, tinted per tier."""
+    """Real-cable cross-section: tier-tinted jacket with flowing lava veins, wire core."""
     s = stem(tier, "cable")
-    gains = CABLE_TINTS[tier]
-    px = []
-    for y in range(16):
-        for x in range(16):
-            inside = 5 <= x <= 10
-            vein = 7 <= x <= 8
-            if inside and vein:
-                # static vein: mid-glow core that alternates along y for a subtle flow read
-                c = RAMP[2] if (y % 8) < 4 else RAMP[3]
-                p = [*c, 255]
-            elif inside:
-                # sleeve metal: vertical gradient with bright edges at x=5/x=10
-                depth = 0.75 + 0.25 * (y / 16)
-                if x in (5, 10):
-                    base_c = (120, 116, 118)
-                elif x in (6, 9):
-                    base_c = (88, 86, 90)
+    pal = CABLE_PALETTES[tier]
+
+    def paint(flow):  # flow enters only via (along + flow) % 8: period 8, loop shift 16
+        px = []
+        for y in range(16):
+            for x in range(16):
+                if not (5 <= x <= 10 and 5 <= y <= 10):
+                    px.append([0, 0, 0, 0])  # transparent: multipart faces crop to this window
+                    continue
+                lx, ly = x - 5, y - 5
+                ring = max(lx, ly, 5 - lx, 5 - ly)
+                if ring == 3:
+                    # exposed wire core (2x2): one lit side, one shaded side, tiny specular
+                    c = pal["wire_light"] if lx == 2 else pal["wire_dark"]
+                    if (lx, ly) == (2, 2):
+                        c = tuple(min(255, round(v * 1.2)) for v in c)
+                elif ring == 4:
+                    # jacket body: a small lava-vein dash flowing along the cable axis
+                    along = y if lx in (1, 4) else x
+                    g = max(0.0, 1.0 - abs(((along + flow) % 8) - 4) / 2.2)
+                    c = pal["jacket"]
+                    if g > 0:
+                        c = lerp3(c, RAMP[3] if g > 0.72 else RAMP[2], g)
                 else:
-                    base_c = (66, 64, 68)
-                p = [min(255, round(c * depth)) for c in base_c] + [255]
-            else:
-                p = [0, 0, 0, 0]  # transparent outside the sleeve
-            px.append(p)
-    if gains is not None:
-        for i, p in enumerate(px):
-            x, y = i % 16, i // 16
-            if p[3] == 255 and not (7 <= x <= 8):  # metal only — the vein keeps its magma colour
-                p[0] = min(255, round(p[0] * gains[0]))
-                p[1] = min(255, round(p[1] * gains[1]))
-                p[2] = min(255, round(p[2] * gains[2]))
-    write_strip([px], f"{OUT_DIR}/{s}.png", alpha_opaque=False)
-    print(f"generated cable {tier}: sleeve with centre vein (alpha cut-out outside)")
+                    # jacket edge: darker rubber with faint vein branches bleeding out of it
+                    along = y if lx in (0, 5) else x
+                    g2 = 0.45 * max(0.0, 1.0 - abs(((along + 5 + flow) % 8) - 4) / 1.7)
+                    c = lerp3(pal["jacket_edge"], RAMP[1], g2)
+                px.append([*c, 255])
+        return px
+
+    frames = [paint(f * FLOW_PER_FRAME) for f in range(FRAMES)]
+
+    if do_verify:
+        alphas = [[p[3] for p in fr] for fr in frames]
+        if any(a != alphas[0] for a in alphas):
+            raise SystemExit(f"FAIL: {s} alpha mask changed between frames")
+        if frames[1] == frames[0]:
+            raise SystemExit(f"FAIL: {s} veins do not move between frames")
+        if paint(FRAMES * FLOW_PER_FRAME) != frames[0]:
+            raise SystemExit(f"FAIL: {s} loop not seamless (frame at loop end != frame 0)")
+        core = {tuple(frames[0][y * 16 + x][:3]) for y in (7, 8) for x in (7, 8)}
+        if len(core) < 2:
+            raise SystemExit(f"FAIL: {s} wire core is flat")
+    write_strip(frames, f"{OUT_DIR}/{s}.png", alpha_opaque=False)
+    write_mcmeta(f"{OUT_DIR}/{s}.png")
+    print(f"generated cable {tier}: jacketed cross-section, wire core, animated veins "
+          f"({FRAMES} frames, alpha cut-out outside the 6px window)")
 
 
 def main(argv=None):
