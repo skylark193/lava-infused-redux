@@ -64,7 +64,11 @@ A connected cable run is one `CableNetwork`:
   `BlockCapabilityCache` lookups), and reschedules itself until empty. The share split
   matters: giving each cable the whole pool as its budget in member order starved every
   consumer past the first one whenever generation ran below consumer demand (fixed
-  2027-01; pinned by gametest `fe_power_line_scale`). Idle runs cost nothing.
+  2027-01; pinned by gametest `fe_power_line_scale`). Idle runs cost nothing — and
+  cable faces resolve their network **live, per call**, never capture it: neighbour
+  machines cache the handler *object*, so a network-bound handler would outlive every
+  rebuild as a stale reference into a dead pool (2027-01 audit; pinned by
+  `fe_power_line_grow`, details under [Performance](#performance-2027-01-audit)).
 - **Never face-to-face inside the run** — internal cable faces are skipped, so the pool
   is the only routing path; rings/meshes cannot loop.
 - **Topology** changes (place/remove/split/merge) rebuild through a BFS
@@ -121,12 +125,112 @@ slice (energy, burn, packed io), and `clickMenuButton` ids `FACE_BUTTON_BASE + o
 cycling the real block entity server-side; fallback (no-BE) constructors exist for the
 `blockEntity == null` case with matching counts.
 
+## Performance (2027-01 audit)
+
+**Methodology.** A temporary nanoTime probe wrapped `distribute()`, `insertWith()` and
+`rebuildAround()`, and a temporary gametest drove the **production path** (real
+generators burning coal, real batteries as sinks, real self-scheduled block ticks —
+no synthetic handlers) through layouts of 5→400 cables, 20-sink fan-out, a
+no-consumer full pool, idle runs, cable tiers, and 1/4/16/64 separate networks, in
+100-tick windows on `runGameTestServer` (dev machine, single sample, JVM warmed by the
+rest of the suite first). Numbers are order-of-magnitude, not benchmarks — JIT/GC
+outliers inflate averages by up to 10× on the biggest windows — but the *shape* of the
+scaling is consistent. The probe and bench were removed after the run; re-instrument
+the same three methods to re-measure.
+
+### The distribution pass (only per-tick cost)
+
+One pass per tick per **live** run (pool non-empty). Per pass, per cable: six
+`getBlockState` face checks, capability lookups **only for non-cable faces** (cached,
+hit-path is a field read), and at most one transactional move per accepting face.
+So expected cost is **O(members)** per tick per active run, with a cheap constant.
+
+Single run, base cables (1024 FE/t), one base generator (192 FE/t with the coal
+bonus), battery at the far end — per-network pass stats:
+
+| Run (cables) | Passes / 100 ticks | Mean µs / pass | µs / cable·pass |
+|---|---|---|---|
+| 5 | 103 | 38 | 7.6 (JIT-cold window) |
+| 10 | 105 | 45 | 4.5 |
+| 25 | 113 | 68 | 2.7 |
+| 50 | 100 | 114 | 2.3 |
+| 100 | 100 | 186 | 1.9 |
+| 200 | 146 | 394 | 2.0 |
+| 400 | 146 | 550 | 1.4 |
+
+- Warm steady state is **~1.4–2.3 µs per cable per pass** for runs ≥ 50; the early
+  rows are JIT warmup, not scaling.
+- A supply-limited run whose pool drains early in the pass (the `stored <= 0` break)
+  is far cheaper — 400-cable minimum pass was 9 µs, and 64 separate 25-cable runs
+  (each gen ≤ its battery) totalled **~190 µs/tick for all 1600 cables**.
+- A full pool with **no** consumer still passes every tick (nothing drains): 400-cable
+  mean 59 µs/pass — pure face-scan floor ≈ 150 ns/cable.
+- Sinks barely move the needle: 20 batteries spread over the 400-cable run raised the
+  mean pass to ~163 µs (move work + a larger circulating pool), still ~1% of a tick.
+
+### Network count
+
+Per-network overhead is one scheduled block tick + one object — costs add by **total
+cable count across live runs**, not by network count. 1/4/16/64 networks × 25 cables:
+total distribution cost ~63 / 108 / 160 / 189 µs per tick (includes probe residual
+traffic, so treat as ceilings).
+
+### One-off (topology) costs
+
+| Event | Measured |
+|---|---|
+| Place one cable joining a run of n | ~35–65 µs for n ≤ 50; ~170–830 µs mean for n ≈ 100–400 (single-tick worst outlier ~48 ms while JIT-warming) |
+| Build a 400-cable run inside one tick | ~275 ms total (one tick stalled; hand-placing is per-click invisible) |
+| Break one cable mid-run (split) | ~0.6–3 ms |
+| Remove a 400-cable run | ~215 ms total |
+| Chunk load a run | one self-heal block tick per cable, ~1–12 µs each, then zero |
+
+The BFS itself is small; the growth comes from pooling/resharing the whole touched
+run — fine at these µs–ms sizes, and it only ever runs on placement/removal ticks.
+
+### Idle, insert and memory
+
+- **Idle runs cost zero passes.** The self-scheduling chain idles out at an empty
+  pool; `onLoad`'s one-shot self-check is the only per-cable event, once per load
+  (measured idle 50-cable run: ~2 ms across its placement window, nothing after).
+- **Insert path** (neighbour → pool): ~0.5 µs (25-cable runs) → ~2 µs (400-cable) per
+  insert. It scales with run size because `insertWith` reconfigures the pool from
+  `capacity()`, which **walks all members on every insert** — see improvement notes.
+- **Memory**: one `CableNetwork` + one `SimpleEnergyHandler` per run; per cable a
+  normal block entity with a lazily-populated 6-slot capability-cache map. No
+  per-tick graph allocations beyond one small `ArrayList` per cable per pass. Tens of
+  KB per thousand cables.
+
+### What the audit found (fixed 2027-01)
+
+`getEnergyHandler` used to return a face handler **bound to the `CableNetwork` object**
+current at query time. Neighbouring machines look cables up through a
+`BlockCapabilityCache`, which pins the returned **handler object** until the cable's
+*block* changes — and any topology rebuild (extending/splitting/merging a run) swaps
+the `CableNetwork` under every member **without touching any block**. The pinned
+handler kept writing into the **dead** old pool: the generator's buffer filled,
+generation paused, and the whole run silently stopped delivering the moment any cable
+was added. Pinned by gametest **`fe_power_line_grow`**; the fix resolves the network
+*live, per call* inside `NetworkFaceHandler` (the cache pinning behaviour itself is
+general NeoForge — remember it for any capability that closes over mutable state).
+
+### Improvement candidates (not yet done)
+
+- Cache run capacity and invalidate on membership change, so `insertWith`/
+  `distribute` stop walking members just to reconfigure the pool (inserts dominate
+  for networks with many attached generators).
+- Hoist/reuse the per-cable `ArrayList` of faces in the distribution loop (allocation
+  churn proportional to cables × ticks).
+- A pool that holds energy with no sink rescans forever at full pool; a cap (or
+  parking producers) would silence that corner entirely.
+
 ## Game tests that pin this behaviour
 
 `fe_chain`, `fe_battery_battery_charge`, `fe_cable_buffer`, `fe_generator_faces`,
 `fe_menus_persistence`, `fe_in_out_faces`, `fe_cable_network`,
-`fe_cable_connections`, `fe_generator_tier_rate` — extend them when touching transfer
-logic. Note the chunk-unload share accounting is deliberately **not** gametested (real
+`fe_cable_connections`, `fe_generator_tier_rate`, `fe_power_line_grow` (extending a
+live run must not kill its supply — see the performance audit above) — extend them
+when touching transfer logic. Note the chunk-unload share accounting is deliberately **not** gametested (real
 chunk unload/reload can't be staged inside a gametest instance; vanilla level ops always
 `setRemoved` a BE, which is the *other* prune branch) — it is guarded by the invariants
 above; re-derive them before changing `pruneMembers`/`saveAdditional`.

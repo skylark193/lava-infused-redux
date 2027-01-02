@@ -56,7 +56,12 @@ while. The resulting mod JAR is written to `build/libs/lava_infused_redux-<versi
     `./gradlew runGameTestServer`; register new ones in `ModGameTests`. Tests live in the
     `lava_infused_redux` namespace; the suite covers placement/menus, the FE chain
     end-to-end, cable networks, face configs and persistence — extend them when touching
-    transfer logic.
+    transfer logic. Two conventions matter: the tests live in the **main** source set (the
+    gametests package, not a test source set), and every test registers through the file's
+    private `testData(batch, maxTicks)` helper — its padding is required, because the
+    framework spaces tests only `template width + 5` apart while our code-placed layouts
+    reach further than the 1×1×1 `empty` template implies (a collision that mimicked a
+    cable-network bug until fixed).
 
 ## Standard verification loop
 

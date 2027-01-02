@@ -123,6 +123,41 @@ running through the centre, and small lava veins flowing through the sheath.
 - **Mining:** a pickaxe (any tier); always drops itself — or break it instantly with a
   sneak right-click from the [wrench](#the-lava-infused-wrench).
 
+## What cables cost (performance)
+
+A connected cable run is **one shared buffer and one scheduled pass** — there is no
+per-tick graph search, no signal wave through the run, and **a run with nothing to
+deliver costs literally nothing**: the distribution pass exists only while the pool
+holds energy and idles out completely when it empties. Thousands of idle cables add
+no per-tick work at all.
+
+Measured on a development machine in January 2027 with real generators and batteries
+driving real networks (one game tick = 50 ms):
+
+| Setup, actively carrying power every tick | Cost per tick |
+|---|---|
+| 25-cable run with a battery at the end | ~0.003 ms — **0.01% of a tick** |
+| 100-cable run | ~0.2 ms — 0.4% of a tick |
+| 400-cable run | ~0.5 ms — 1% of a tick |
+| 64 separate 25-cable networks, all active | ~0.2 ms — 0.4% of a tick |
+
+Rules of thumb:
+
+- **Cable count is nearly free; *active runs* are what cost.** Cost scales with how many
+  cables are in runs that currently hold energy, at roughly a microsecond per cable per
+  tick — a fully-built 400-cable line is about **1% of one tick**, and the same line
+  once its consumers have taken everything costs nothing.
+- **Building or removing cable runs is a one-off cost**, not a running one: worst case
+  (placing an entire 400-cable run within one tick) stalls that tick by ~0.3 s; placing
+  cables by hand is unmeasurably cheap, and breaking one cable re-forms the remaining
+  runs in about a millisecond.
+- Chunk loads just re-check each cable once (microseconds each) — nothing per tick.
+- A run whose consumers are all full keeps rescanning once a tick (still ~µs per cable)
+  — park generators instead of leaving big lines fully loaded for long stretches.
+
+The measurement method, per-scaling tables and the internals are in
+[FE Network Design](../dev/fe-network-design.md#performance-2027-01-audit).
+
 ## The Lava-Infused Wrench
 
 The wrench is the service tool for every FE machine and cable — one item, three jobs:

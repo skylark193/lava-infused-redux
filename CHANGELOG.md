@@ -72,6 +72,12 @@ summary — keep `Unreleased` current and fold it into a version section when co
   sections. All live like the rest: the machine fly-outs, Jade and JEI show the current
   values, and `/lavaconfig set furnaces.furnaceCoalBonusOutputChancePercent 25` works
   mid-game. JEI's crusher page also gained its (missing) bonus-fuel description.
+- **Cable network performance report.** The full audit is in the docs: a player-facing
+  "What cables cost" section in [Forge Energy](docs/user/forge-energy.md) and the
+  measurement method, per-size tables and one-off topology costs in the developer
+  [FE Network Design](docs/dev/fe-network-design.md). Headline: idle runs cost exactly
+  nothing, and an actively-fed run costs ~1–2 µs per cable per tick (a 400-cable live
+  line ≈ 1% of one game tick).
 
 ### Changed
 - **All battery faces default to In/Out** (was In) — a freshly placed battery receives
@@ -96,6 +102,17 @@ summary — keep `Unreleased` current and fold it into a version section when co
   and plain right-clicks keep opening GUIs. `fe_wrench_service` pins the wrench itself.
 
 ### Fixed
+- **Extending a live cable run could kill the whole run's supply.** Neighbouring
+  machines look cable faces up through self-invalidating capability caches that pin the
+  returned handler *object* — and that handler was bound to the network object current
+  at query time. Adding (or removing/splitting/merging) any cable re-forms the network
+  under **every** member of the run without touching a single block, so every cached
+  handler went on writing into the dead old pool: the generator's buffer filled and
+  paused, batteries froze mid-charge, and tooltips showed nothing wrong. Cable face
+  handlers now resolve their run **live, per call**, so rebuilds are invisible to
+  neighbours. Pinned by the new gametest `fe_power_line_grow` (extend an energised
+  line, both batteries must keep charging). Found by the cable-network performance
+  audit.
 - **The `fe_power_line_scale` gametest was intermittently failing on a phantom cable
   fault.** The framework spaces test structures only `template width + 5` apart, and
   vanilla's `empty` template is 1×1×1 — so neighbouring tests landed 6 blocks apart

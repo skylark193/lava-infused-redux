@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.skylark193.lava_infused_redux.Config;
-import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -137,8 +136,7 @@ public final class EnergyCableBlockEntity extends BlockEntity {
         if (face == null || level == null) {
             return null;
         }
-        final CableNetwork net = ensureNetwork();
-        return net == null ? null : new NetworkFaceHandler(net);
+        return ensureNetwork() == null ? null : new NetworkFaceHandler(this);
     }
 
     /**
@@ -265,32 +263,50 @@ public final class EnergyCableBlockEntity extends BlockEntity {
         return network == null ? -1 : network.capacity();
     }
 
-    /** A cable face: reads/writes the run's shared buffer (never this cable alone). */
+    /**
+     * A cable face: reads/writes the run's shared buffer (never this cable alone).
+     *
+     * <p>The network is resolved <b>live, per call</b>, never captured. Neighbouring
+     * machines look cables up through a {@link BlockCapabilityCache}, which pins the
+     * returned handler object until the cable's <i>block</i> changes — but a topology
+     * rebuild (extending/splitting/merging the run) swaps the {@link CableNetwork}
+     * under every member without touching any block. A handler bound to the old
+     * network silently fed a dead pool: extending an energised line killed supply
+     * across the whole run (found by the 2027-01 performance audit).</p>
+     */
     private static final class NetworkFaceHandler implements EnergyHandler {
-        private final CableNetwork network;
+        private final EnergyCableBlockEntity cable;
 
-        NetworkFaceHandler(final CableNetwork network) {
-            this.network = network;
+        NetworkFaceHandler(final EnergyCableBlockEntity cable) {
+            this.cable = cable;
+        }
+
+        private @Nullable CableNetwork liveNetwork() {
+            return cable.network != null ? cable.network : cable.ensureNetwork();
         }
 
         @Override
         public long getAmountAsLong() {
-            return network.stored();
+            final CableNetwork network = liveNetwork();
+            return network == null ? 0 : network.stored();
         }
 
         @Override
         public long getCapacityAsLong() {
-            return network.capacity();
+            final CableNetwork network = liveNetwork();
+            return network == null ? 0 : network.capacity();
         }
 
         @Override
         public int insert(final int amount, final TransactionContext transaction) {
-            return network.insertWith(amount, transaction);
+            final CableNetwork network = liveNetwork();
+            return network == null ? 0 : network.insertWith(amount, transaction);
         }
 
         @Override
         public int extract(final int amount, final TransactionContext transaction) {
-            return network.extractWith(amount, transaction);
+            final CableNetwork network = liveNetwork();
+            return network == null ? 0 : network.extractWith(amount, transaction);
         }
     }
 }
