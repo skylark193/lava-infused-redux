@@ -5,6 +5,34 @@ and all Forge Energy options apply **live** — no restart needed — and the GU
 tooltips and JEI pages always show the server's current values (FE pages refresh with
 `/jei reload`).
 
+## Chat commands: `/lavaconfig`
+
+Every option below can be read and changed straight from chat — no config screen, no
+file editing, no restart. Changes apply immediately, are saved to the config file, and
+are pushed to every connected player. You need OP-level permissions (the same tier as
+`/gamerule`).
+
+```
+/lavaconfig list                         the sections and how many options each holds
+/lavaconfig list generators              every option in a section with its live value
+/lavaconfig get batteries.baseBatteryCapacityFe
+/lavaconfig set batteries.baseBatteryCapacityFe 200000
+/lavaconfig set retroactiveGeneration true
+/lavaconfig reset crushers.baseCrusherSpeedPercent
+```
+
+- Options are named by their dotted config path (the names in the tables below); the
+  root-level retrogen toggles have no prefix. Tab-completion offers sections and
+  option names as you type.
+- `list` lines are clickable (opens `get`), and hovering one shows the option's help
+  text, default and allowed range; `get` prints the same.
+- Integer values are range-checked against the option's allowed range — out-of-range
+  or unparsable values are refused with a message, never applied.
+- Booleans accept `true`/`false` (also `on`/`off` and `1`/`0`).
+- `reset` restores the option's built-in default.
+- The mod's config screen menu still works too; the commands and the menu edit the
+  same values.
+
 ## Machine speeds
 
 | Option | Range / default | Effect |

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 import com.mojang.serialization.MapCodec;
+import com.skylark193.lava_infused_redux.Config;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherBlockEntity;
 import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
@@ -130,6 +131,10 @@ public final class ModGameTests {
                         100, 0, true)));
         event.registerTest(LavaInfusedRedux.id("fe_wrench_service"),
                 new FeWrenchServiceTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("config_command_roundtrip"),
+                new ConfigCommandTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
     }
@@ -692,9 +697,74 @@ public final class ModGameTests {
                             "every battery on the power line must be charging (battery "
                                     + i + " holds " + batteries[i].getEnergyStored() + " FE; generator holds "
                                     + generator.getEnergyStored() + " FE; cable network holds "
-                                    + leaderCable.networkStoredFe() + " FE)");
+                                    + leaderCable.networkStoredFe() + " FE, capacity "
+                                    + leaderCable.networkCapacityOfOwnRun() + ")");
                 }
             });
+        }
+    }
+
+    /**
+     * /lavaconfig round trip: the command registry must cover exactly the spec's
+     * options (drift fails here), set applies live values and refuses out-of-range
+     * input, reset restores the spec default, and the browse commands run cleanly.
+     */
+    private static final class ConfigCommandTest extends BaseCodeTest {
+        ConfigCommandTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final java.util.TreeSet<String> specPaths = new java.util.TreeSet<>();
+            collectSpecPaths("", Config.SPEC.getSpec(), specPaths);
+            final java.util.TreeSet<String> registryPaths = new java.util.TreeSet<>();
+            for (final var option : Config.COMMAND_OPTIONS) {
+                registryPaths.add(option.path());
+            }
+            helper.assertTrue(specPaths.equals(registryPaths),
+                    "the /lavaconfig registry must cover exactly the spec's options (spec: "
+                            + specPaths + " vs registry: " + registryPaths + ")");
+
+            final var server = helper.getLevel().getServer();
+            final var source = server.createCommandSourceStack();
+            server.getCommands().performPrefixedCommand(source,
+                    "lavaconfig set batteries.baseBatteryCapacityFe 4321");
+            helper.assertTrue(Config.BASE_BATTERY_CAPACITY.get() == 4321,
+                    "set must apply the live value (got " + Config.BASE_BATTERY_CAPACITY.get() + ")");
+            server.getCommands().performPrefixedCommand(source,
+                    "lavaconfig set batteries.baseBatteryCapacityFe 10");
+            helper.assertTrue(Config.BASE_BATTERY_CAPACITY.get() == 4321,
+                    "out-of-range values must be refused (got " + Config.BASE_BATTERY_CAPACITY.get() + ")");
+            server.getCommands().performPrefixedCommand(source, "lavaconfig set retroactiveGeneration true");
+            helper.assertTrue(Config.RETROGEN_ENABLED.get(), "boolean options must be settable");
+
+            server.getCommands().performPrefixedCommand(source,
+                    "lavaconfig reset batteries.baseBatteryCapacityFe");
+            helper.assertTrue(Config.BASE_BATTERY_CAPACITY.get() == BatteryTier.BASE.defaultCapacityFe(),
+                    "reset must restore the spec default (got " + Config.BASE_BATTERY_CAPACITY.get() + ")");
+            server.getCommands().performPrefixedCommand(source, "lavaconfig reset retroactiveGeneration");
+            helper.assertTrue(!Config.RETROGEN_ENABLED.get(), "reset must clear a set boolean");
+
+            // the browse paths must run without throwing
+            server.getCommands().performPrefixedCommand(source, "lavaconfig list");
+            server.getCommands().performPrefixedCommand(source, "lavaconfig list generators");
+            server.getCommands().performPrefixedCommand(source, "lavaconfig get cables.baseCableTransferFePerTick");
+            helper.succeed();
+        }
+
+        /** Every leaf path in the spec model, dotted ("furnaces.baseFurnaceSpeedPercent"). */
+        private static void collectSpecPaths(final String prefix,
+                                             final com.electronwill.nightconfig.core.UnmodifiableConfig config,
+                                             final java.util.TreeSet<String> out) {
+            for (final var entry : config.entrySet()) {
+                final String path = prefix.isEmpty() ? entry.getKey() : prefix + '.' + entry.getKey();
+                if (entry.getValue() instanceof com.electronwill.nightconfig.core.UnmodifiableConfig child) {
+                    collectSpecPaths(path, child, out);
+                } else {
+                    out.add(path);
+                }
+            }
         }
     }
 

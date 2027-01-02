@@ -62,6 +62,7 @@ public class Config {
     // furnace), allowed range 100-400, read live like the furnace speeds and shown in the
     // crusher GUI.
     public static final ModConfigSpec.IntValue BASE_CRUSHER_SPEED = BUILDER
+            .pop() // leave "furnaces" and open the sibling "crushers" section
             .push("crushers")
             .comment("Lava-Infused Crusher crushing speed as a percentage of the base rate (100-400).")
             .defineInRange("baseCrusherSpeedPercent", CrusherTier.BASE.defaultSpeedPercent(), 100, 400);
@@ -225,11 +226,89 @@ public class Config {
             .comment("Diamond Lava-Infused Energy Cable FE/t carried past in one insert.")
             .defineInRange("diamondCableTransferFePerTick", CableTier.DIAMOND.defaultTransferFePerTick(), 1, 1000000);
 
-    static {
-        BUILDER.pop(); // closes the "cables" section (generators/batteries closed above)
+    public static final ModConfigSpec SPEC = BUILDER.pop() // closes the "cables" section
+            .build();
+
+    // ------------------------------------------------------------------ chat commands
+
+    /**
+     * The command-addressable view of every option above: dotted spec path -> typed
+     * value (+ integer bounds where the option was defined with defineInRange).
+     * {@code ModCommands} drives {@code /lavaconfig} from this list. The
+     * {@code config_command_roundtrip} gametest asserts it covers exactly the spec's
+     * leaves, so a new option without a registry entry fails loudly.
+     */
+    public record CommandOption<T>(String path, ModConfigSpec.ConfigValue<T> value, Integer min, Integer max) {
     }
 
-    public static final ModConfigSpec SPEC = BUILDER.pop().build();
+    private static CommandOption<Boolean> bool(final String path, final ModConfigSpec.BooleanValue value) {
+        return new CommandOption<>(path, value, null, null);
+    }
+
+    private static CommandOption<Integer> integer(final String path, final ModConfigSpec.IntValue value,
+                                                  final int min, final int max) {
+        return new CommandOption<>(path, value, min, max);
+    }
+
+    public static final java.util.List<CommandOption<?>> COMMAND_OPTIONS = java.util.List.of(
+            bool("retroactiveGeneration", RETROGEN_ENABLED),
+            bool("retroactiveStoneGeneration", RETROGEN_STONE),
+            bool("retroactiveDeepslateGeneration", RETROGEN_DEEPSLATE),
+
+            integer("furnaces.baseFurnaceSpeedPercent", BASE_FURNACE_SPEED, 100, 400),
+            integer("furnaces.ironFurnaceSpeedPercent", IRON_FURNACE_SPEED, 100, 400),
+            integer("furnaces.goldFurnaceSpeedPercent", GOLD_FURNACE_SPEED, 100, 400),
+            integer("furnaces.diamondFurnaceSpeedPercent", DIAMOND_FURNACE_SPEED, 100, 400),
+            bool("furnaces.adjustFurnaceFuelToSpeed", ADJUST_FURNACE_FUEL_TO_SPEED),
+
+            integer("crushers.baseCrusherSpeedPercent", BASE_CRUSHER_SPEED, 100, 400),
+            integer("crushers.ironCrusherSpeedPercent", IRON_CRUSHER_SPEED, 100, 400),
+            integer("crushers.goldCrusherSpeedPercent", GOLD_CRUSHER_SPEED, 100, 400),
+            integer("crushers.diamondCrusherSpeedPercent", DIAMOND_CRUSHER_SPEED, 100, 400),
+            bool("crushers.adjustCrusherFuelToSpeed", ADJUST_CRUSHER_FUEL_TO_SPEED),
+
+            integer("infusers.baseInfuserSpeedPercent", BASE_INFUSER_SPEED, 100, 400),
+            integer("infusers.ironInfuserSpeedPercent", IRON_INFUSER_SPEED, 100, 400),
+            integer("infusers.goldInfuserSpeedPercent", GOLD_INFUSER_SPEED, 100, 400),
+            integer("infusers.diamondInfuserSpeedPercent", DIAMOND_INFUSER_SPEED, 100, 400),
+            bool("infusers.adjustInfuserFuelToSpeed", ADJUST_INFUSER_FUEL_TO_SPEED),
+
+            integer("generators.baseGeneratorFePerTick", BASE_GENERATOR_GENERATION, 1, 100000),
+            integer("generators.ironGeneratorFePerTick", IRON_GENERATOR_GENERATION, 1, 100000),
+            integer("generators.goldGeneratorFePerTick", GOLD_GENERATOR_GENERATION, 1, 100000),
+            integer("generators.diamondGeneratorFePerTick", DIAMOND_GENERATOR_GENERATION, 1, 100000),
+            integer("generators.baseGeneratorTransferFePerTick", BASE_GENERATOR_TRANSFER, 1, 100000),
+            integer("generators.ironGeneratorTransferFePerTick", IRON_GENERATOR_TRANSFER, 1, 100000),
+            integer("generators.goldGeneratorTransferFePerTick", GOLD_GENERATOR_TRANSFER, 1, 100000),
+            integer("generators.diamondGeneratorTransferFePerTick", DIAMOND_GENERATOR_TRANSFER, 1, 100000),
+            integer("generators.baseGeneratorCoalBonusPercent", BASE_GENERATOR_COAL_BONUS, 0, 1000),
+            integer("generators.ironGeneratorCoalBonusPercent", IRON_GENERATOR_COAL_BONUS, 0, 1000),
+            integer("generators.goldGeneratorCoalBonusPercent", GOLD_GENERATOR_COAL_BONUS, 0, 1000),
+            integer("generators.diamondGeneratorCoalBonusPercent", DIAMOND_GENERATOR_COAL_BONUS, 0, 1000),
+
+            integer("batteries.baseBatteryCapacityFe", BASE_BATTERY_CAPACITY, 1000, 100000000),
+            integer("batteries.ironBatteryCapacityFe", IRON_BATTERY_CAPACITY, 1000, 100000000),
+            integer("batteries.goldBatteryCapacityFe", GOLD_BATTERY_CAPACITY, 1000, 100000000),
+            integer("batteries.diamondBatteryCapacityFe", DIAMOND_BATTERY_CAPACITY, 1000, 100000000),
+            integer("batteries.baseBatteryTransferFePerTick", BASE_BATTERY_TRANSFER, 1, 1000000),
+            integer("batteries.ironBatteryTransferFePerTick", IRON_BATTERY_TRANSFER, 1, 1000000),
+            integer("batteries.goldBatteryTransferFePerTick", GOLD_BATTERY_TRANSFER, 1, 1000000),
+            integer("batteries.diamondBatteryTransferFePerTick", DIAMOND_BATTERY_TRANSFER, 1, 1000000),
+
+            integer("cables.baseCableTransferFePerTick", BASE_CABLE_TRANSFER, 1, 1000000),
+            integer("cables.ironCableTransferFePerTick", IRON_CABLE_TRANSFER, 1, 1000000),
+            integer("cables.goldCableTransferFePerTick", GOLD_CABLE_TRANSFER, 1, 1000000),
+            integer("cables.diamondCableTransferFePerTick", DIAMOND_CABLE_TRANSFER, 1, 1000000));
+
+    /** The registry entry for a dotted option path, or {@code null} when unknown. */
+    public static @org.jspecify.annotations.Nullable CommandOption<?> findOption(final String path) {
+        for (final CommandOption<?> option : COMMAND_OPTIONS) {
+            if (option.path().equals(path)) {
+                return option;
+            }
+        }
+        return null;
+    }
 
     /** The configured smelting speed percentage (100-400) for a furnace tier. */
     public static int furnaceSpeed(final LavaFurnaceTier tier) {
