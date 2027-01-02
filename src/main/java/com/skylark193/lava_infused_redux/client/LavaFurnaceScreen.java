@@ -146,7 +146,7 @@ public final class LavaFurnaceScreen extends AbstractFurnaceScreen<LavaFurnaceMe
         if (menu.isBonusFuelActive()) {
             textY += 12;
             drawFlyoutLine(graphics, this.font, Component.translatable("lava_infused_redux.gui.fuel_bonus",
-                            com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT),
+                            com.skylark193.lava_infused_redux.Config.furnaceCoalBonusSpeedPercent()),
                     textX, textY, 0xFFFFB84C, textWidth);
         }
     }

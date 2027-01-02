@@ -136,12 +136,13 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
     }
 
     /**
-     * Speed actually driving progress: the configured percent plus
-     * {@link MachineBonus#SPEED_BONUS_PERCENT} while the current fuel cycle burns
-     * Lava-Infused Coal (e.g. 150% -> 175%). GUI, fly-out and Jade read this value.
+     * Speed actually driving progress: the configured percent plus the configured
+     * {@code crusherCoalBonusSpeedPercent} while the current fuel cycle burns
+     * Lava-Infused Coal (e.g. 150% -> 175% at defaults). GUI, fly-out and Jade read
+     * this value.
      */
     public int effectiveSpeedPercent() {
-        return getSpeedPercent() + (bonusFuelActive ? MachineBonus.SPEED_BONUS_PERCENT : 0);
+        return getSpeedPercent() + (bonusFuelActive ? Config.crusherCoalBonusSpeedPercent() : 0);
     }
 
     /** True while the current fuel cycle burns Lava-Infused Coal. */
@@ -236,7 +237,7 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
                             input.shrink(1);
                             addOutput(items, SLOT_OUTPUT, result);
                             if (entity.bonusFuelActive
-                                    && level.getRandom().nextFloat() < MachineBonus.DOUBLE_OUTPUT_CHANCE) {
+                                    && level.getRandom().nextFloat() < Config.crusherCoalBonusOutputChance()) {
                                 addOutput(items, SLOT_BONUS, recipe.result().create());
                             }
                             changed = true;
@@ -271,15 +272,18 @@ public final class CrusherBlockEntity extends BlockEntity implements WorldlyCont
      * same number of items per fuel item.
      */
     private int getBurnDuration(final FuelValues fuelValues, final ItemStack stack) {
-        // Lava-Infused Coal burns longer in our machines than its standard smelting value
-        int duration = MachineBonus.isBonusFuel(stack)
-                ? MachineBonus.BONUS_BURN_TICKS
+        // Lava-Infused Coal burns longer in our machines than its standard smelting
+        // value (crusherCoalBonusBurnTicks; 0 skips the extension)
+        final boolean bonus = MachineBonus.isBonusFuel(stack);
+        final int bonusTicks = Config.crusherCoalBonusBurnTicks();
+        int duration = bonus && bonusTicks > 0
+                ? bonusTicks
                 : stack.getBurnTime(RecipeType.SMELTING, fuelValues);
         if (duration > 0 && Config.ADJUST_CRUSHER_FUEL_TO_SPEED.get()) {
             // divide by the speed that will actually run the cycle, so the same number of
             // items per fuel holds with and without the Lava-coal speed bonus
             final int speed = getSpeedPercent()
-                    + (MachineBonus.isBonusFuel(stack) ? MachineBonus.SPEED_BONUS_PERCENT : 0);
+                    + (bonus ? Config.crusherCoalBonusSpeedPercent() : 0);
             duration = Math.max(1, (int) Math.ceil(duration * (double) TICK_SCALE / speed));
         }
         return duration;

@@ -155,7 +155,7 @@ public final class CrusherScreen extends AbstractContainerScreen<CrusherMenu> {
             textY += 12;
             LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
                     Component.translatable("lava_infused_redux.gui.fuel_bonus",
-                            com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT),
+                            Config.crusherCoalBonusSpeedPercent()),
                     textX, textY, 0xFFFFB84C, textWidth);
         }
     }

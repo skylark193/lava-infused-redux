@@ -263,18 +263,30 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.configuration.goldFurnaceSpeedPercent", "Golden Furnace Speed (%)");
         add("lava_infused_redux.configuration.diamondFurnaceSpeedPercent", "Diamond Furnace Speed (%)");
         add("lava_infused_redux.configuration.adjustFurnaceFuelToSpeed", "Adjust Furnace Fuel to Speed");
+        add("lava_infused_redux.configuration.furnaceCoalBonusBurnTicks", "Furnace Lava-Coal Burn (ticks)");
+        add("lava_infused_redux.configuration.furnaceCoalBonusSpeedPercent", "Furnace Lava-Coal Speed Bonus (%)");
+        add("lava_infused_redux.configuration.furnaceCoalBonusOutputChancePercent",
+                "Furnace Lava-Coal Bonus Output (%)");
         add("lava_infused_redux.configuration.crushers", "Crushers");
         add("lava_infused_redux.configuration.baseCrusherSpeedPercent", "Base Crusher Speed (%)");
         add("lava_infused_redux.configuration.ironCrusherSpeedPercent", "Iron Crusher Speed (%)");
         add("lava_infused_redux.configuration.goldCrusherSpeedPercent", "Golden Crusher Speed (%)");
         add("lava_infused_redux.configuration.diamondCrusherSpeedPercent", "Diamond Crusher Speed (%)");
         add("lava_infused_redux.configuration.adjustCrusherFuelToSpeed", "Adjust Crusher Fuel to Speed");
+        add("lava_infused_redux.configuration.crusherCoalBonusBurnTicks", "Crusher Lava-Coal Burn (ticks)");
+        add("lava_infused_redux.configuration.crusherCoalBonusSpeedPercent", "Crusher Lava-Coal Speed Bonus (%)");
+        add("lava_infused_redux.configuration.crusherCoalBonusOutputChancePercent",
+                "Crusher Lava-Coal Bonus Output (%)");
         add("lava_infused_redux.configuration.infusers", "Infusers");
         add("lava_infused_redux.configuration.baseInfuserSpeedPercent", "Base Infuser Speed (%)");
         add("lava_infused_redux.configuration.ironInfuserSpeedPercent", "Iron Infuser Speed (%)");
         add("lava_infused_redux.configuration.goldInfuserSpeedPercent", "Golden Infuser Speed (%)");
         add("lava_infused_redux.configuration.diamondInfuserSpeedPercent", "Diamond Infuser Speed (%)");
         add("lava_infused_redux.configuration.adjustInfuserFuelToSpeed", "Adjust Infuser Fuel to Speed");
+        add("lava_infused_redux.configuration.infuserCoalBonusBurnTicks", "Infuser Lava-Coal Burn (ticks)");
+        add("lava_infused_redux.configuration.infuserCoalBonusSpeedPercent", "Infuser Lava-Coal Speed Bonus (%)");
+        add("lava_infused_redux.configuration.infuserCoalBonusOutputChancePercent",
+                "Infuser Lava-Coal Bonus Output (%)");
         add("lava_infused_redux.configuration.generators", "Generators");
         add("lava_infused_redux.configuration.baseGeneratorFePerTick", "Base Generator (FE/t)");
         add("lava_infused_redux.configuration.ironGeneratorFePerTick", "Iron Generator (FE/t)");

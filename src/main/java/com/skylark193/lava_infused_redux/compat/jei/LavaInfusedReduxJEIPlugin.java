@@ -137,17 +137,20 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
         for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
             registration.addRecipes(LavaJeiRecipeTypes.of(tier),
                     fuelRecipes(fuels, Config.furnaceSpeed(tier), Config.ADJUST_FURNACE_FUEL_TO_SPEED.get(),
-                            SMELT_ITEM_TICKS));
+                            SMELT_ITEM_TICKS, Config.furnaceCoalBonusBurnTicks(),
+                            Config.furnaceCoalBonusSpeedPercent()));
         }
         for (final CrusherTier tier : CrusherTier.values()) {
             registration.addRecipes(LavaJeiRecipeTypes.crusherFuelOf(tier),
                     fuelRecipes(fuels, Config.crusherSpeed(tier), Config.ADJUST_CRUSHER_FUEL_TO_SPEED.get(),
-                            SMELT_ITEM_TICKS));
+                            SMELT_ITEM_TICKS, Config.crusherCoalBonusBurnTicks(),
+                            Config.crusherCoalBonusSpeedPercent()));
         }
         for (final LavaInfuserTier tier : LavaInfuserTier.values()) {
             registration.addRecipes(LavaJeiRecipeTypes.infuserFuelOf(tier),
                     fuelRecipes(fuels, Config.infuserSpeed(tier), Config.ADJUST_INFUSER_FUEL_TO_SPEED.get(),
-                            InfusingRecipe.DEFAULT_COOKING_TIME));
+                            InfusingRecipe.DEFAULT_COOKING_TIME, Config.infuserCoalBonusBurnTicks(),
+                            Config.infuserCoalBonusSpeedPercent()));
         }
 
         // crushing/infusing recipes live in NeoForge's client recipe resync (vanilla 26.1
@@ -227,20 +230,20 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
         for (final LavaFurnaceTier tier : LavaFurnaceTier.values()) {
             registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.itemFor(tier).get()),
                     page("desc.furnace", Config.furnaceSpeed(tier),
-                            com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT,
-                            (int) Math.round(com.skylark193.lava_infused_redux.machine.MachineBonus
-                                    .DOUBLE_OUTPUT_CHANCE * 100)));
+                            Config.furnaceCoalBonusSpeedPercent(),
+                            Config.FURNACE_COAL_BONUS_OUTPUT_CHANCE.get()));
         }
         for (final CrusherTier tier : CrusherTier.values()) {
             registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.crusherItemFor(tier).get()),
-                    page("desc.crusher", Config.crusherSpeed(tier)));
+                    page("desc.crusher", Config.crusherSpeed(tier),
+                            Config.crusherCoalBonusSpeedPercent(),
+                            Config.CRUSHER_COAL_BONUS_OUTPUT_CHANCE.get()));
         }
         for (final LavaInfuserTier tier : LavaInfuserTier.values()) {
             registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.infuserItemFor(tier).get()),
                     page("desc.infuser", Config.infuserSpeed(tier),
-                            com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT,
-                            (int) Math.round(com.skylark193.lava_infused_redux.machine.MachineBonus
-                                    .DOUBLE_OUTPUT_CHANCE * 100)));
+                            Config.infuserCoalBonusSpeedPercent(),
+                            Config.INFUSER_COAL_BONUS_OUTPUT_CHANCE.get()));
         }
 
         for (final GeneratorTier tier : GeneratorTier.values()) {
@@ -265,10 +268,9 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
         registration.addIngredientInfo(LavaInfusedRedux.itemFor(
                         com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.COAL).get(),
                 page("desc.fuel",
-                        com.skylark193.lava_infused_redux.machine.MachineBonus.BONUS_BURN_TICKS / 200,
-                        com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT,
-                        (int) Math.round(com.skylark193.lava_infused_redux.machine.MachineBonus
-                                .DOUBLE_OUTPUT_CHANCE * 100)));
+                        Config.furnaceCoalBonusBurnTicks() / 200,
+                        Config.furnaceCoalBonusSpeedPercent(),
+                        Config.FURNACE_COAL_BONUS_OUTPUT_CHANCE.get()));
 
         final List<ItemStack> tools = new ArrayList<>();
         LavaInfusedRedux.allToolItems().forEach(tool -> tools.add(new ItemStack(tool)));
@@ -292,27 +294,27 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
     /**
      * Every fuel with the values one machine (furnace, crusher or infuser) running at
      * {@code speedPercent} will actually get. Lava-Infused Coal burns
-     * {@link com.skylark193.lava_infused_redux.machine.MachineBonus#BONUS_BURN_TICKS}
-     * in our machines (not vanilla's shorter value) and also runs the machine
-     * {@link com.skylark193.lava_infused_redux.machine.MachineBonus#SPEED_BONUS_PERCENT}%
-     * faster while that fuel cycle burns — matching the block entities' burn math.
-     * {@code baseItemTicks} is one item's cost at 100% speed (200 for smelt/crush, 800
-     * for infusing), so the items-per-fuel figure reflects each machine's real pace.
+     * {@code bonusBurnTicks} in our machines (the family's
+     * {@code *CoalBonusBurnTicks} config; 0 falls back to vanilla's shorter value) and
+     * runs the machine {@code bonusSpeedPercent}% faster while that fuel cycle burns —
+     * matching the block entities' burn math. {@code baseItemTicks} is one item's cost
+     * at 100% speed (200 for smelt/crush, 800 for infusing), so the items-per-fuel
+     * figure reflects each machine's real pace.
      */
     private static List<LavaFuelRecipe> fuelRecipes(final FuelValues fuels, final int speedPercent,
-                                                    final boolean adjust, final int baseItemTicks) {
+                                                    final boolean adjust, final int baseItemTicks,
+                                                    final int bonusBurnTicks, final int bonusSpeedPercent) {
         final List<LavaFuelRecipe> recipes = new ArrayList<>();
         for (final net.minecraft.world.item.Item fuelItem : fuels.fuelItems()) {
             final ItemStack stack = new ItemStack(fuelItem);
             final boolean bonus = com.skylark193.lava_infused_redux.machine.MachineBonus.isBonusFuel(stack);
-            final int baseBurn = bonus
-                    ? com.skylark193.lava_infused_redux.machine.MachineBonus.BONUS_BURN_TICKS
+            final int baseBurn = bonus && bonusBurnTicks > 0
+                    ? bonusBurnTicks
                     : stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING, fuels);
             if (baseBurn <= 0) {
                 continue;
             }
-            final int effectiveSpeed = speedPercent + (bonus
-                    ? com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT : 0);
+            final int effectiveSpeed = speedPercent + (bonus ? bonusSpeedPercent : 0);
             final int adjustedBurn = adjust
                     ? Math.max(1, (int) Math.ceil(baseBurn * (double)
                             com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity.TICK_SCALE
@@ -320,7 +322,8 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
                     : baseBurn;
             // progress per tick is speed/100 items; one item costs baseItemTicks ticks
             final double itemsPerFuel = adjustedBurn * (effectiveSpeed / 100.0) / baseItemTicks;
-            recipes.add(new LavaFuelRecipe(stack, baseBurn, adjustedBurn, itemsPerFuel, bonus));
+            recipes.add(new LavaFuelRecipe(stack, baseBurn, adjustedBurn, itemsPerFuel, bonus,
+                    bonus ? bonusSpeedPercent : 0));
         }
         return recipes;
     }

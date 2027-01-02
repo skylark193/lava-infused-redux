@@ -71,7 +71,7 @@ public final class LavaFuelCategory implements IRecipeCategory<LavaFuelRecipe> {
         tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.base_time", recipe.baseBurnTicks()));
         if (recipe.bonusFuel()) {
             tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.bonus_note",
-                    com.skylark193.lava_infused_redux.machine.MachineBonus.SPEED_BONUS_PERCENT));
+                    recipe.bonusSpeedPercent()));
         }
         tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.adjusted_time", recipe.adjustedBurnTicks()));
         tooltip.add(Component.translatable("lava_infused_redux.jei.fuel.items_per_fuel",

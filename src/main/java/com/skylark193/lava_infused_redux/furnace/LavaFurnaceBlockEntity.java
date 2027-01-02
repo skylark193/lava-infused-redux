@@ -45,10 +45,10 @@ import net.minecraft.world.level.storage.ValueOutput;
  *   <li>Like vanilla, fuel is only consumed when there is a valid recipe whose result fits
  *       in the output slot — an idle furnace wastes no fuel.</li>
  *   <li>A fourth slot ({@link #SLOT_BONUS}) beside the vanilla three holds bonus results.
- *       While Lava-Infused Coal is the active fuel the furnace runs 25% faster and each
- *       smelt has a {@value MachineBonus#DOUBLE_OUTPUT_CHANCE} chance of doubling into the
- *       bonus slot (see {@link MachineBonus}); recipes only start when both output slots
- *       have room.</li>
+ *       While Lava-Infused Coal is the active fuel the furnace runs faster and each
+ *       smelt rolls a chance of doubling into the bonus slot; the burn extension, speed
+ *       percent and chance are the {@code furnaceCoalBonus*} config options (defaults in
+ *       {@link MachineBonus}); recipes only start when both output slots have room.</li>
  * </ul>
  */
 public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
@@ -147,7 +147,7 @@ public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
 
     /** Configured speed plus the Lava-Infused Coal bonus while that fuel is active. */
     public int effectiveSpeedPercent() {
-        return getSpeedPercent() + (bonusFuelActive ? MachineBonus.SPEED_BONUS_PERCENT : 0);
+        return getSpeedPercent() + (bonusFuelActive ? Config.furnaceCoalBonusSpeedPercent() : 0);
     }
 
     /** True while the active fuel cycle is Lava-Infused Coal (bonus output possible). */
@@ -254,7 +254,7 @@ public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
                                 entity.cookingTotalTime = recipe.value().cookingTime() * TICK_SCALE;
                                 burn(items, ingredient, burnResult);
                                 if (entity.bonusFuelActive
-                                        && level.getRandom().nextFloat() < MachineBonus.DOUBLE_OUTPUT_CHANCE) {
+                                        && level.getRandom().nextFloat() < Config.furnaceCoalBonusOutputChance()) {
                                     addOutput(items, SLOT_BONUS, burnResult);
                                 }
                                 entity.setRecipeUsed(recipe);
@@ -293,9 +293,12 @@ public final class LavaFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
     @Override
     protected int getBurnDuration(final FuelValues fuelValues, final ItemStack stack) {
         final boolean bonus = MachineBonus.isBonusFuel(stack);
-        int duration = bonus ? MachineBonus.BONUS_BURN_TICKS : super.getBurnDuration(fuelValues, stack);
+        final int bonusTicks = Config.furnaceCoalBonusBurnTicks();
+        int duration = bonus && bonusTicks > 0
+                ? bonusTicks
+                : super.getBurnDuration(fuelValues, stack);
         if (duration > 0 && Config.ADJUST_FURNACE_FUEL_TO_SPEED.get()) {
-            int speed = getSpeedPercent() + (bonus ? MachineBonus.SPEED_BONUS_PERCENT : 0);
+            int speed = getSpeedPercent() + (bonus ? Config.furnaceCoalBonusSpeedPercent() : 0);
             duration = Math.max(1, (int) Math.ceil(duration * (double) TICK_SCALE / speed));
         }
         return duration;

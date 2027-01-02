@@ -44,9 +44,9 @@ import net.minecraft.world.level.storage.ValueOutput;
  * private and its {@code serverTick} can't be speed-scaled), the tick logic is
  * replicated here: fuel is only consumed when a valid recipe's result fits both output
  * slots, partial progress decays while unlit, and a Lava-Infused Coal fuel cycle runs
- * {@link MachineBonus#SPEED_BONUS_PERCENT}% faster with a
- * {@link MachineBonus#DOUBLE_OUTPUT_CHANCE} chance to double each result into the bonus
- * slot.</p>
+ * faster (the {@code infuserCoalBonusSpeedPercent} config option) with a chance
+ * ({@code infuserCoalBonusOutputChancePercent}) to double each result into the bonus
+ * slot; defaults in {@link MachineBonus}.</p>
  */
 public final class LavaInfuserBlockEntity extends AbstractFurnaceBlockEntity {
     // Public mirrors of vanilla's protected slot indices so callers outside this
@@ -147,7 +147,7 @@ public final class LavaInfuserBlockEntity extends AbstractFurnaceBlockEntity {
 
     /** Configured speed plus the Lava-Infused Coal bonus while that fuel is active. */
     public int effectiveSpeedPercent() {
-        return getSpeedPercent() + (bonusFuelActive ? MachineBonus.SPEED_BONUS_PERCENT : 0);
+        return getSpeedPercent() + (bonusFuelActive ? Config.infuserCoalBonusSpeedPercent() : 0);
     }
 
     /** True while the active fuel cycle is Lava-Infused Coal (bonus output possible). */
@@ -255,7 +255,7 @@ public final class LavaInfuserBlockEntity extends AbstractFurnaceBlockEntity {
                                 entity.cookingTotalTime = recipe.value().cookingTime() * TICK_SCALE;
                                 addOutput(items, SLOT_RESULT, result);
                                 if (entity.bonusFuelActive
-                                        && level.getRandom().nextFloat() < MachineBonus.DOUBLE_OUTPUT_CHANCE) {
+                                        && level.getRandom().nextFloat() < Config.infuserCoalBonusOutputChance()) {
                                     addOutput(items, SLOT_BONUS, result);
                                 }
                                 // infusing recipes are single-ingredient: consume one input,
@@ -293,14 +293,17 @@ public final class LavaInfuserBlockEntity extends AbstractFurnaceBlockEntity {
      * Adjusts fuel burn time for the tier's configured speed when
      * {@code adjustInfuserFuelToSpeed} is enabled, so every tier infuses the same number
      * of items per fuel item (2 per coal at defaults). Lava-Infused Coal burns its usual
-     * extended {@link MachineBonus#BONUS_BURN_TICKS} here.
+     * extended {@code infuserCoalBonusBurnTicks} here (0 skips the extension).
      */
     @Override
     protected int getBurnDuration(final FuelValues fuelValues, final ItemStack stack) {
         final boolean bonus = MachineBonus.isBonusFuel(stack);
-        int duration = bonus ? MachineBonus.BONUS_BURN_TICKS : super.getBurnDuration(fuelValues, stack);
+        final int bonusTicks = Config.infuserCoalBonusBurnTicks();
+        int duration = bonus && bonusTicks > 0
+                ? bonusTicks
+                : super.getBurnDuration(fuelValues, stack);
         if (duration > 0 && Config.ADJUST_INFUSER_FUEL_TO_SPEED.get()) {
-            int speed = getSpeedPercent() + (bonus ? MachineBonus.SPEED_BONUS_PERCENT : 0);
+            int speed = getSpeedPercent() + (bonus ? Config.infuserCoalBonusSpeedPercent() : 0);
             duration = Math.max(1, (int) Math.ceil(duration * (double) TICK_SCALE / speed));
         }
         return duration;
