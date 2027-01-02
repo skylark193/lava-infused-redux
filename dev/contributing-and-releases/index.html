@@ -1237,7 +1237,12 @@ setting).</p>
 </table>
 <p>Hardening notes: all third-party actions are <strong>SHA-pinned</strong> (Dependabot keeps the pins
 current), every workflow declares least-privilege <code>permissions</code>, and <code>.github/dependabot.yml</code>
-also tracks Gradle dependency updates. Report security issues privately per
+also tracks Gradle dependency updates. Dependabot PRs are raised with
+<code>commit-message: style: conventional</code> (<code>build(deps): bump ...</code>) so their commits and PR
+titles pass the <code>Lint Commits</code> check — without it Dependabot's default "Bump X from Y to Z"
+messages fail linting and the PRs can never auto-merge. Existing Dependabot PRs pick the
+new style up with a <code>@dependabot rebase</code> comment once the config change is on <code>main</code>.
+Report security issues privately per
 <a href="https://github.com/skylark193/lava-infused-redux/blob/main/SECURITY.md">SECURITY.md</a>,
 not in public issues.</p>
 <h2 id="releases-automatic-on-merge">Releases: automatic on merge<a class="headerlink" href="#releases-automatic-on-merge" title="Permanent link">&para;</a></h2>
