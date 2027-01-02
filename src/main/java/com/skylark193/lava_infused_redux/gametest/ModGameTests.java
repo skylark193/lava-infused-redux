@@ -99,6 +99,20 @@ public final class ModGameTests {
                 new FePowerLineScaleTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_power_line_grow"),
                 new FePowerLineGrowTest(testData(batch, 100)));
+        event.registerTest(LavaInfusedRedux.id("fuel_registration"),
+                new FuelRegistrationTest(testData(batch, 40)));
+        event.registerTest(LavaInfusedRedux.id("generator_coal_bonus"),
+                new GeneratorCoalBonusTest(testData(batch, 100)));
+        event.registerTest(LavaInfusedRedux.id("furnace_bonus_kit"),
+                new FurnaceBonusKitTest(testData(batch, 600)));
+        event.registerTest(LavaInfusedRedux.id("crusher_bonus_kit"),
+                new CrusherBonusKitTest(testData(batch, 600)));
+        // infusing is deliberately slow (800 ticks per item at 100%; the 125% bonus burn
+        // still needs ~640), so this kit gets a wider tick budget than the furnace/crusher
+        event.registerTest(LavaInfusedRedux.id("infuser_bonus_kit"),
+                new InfuserBonusKitTest(testData(batch, 900)));
+        event.registerTest(LavaInfusedRedux.id("cable_mode_inheritance"),
+                new CableModeInheritanceTest(testData(batch, 40)));
         event.registerTest(LavaInfusedRedux.id("fe_wrench_service"),
                 new FeWrenchServiceTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("config_command_roundtrip"),
@@ -1275,6 +1289,228 @@ public final class ModGameTests {
             }
         }
         return false;
+    }
+
+    /**
+     * Lava-Infused Coal must actually be a furnace fuel: generators (and any vanilla
+     * furnace) resolve burn times through {@code level.fuelValues()}, so a missing fuel
+     * registration means the bonus fuel silently never ignites anywhere in the world.
+     */
+    private static final class FuelRegistrationTest extends BaseCodeTest {
+        FuelRegistrationTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final var lavaCoal = new ItemStack(LavaInfusedRedux.itemFor(LavaInfusedMaterial.COAL).get());
+            final int burn = lavaCoal.getBurnTime(
+                    net.minecraft.world.item.crafting.RecipeType.SMELTING, level.fuelValues());
+            helper.assertTrue(burn > 0,
+                    "Lava-Infused Coal must be registered as a furnace fuel (burn time: "
+                            + burn + " ticks)");
+            final int vanillaCoal = new ItemStack(Items.COAL).getBurnTime(
+                    net.minecraft.world.item.crafting.RecipeType.SMELTING, level.fuelValues());
+            helper.assertTrue(vanillaCoal > 0, "vanilla coal should still burn (sanity)");
+            helper.succeed();
+        }
+    }
+
+    /**
+     * The generator's Lava-Infused Coal perk end-to-end: the bonus fuel ignites, and
+     * while its cycle burns, output is multiplied by the configured
+     * {@code *GeneratorCoalBonusPercent} (and the burn itself lasts +bonus% longer).
+     */
+    private static final class GeneratorCoalBonusTest extends BaseCodeTest {
+        GeneratorCoalBonusTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final var generatorState =
+                    LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE).get().defaultBlockState();
+            helper.setBlock(new BlockPos(0, 1, 0), generatorState);
+            helper.setBlock(new BlockPos(4, 1, 0), generatorState);
+            if (!(level.getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)))
+                    instanceof GeneratorBlockEntity bonusGen)
+                    || !(level.getBlockEntity(helper.absolutePos(new BlockPos(4, 1, 0)))
+                            instanceof GeneratorBlockEntity plainGen)) {
+                helper.fail("placing generators should create their block entities", new BlockPos(0, 1, 0));
+                return;
+            }
+            bonusGen.setFuelForTesting(new ItemStack(
+                    LavaInfusedRedux.itemFor(LavaInfusedMaterial.COAL).get()));
+            plainGen.setFuelForTesting(new ItemStack(Items.COAL));
+
+            final int base = Config.BASE_GENERATOR_GENERATION.get();
+            final int bonusPercent = Config.BASE_GENERATOR_COAL_BONUS.get();
+            helper.succeedWhen(() -> {
+                final var bonusStats = bonusGen.jadeStats();
+                final var plainStats = plainGen.jadeStats();
+                helper.assertTrue(bonusStats.litTimeRemaining() > 0,
+                        "Lava-Infused Coal must ignite in a generator (litTime stayed "
+                                + bonusStats.litTimeRemaining() + " — is it registered as fuel?)");
+                helper.assertTrue(plainStats.litTimeRemaining() > 0, "plain coal must ignite");
+                helper.assertTrue(bonusStats.fePerTick() == base * (100 + bonusPercent) / 100,
+                        "bonus fuel must multiply generator output " + bonusPercent + "% (got "
+                                + bonusStats.fePerTick() + ", expected "
+                                + base * (100 + bonusPercent) / 100 + ")");
+                helper.assertTrue(plainStats.fePerTick() == base,
+                        "plain coal must NOT multiply generator output (got "
+                                + plainStats.fePerTick() + ", expected " + base + ")");
+                helper.succeed();
+            });
+        }
+    }
+
+    /**
+     * The furnace's bonus-fuel kit end-to-end: Lava-Infused Coal ignites it, marks the
+     * bonus cycle active, adds the configured speed percent while it burns, and the
+     * furnace still finishes a real smelt.
+     */
+    private static final class FurnaceBonusKitTest extends BaseCodeTest {
+        FurnaceBonusKitTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final BlockPos pos = new BlockPos(1, 1, 0);
+            helper.setBlock(pos, LavaInfusedRedux.LAVA_FURNACE.get().defaultBlockState());
+            if (!(level.getBlockEntity(helper.absolutePos(pos)) instanceof LavaFurnaceBlockEntity furnace)) {
+                helper.fail("placing a lava-infused furnace should create its block entity", pos);
+                return;
+            }
+            furnace.setItem(1, new ItemStack(
+                    LavaInfusedRedux.itemFor(LavaInfusedMaterial.COAL).get()), false); // SLOT_FUEL
+            furnace.setItem(0, new ItemStack(Items.RAW_IRON), false); // SLOT_INPUT
+
+            final int expectedSpeed = Config.BASE_FURNACE_SPEED.get()
+                    + Config.FURNACE_COAL_BONUS_SPEED.get();
+            helper.succeedWhen(() -> {
+                helper.assertTrue(furnace.isBonusFuelActive(),
+                        "Lava-Infused Coal must ignite a furnace and mark the bonus cycle");
+                helper.assertTrue(furnace.effectiveSpeedPercent() == expectedSpeed,
+                        "bonus fuel must add the configured speed (got "
+                                + furnace.effectiveSpeedPercent() + ", expected " + expectedSpeed + ")");
+                helper.assertTrue(!furnace.getItem(2).isEmpty(), // SLOT_RESULT
+                        "the furnace must finish a real smelt with bonus fuel (result slot empty)");
+                helper.succeed();
+            });
+        }
+    }
+
+    /**
+     * The crusher's bonus-fuel kit end-to-end, mirroring the furnace test: bonus cycle
+     * active, configured speed added, and a real crushing job finishes with an output.
+     */
+    private static final class CrusherBonusKitTest extends BaseCodeTest {
+        CrusherBonusKitTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final BlockPos pos = new BlockPos(1, 1, 0);
+            helper.setBlock(pos, LavaInfusedRedux.LAVA_CRUSHER.get().defaultBlockState());
+            if (!(level.getBlockEntity(helper.absolutePos(pos)) instanceof CrusherBlockEntity crusher)) {
+                helper.fail("placing a lava-infused crusher should create its block entity", pos);
+                return;
+            }
+            crusher.setItem(CrusherBlockEntity.SLOT_FUEL, new ItemStack(
+                    LavaInfusedRedux.itemFor(LavaInfusedMaterial.COAL).get()), false);
+            crusher.setItem(CrusherBlockEntity.SLOT_INPUT, new ItemStack(Items.RAW_IRON), false);
+
+            final int expectedSpeed = Config.BASE_CRUSHER_SPEED.get()
+                    + Config.CRUSHER_COAL_BONUS_SPEED.get();
+            helper.succeedWhen(() -> {
+                helper.assertTrue(crusher.isBonusFuelActive(),
+                        "Lava-Infused Coal must ignite a crusher and mark the bonus cycle");
+                helper.assertTrue(crusher.effectiveSpeedPercent() == expectedSpeed,
+                        "bonus fuel must add the configured crusher speed (got "
+                                + crusher.effectiveSpeedPercent() + ", expected " + expectedSpeed + ")");
+                helper.assertTrue(!crusher.getItem(CrusherBlockEntity.SLOT_OUTPUT).isEmpty(),
+                        "the crusher must finish a real crushing job with bonus fuel (output empty)");
+                helper.succeed();
+            });
+        }
+    }
+
+    /**
+     * The infuser's bonus-fuel kit end-to-end, mirroring furnace and crusher: bonus
+     * cycle active, configured speed added, and a real infusion finishes.
+     */
+    private static final class InfuserBonusKitTest extends BaseCodeTest {
+        InfuserBonusKitTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final BlockPos pos = new BlockPos(1, 1, 0);
+            helper.setBlock(pos, LavaInfusedRedux.LAVA_INFUSER.get().defaultBlockState());
+            if (!(level.getBlockEntity(helper.absolutePos(pos)) instanceof LavaInfuserBlockEntity infuser)) {
+                helper.fail("placing a Lava-Infuser should create its block entity", pos);
+                return;
+            }
+            infuser.setItem(LavaInfuserBlockEntity.SLOT_FUEL, new ItemStack(
+                    LavaInfusedRedux.itemFor(LavaInfusedMaterial.COAL).get()), false);
+            infuser.setItem(LavaInfuserBlockEntity.SLOT_INPUT, new ItemStack(Items.IRON_INGOT), false);
+
+            final int expectedSpeed = Config.BASE_INFUSER_SPEED.get()
+                    + Config.INFUSER_COAL_BONUS_SPEED.get();
+            helper.succeedWhen(() -> {
+                helper.assertTrue(infuser.isBonusFuelActive(),
+                        "Lava-Infused Coal must ignite a Lava-Infuser and mark the bonus cycle");
+                helper.assertTrue(infuser.effectiveSpeedPercent() == expectedSpeed,
+                        "bonus fuel must add the configured infuser speed (got "
+                                + infuser.effectiveSpeedPercent() + ", expected " + expectedSpeed + ")");
+                helper.assertTrue(!infuser.getItem(LavaInfuserBlockEntity.SLOT_RESULT).isEmpty(),
+                        "the infuser must finish a real infusion with bonus fuel (result slot empty)");
+                helper.succeed();
+            });
+        }
+    }
+
+    /**
+     * Cables inherit their run's routing mode on placement: cycling one cable switches
+     * the whole run (pinned by fe_wrench_service), and a cable placed against a
+     * configured run must join already in that mode — mid-run extensions otherwise
+     * silently run a different mode than the rest of the line.
+     */
+    private static final class CableModeInheritanceTest extends BaseCodeTest {
+        CableModeInheritanceTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final var cableState = LavaInfusedRedux.cableBlockFor(CableTier.BASE).get().defaultBlockState();
+            helper.setBlock(new BlockPos(1, 1, 0), cableState);
+            helper.setBlock(new BlockPos(2, 1, 0), cableState);
+            // cycle the run's mode once (wrench path already pinned elsewhere — here we
+            // only need the mode change to exist on the run)
+            ((WrenchServiceable) LavaInfusedRedux.cableBlockFor(CableTier.BASE).get())
+                    .wrenchConfigure(level, helper.absolutePos(new BlockPos(1, 1, 0)), Direction.EAST,
+                            helper.makeMockPlayer(GameType.SURVIVAL));
+            final var first = (EnergyCableBlockEntity) level.getBlockEntity(helper.absolutePos(new BlockPos(1, 1, 0)));
+            helper.assertTrue(first.getTransferMode() == CableTransferMode.ROUND_ROBIN,
+                    "the cycle should have put the run in Round-Robin");
+
+            helper.setBlock(new BlockPos(3, 1, 0), cableState);
+            final var joined = (EnergyCableBlockEntity) level.getBlockEntity(helper.absolutePos(new BlockPos(3, 1, 0)));
+            helper.assertTrue(joined.getTransferMode() == CableTransferMode.ROUND_ROBIN,
+                    "a cable placed against a configured run must inherit its mode (got "
+                            + joined.getTransferMode() + ")");
+            helper.succeed();
+        }
     }
 
     /** Shared descriptor for our code-only instances; see {@link BaseCodeTest}. */

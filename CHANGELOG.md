@@ -10,6 +10,13 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Added
+- **Gametest coverage sweep** — six new behaviour tests close the gaps left by early
+  development: Lava-Infused Coal really burns as furnace fuel (`fuel_registration`), the
+  generator's bonus-fuel output multiplier (`generator_coal_bonus`), full bonus-fuel kits
+  that run one real job end-to-end on each machine family (`furnace_bonus_kit`,
+  `crusher_bonus_kit`, `infuser_bonus_kit` — the infuser's needs ~640 ticks at the 125%
+  bonus speed, pinned with a wider tick budget), and a placed cable inheriting its run's
+  transfer mode (`cable_mode_inheritance`). The suite is 25 strong and green.
 - **Batteries can charge batteries** — directly (an Out face against a neighbouring
   battery) and through cables (Out face → cable network → the next battery), so players
   can chain networks: generators → battery → cables → battery → machines. Every hop is
