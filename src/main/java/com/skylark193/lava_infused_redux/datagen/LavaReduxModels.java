@@ -234,8 +234,8 @@ public final class LavaReduxModels extends ModelProvider {
                                       final ItemModelGenerators itemModels,
                                       final EnergyCableBlock cable) {
         // vanilla glass-pane style multipart: a core cube plus one arm per connected face
-        // (the same 6px sleeve geometry, drawn by tools/lavavein/make_fe_blocks.py, one
-        // tinted texture per tier). The item shows the all-connected "inventory" model.
+        // (the same 6px sleeve geometry, drawn by tools/lavavein/make_fe_blocks.py as an
+        // animated jacket/wire cross-section, one tinted texture per tier)
         final Material texture = TextureMapping.getBlockTexture(cable);
         final Identifier coreModel = writeElementModel(blockModels,
                 ModelLocationUtils.getModelLocation(cable, "_core"), texture,
@@ -281,12 +281,13 @@ public final class LavaReduxModels extends ModelProvider {
                 for (final String face : new String[]{"down", "up", "north", "south", "west", "east"}) {
                     final JsonObject faceObj = new JsonObject();
                     faceObj.addProperty("texture", "#cable");
-                    // crop to the texture's 6px sleeve band (x 5..10): every face of
-                    // every box samples the same sleeve cross-section, so the metal and
-                    // the centre vein read at full size and stay continuous across the
-                    // core/arm joins and across neighbouring cables (without this the
-                    // whole 16x16 sheet — mostly transparent — is squeezed onto each
-                    // 6px face and cables look like flat 2d stickers)
+                    // crop to the texture's 6px window (x/y 5..10): every face of every
+                    // box samples the same concentric jacket/wire cross-section, so the
+                    // tier-tinted jacket, the flowing veins and the centre wire read at
+                    // full size and stay continuous across the core/arm joins and across
+                    // neighbouring cables (without this the whole 16x16 sheet — mostly
+                    // transparent — is squeezed onto each 6px face and cables look like
+                    // flat 2d stickers)
                     final JsonArray uv = new JsonArray();
                     uv.add(5);
                     uv.add(5);

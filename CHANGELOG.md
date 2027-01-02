@@ -52,6 +52,11 @@ summary — keep `Unreleased` current and fold it into a version section when co
   generator can never be back-fed.
 - Side-configuration fly-out footer text (and any long connected-block name) is now
   ellipsised to fit the panel instead of printing past its edge.
+- **Cables now look like real power cables**: each tier is painted as a jacketed
+  cross-section — protective sheathing tinted to the tier (red rubber for Base, grey for
+  Iron, mustard for Gold, teal for Diamond) with the tier's metal as a wire running
+  through the centre, and small lava veins flowing through the sheath, animated like
+  every other block in the mod.
 
 ### Fixed
 - **The generator and battery GUIs were near-black.** They now use the vanilla GUI grey panel
