@@ -16,6 +16,7 @@ import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A connected run of energy cables acting as one shared FE buffer: every cable in the
@@ -334,33 +335,45 @@ public final class CableNetwork {
     }
 
     /**
-     * Adopt a neighbouring network (chunk-edge load without a placement/removal event):
-     * the cable joins an adjacent run and restores its saved share into the pool.
+     * Join the adjacent run when <b>exactly one</b> distinct neighbour network exists
+     * (chunk-edge loads without a placement/removal event): the cable joins that run
+     * and restores its saved share into the pool. Returns {@code null} to signal
+     * "rebuild instead" — when no neighbour has a network (fresh component) or when
+     * this cable bridges two separate runs (split aftermath) only {@link #rebuildAround}
+     * merges them; joining one alone would leave the other side stranded off the pool.
      */
-    static CableNetwork adoptNeighbour(final EnergyCableBlockEntity cable) {
+    static @Nullable CableNetwork adoptSingleNeighbour(final EnergyCableBlockEntity cable) {
         final ServerLevel level = cable.getLevel() instanceof ServerLevel serverLevel
                 ? serverLevel : null;
         if (level == null) {
             return null;
         }
+        CableNetwork found = null;
         for (final Direction dir : Direction.values()) {
             if (level.getBlockEntity(cable.getBlockPos().relative(dir))
-                    instanceof EnergyCableBlockEntity neighbour && neighbour.network != null) {
-                // evict any stale same-position member (and its saved share) before this
-                // cable re-adds that share through pendingShareFe
-                neighbour.network.pruneMembers();
-                final int share = cable.pendingShareFe;
-                cable.pendingShareFe = 0;
-                neighbour.network.members.add(cable);
-                cable.network = neighbour.network;
-                neighbour.network.injectShare(share);
-                if (neighbour.network.stored() > 0) {
-                    neighbour.network.scheduleDistribute();
+                    instanceof EnergyCableBlockEntity neighbour && neighbour.network != null
+                    && neighbour.network != found) {
+                if (found != null) {
+                    return null; // two distinct networks: only a rebuild merges them
                 }
-                return neighbour.network;
+                found = neighbour.network;
             }
         }
-        return null;
+        if (found == null) {
+            return null;
+        }
+        // evict any stale same-position member (and its saved share) before this
+        // cable re-adds that share through pendingShareFe
+        found.pruneMembers();
+        final int share = cable.pendingShareFe;
+        cable.pendingShareFe = 0;
+        found.members.add(cable);
+        cable.network = found;
+        found.injectShare(share);
+        if (found.stored() > 0) {
+            found.scheduleDistribute();
+        }
+        return found;
     }
 
     /** Live-resizable pool; fields are protected in {@link SimpleEnergyHandler}. */

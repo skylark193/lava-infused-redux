@@ -302,6 +302,23 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.configuration.ironCableTransferFePerTick", "Iron Cable Transfer (FE/t)");
         add("lava_infused_redux.configuration.goldCableTransferFePerTick", "Golden Cable Transfer (FE/t)");
         add("lava_infused_redux.configuration.diamondCableTransferFePerTick", "Diamond Cable Transfer (FE/t)");
+
+        // /lavaconfig — chat control over every config option (see ModCommands)
+        add("lava_infused_redux.command.config.header", "Lava Infused Redux config — sections:");
+        add("lava_infused_redux.command.config.hint", "Browse with /lavaconfig list <section>, "
+                + "view with /lavaconfig get <option>, change with /lavaconfig set <option> <value>.");
+        add("lava_infused_redux.command.config.unknown", "Unknown option '%s'. "
+                + "Use /lavaconfig list to see the sections.");
+        add("lava_infused_redux.command.config.unknownsection", "Unknown section '%s'. "
+                + "Use /lavaconfig list to see the sections.");
+        add("lava_infused_redux.command.config.badvalue", "'%s' is not a valid value for %s.");
+        add("lava_infused_redux.command.config.outofrange", "%s must be between %s and %s.");
+        add("lava_infused_redux.command.config.changed", "%s set to %s (was %s). Applies immediately.");
+        add("lava_infused_redux.command.config.reset", "%s reset to its default %s (was %s).");
+        add("lava_infused_redux.command.config.default", "Default: %s");
+        add("lava_infused_redux.command.config.range", "Allowed range: %s to %s");
+        add("lava_infused_redux.command.config.usage", "Change with /lavaconfig set %s <value>, "
+                + "or reset with /lavaconfig reset %s.");
     }
 
     /** Tier enum name -> vanilla-flavored adjective ("GOLD" -> "Golden"). */

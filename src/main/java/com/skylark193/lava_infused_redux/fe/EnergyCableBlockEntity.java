@@ -142,9 +142,10 @@ public final class EnergyCableBlockEntity extends BlockEntity {
     }
 
     /**
-     * Form or adopt this cable's network on first use: adopt an adjacent run when one
-     * exists (chunk-edge loads), otherwise re-form the component around us (fresh runs,
-     * post-removal splits). Cheap: only touches the cables actually adjacent/connected.
+     * Form or adopt this cable's network on first use: join the adjacent run when
+     * exactly one exists (chunk-edge loads), otherwise re-form the component around us
+     * (fresh runs, post-removal splits, or a cable bridging two separate runs — those
+     * merge through the rebuild). Cheap: only touches the cables actually adjacent/connected.
      */
     private @Nullable CableNetwork ensureNetwork() {
         if (network != null) {
@@ -153,12 +154,27 @@ public final class EnergyCableBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel serverLevel)) {
             return null;
         }
-        final CableNetwork adopted = CableNetwork.adoptNeighbour(this);
+        final CableNetwork adopted = CableNetwork.adoptSingleNeighbour(this);
         if (adopted != null) {
             return adopted;
         }
         CableNetwork.rebuildAround(serverLevel, worldPosition);
         return network;
+    }
+
+    /**
+     * Block entities join their run on block ticks placed in {@link #onLoad()} — the
+     * capability itself is never consulted by cable neighbours inside the same run, so
+     * a cable that arrives without a placement event (chunk-edge load, split aftermath)
+     * would otherwise never adopt the adjacent network, and everything beyond it would
+     * starve on a pool that never reaches it.
+     */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide()) {
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+        }
     }
 
     /**
@@ -238,6 +254,15 @@ public final class EnergyCableBlockEntity extends BlockEntity {
     public int networkStoredFe() {
         final CableNetwork net = network != null ? network : ensureNetwork();
         return net == null ? 0 : net.stored();
+    }
+
+    /**
+     * Test/inspection helper: capacity of the run this cable has <i>already</i>
+     * joined; {@code -1} while it has none. Unlike {@link #networkStoredFe()} it never
+     * triggers network formation, so diagnostics can't mask a membership bug.
+     */
+    public int networkCapacityOfOwnRun() {
+        return network == null ? -1 : network.capacity();
     }
 
     /** A cable face: reads/writes the run's shared buffer (never this cable alone). */

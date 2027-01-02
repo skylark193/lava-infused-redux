@@ -41,7 +41,8 @@ Neither is a dependency; the mod boots without them.
 
 !!! tip
     Most settings — machine speeds, FE rates, worldgen toggles — live in the common
-    config and apply live; the full list is in the
+    config and apply live. Change them from in-game chat with `/lavaconfig` (OP-level)
+    without leaving the world, or edit the file; the full list is in the
     [Configuration Reference](configuration-reference.md).
 
 ## Playing on servers

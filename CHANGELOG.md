@@ -51,6 +51,19 @@ summary — keep `Unreleased` current and fold it into a version section when co
   wrench tags), so other mods' wrenches configure these machines and this one works with
   mods that read the same tags. Veined, animated icon drawn by a new pipeline script.
 
+- **`/lavaconfig` — every config option from chat.** Browse, inspect and change all 38
+  options without opening the config screen or touching the TOML:
+  `/lavaconfig list [section]`, `get <option>`, `set <option> <value>` and
+  `reset <option>`, addressed by the dotted config path (e.g.
+  `batteries.baseBatteryCapacityFe`) with tab-completion throughout. `list` lines are
+  clickable and hover to the option's help text, default and range; integers are
+  range-checked (bad values are refused, never half-applied); booleans take
+  `true`/`false`. Changes apply immediately, save to the config file and are pushed to
+  every connected client (GUIs, Jade and JEI read the new value right away). Needs
+  OP-level permissions, like `/gamerule`. A gametest (`config_command_roundtrip`) pins
+  that the command registry covers exactly the spec's options, so every future option
+  becomes a command for free — or fails the build.
+
 ### Changed
 - **All battery faces default to In/Out** (was In) — a freshly placed battery receives
   and answers extraction on every side out of the box; set the relay side to Out when
@@ -74,6 +87,19 @@ summary — keep `Unreleased` current and fold it into a version section when co
   and plain right-clicks keep opening GUIs. `fe_wrench_service` pins the wrench itself.
 
 ### Fixed
+- **The crusher, infuser, generator, battery and cable config sections were silently
+  nested under `furnaces`** in the TOML (a missing section-close in the builder chain).
+  Everything loaded and applied, but the file and the config screen showed the wrong
+  hierarchy, and any hand-edits under those nested headings no longer carry over — the
+  corrected file puts every section at the top level, so bump any customised values back
+  into place once after updating (the `/lavaconfig` commands make that quick).
+- **Cables that joined a run late — across a chunk border, after a split, or when a
+  chunk reloaded — never became part of the network.** Nothing inside a run ever
+  queries a cable's own capability, so a cable that missed the formation pass just
+  sat on its own invisible empty buffer: every device beyond it received nothing,
+  which was the other half of the dead-battery report. Each cable now places a
+  one-tick self-check when it loads: it joins the single adjacent run — or, if it
+  happens to bridge two separate runs, the rebuild merges both pools together.
 - **Batteries past the first one on a long cable run never charged** — the reported
   "generator lit, cable buffer empty, dead batteries" line was real, not a setup
   mistake. Each distribution pass let every cable try to export the run's **whole

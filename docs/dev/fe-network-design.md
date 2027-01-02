@@ -69,8 +69,12 @@ A connected cable run is one `CableNetwork`:
   is the only routing path; rings/meshes cannot loop.
 - **Topology** changes (place/remove/split/merge) rebuild through a BFS
   (`rebuildAround`): affected pools are drained, fresh components seeded
-  proportionally to capacity — energy is conserved. Chunk-edge loads without a block
-  event adopt an adjacent run (`adoptNeighbour`).
+  proportionally to capacity — energy is conserved. Cable block entities also
+  self-heal: `onLoad()` schedules a one-shot block tick, and `ensureNetwork` joins
+  the single adjacent run (`adoptSingleNeighbour`) or — when the cable bridges two
+  separate runs — falls back to `rebuildAround` to merge both pools. Nothing in a
+  run ever queries a cable's own capability, so without this a cable that missed
+  formation (chunk-edge load, split aftermath) would strand everything beyond it.
 - **Scheduled ticks survive chunk reloads:** the cable's `tick()` hook calls
   `onScheduledDistributeTick()`, which re-forms a lost network (cheap no-op while live)
   before distributing — a saved block tick must never dead-end on a transient

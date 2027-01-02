@@ -9,6 +9,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
+import com.skylark193.lava_infused_redux.command.ModCommands;
 import com.skylark193.lava_infused_redux.crusher.CrusherBlock;
 import com.skylark193.lava_infused_redux.crusher.CrusherBlockEntity;
 import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
@@ -858,6 +859,11 @@ public class LavaInfusedRedux {
         // serverbound "wrench hit" payload (mod bus) — see WrenchInteractions
         WrenchInteractions.registerEventHooks(NeoForge.EVENT_BUS);
         modEventBus.addListener(WrenchInteractions::registerPayloads);
+
+        // /lavaconfig: every config option addressable from chat (game bus), plus the
+        // payload that pushes live changes to clients (mod bus) — see ModCommands
+        NeoForge.EVENT_BUS.addListener(ModCommands::register);
+        modEventBus.addListener(ModCommands::registerPayloads);
 
         // Auto raw-ore dust support: dust items get registered once every mod's item
         // registrations are in (see DustItems), and their crushing/smelting recipe JSONs are
