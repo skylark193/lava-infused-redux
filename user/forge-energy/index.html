@@ -1132,8 +1132,9 @@ out of the block, and push it out through the faces you configure.</p>
 </tbody>
 </table>
 <ul>
-<li><strong>GUI:</strong> right-click opens the generator GUI — a fuel slot, a vertical energy bar that
-  fills with the internal buffer, an "i"-style live stats fly-out like the other machines
+<li><strong>GUI:</strong> right-click opens the generator GUI — a fuel slot (the burn flame sits above
+  it while lit, with the remaining burn time in seconds printed just under the slot), a
+  vertical energy bar that fills with the internal buffer, an "i"-style live stats fly-out like the other machines
   (stored FE, generation and transfer rates, burn time, side summary), and an "s" button
   opening the <strong>side configuration fly-out</strong>: all six faces listed with their mode, a
   mode-coloured chip and a preview icon of the block sitting on each face (hover a row to
@@ -1194,12 +1195,14 @@ out of the block, and push it out through the faces you configure.</p>
 </tbody>
 </table>
 <ul>
-<li><strong>GUI:</strong> right-click opens the battery GUI — a vertical energy bar that fills with the
-  stored charge, a <strong>charge slot</strong> that accepts any energy-bearing item and tops it up at
-  up to the tier's transfer rate (sharing the per-tick budget with the battery's output
-  faces), the "i"-style live stats fly-out like the other machines, and an "s" button
-  opening the <strong>side configuration fly-out</strong> (six faces with mode chips and a preview
-  icon of the block on each face).</li>
+<li><strong>GUI:</strong> right-click opens the battery GUI — a wide horizontal gauge across the top of
+  the panel that fills left → right with the stored charge, with the exact
+  <strong>stored / total FE</strong> read-out printed centred beneath it and the <strong>charge slot</strong>
+  directly under the read-out (it glows gold while charging). Any energy-bearing item
+  placed there tops up at up to the tier's transfer rate (sharing the per-tick budget
+  with the battery's output faces). The panel also has the "i"-style live stats fly-out
+  like the other machines, and an "s" button opening the <strong>side configuration fly-out</strong>
+  (six faces with mode chips and a preview icon of the block on each face).</li>
 <li><strong>Per-face I/O:</strong> every face starts as <strong>In/Out</strong> — cables deliver energy to batteries
   and a fully configured battery is ready to relay. Click a face row in the side
   configuration fly-out — or hit the face in-world with the
