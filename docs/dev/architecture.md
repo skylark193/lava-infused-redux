@@ -4,7 +4,7 @@
 
 ```
 lava-infused-redux/
-├── build.gradle                      # ModDevGradle 2.0.151 build script
+├── build.gradle                      # ModDevGradle 2.0.152 build script
 ├── gradle.properties                 # MC/NeoForge versions + mod metadata (id, name, version...)
 ├── mkdocs.yml                        # Documentation site configuration (MkDocs Material)
 ├── docs/                             # Documentation sources (user/ + dev/, auto-deployed)

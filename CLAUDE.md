@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Lava Infused Redux** — a NeoForge Minecraft mod (early development, scaffolded clean from the
 NeoForge MDK with no example code remaining).
 
-- Minecraft **26.1.2**, NeoForge **26.1.2.130**, Java **25**, ModDevGradle **2.0.151**
+- Minecraft **26.1.2**, NeoForge **26.1.2.130**, Java **25**, ModDevGradle **2.0.152**
+  (Gradle wrapper 9.9.4)
 - Mod ID / asset namespace / mixin-config base: **`lava_infused_redux`**
 - Root Java package: **`com.skylark193.lava_infused_redux`**
 - Versioning: SemVer; `mod_version` in `gradle.properties`
