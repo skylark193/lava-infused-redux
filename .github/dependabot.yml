@@ -6,6 +6,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Conventional Commits so Dependabot PRs pass the Lint Commits check and can
+    # auto-merge like any other PR (build.yml lints every PR's commit messages)
+    commit-message:
+      style: conventional
+
 
   # Minecraft/NeoForge/ModDevGradle and plugin dependencies
   - package-ecosystem: gradle
@@ -13,6 +18,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    commit-message:
+      style: conventional
     groups:
       gradle-minor:
         update-types:
