@@ -103,6 +103,12 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         // the FE service wrench
         add(LavaInfusedRedux.LAVA_WRENCH.get(), "Lava-Infused Wrench");
 
+        // the FE-powered drill (test content: no crafting recipe yet) and its tooltip
+        add(LavaInfusedRedux.LAVA_DRILL.get(), "Lava-Infused Drill");
+        add("lava_infused_redux.item.drill.charge", "Charge: %s / %s FE");
+        add("lava_infused_redux.item.drill.cost", "Energy: %s FE per block");
+        add("lava_infused_redux.item.drill.low", "Recharge in a battery — not enough FE to mine.");
+
         // dust items registered for auto-detected raw ores — including legacy dusts kept
         // alive for old saves (reused cross-mod dusts carry their own translations);
         // "<Material> Dust" from the detected material name. The ingot materials' lava

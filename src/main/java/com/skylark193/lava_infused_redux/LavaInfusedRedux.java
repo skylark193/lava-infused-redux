@@ -16,6 +16,8 @@ import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
 import com.skylark193.lava_infused_redux.crusher.CrushingRecipe;
 import com.skylark193.lava_infused_redux.datagen.ModDataGenerators;
+import com.skylark193.lava_infused_redux.drill.DrillInteractions;
+import com.skylark193.lava_infused_redux.drill.DrillItem;
 import com.skylark193.lava_infused_redux.dust.DustItems;
 import com.skylark193.lava_infused_redux.dust.DustRecipeJsons;
 import com.skylark193.lava_infused_redux.fe.BatteryBlock;
@@ -711,6 +713,17 @@ public class LavaInfusedRedux {
                     .stacksTo(1)
                     .setId(ResourceKey.create(Registries.ITEM, id("lava_wrench")))));
 
+    // The Lava-Infused Drill (TEST CONTENT — deliberately no crafting recipe yet): mines
+    // everything a diamond pickaxe, shovel or axe may mine at our diamond tier's speed,
+    // hits for exactly 1 damage, and runs on Forge Energy instead of durability —
+    // 100 FE per block broken (+50/efficiency level, +100/fortune level, +200 silk
+    // touch, less 10% per unbreaking level to a 40% cap), stored in a 10,000 FE tank
+    // refilled through the battery GUI's charge slot (see drill/DrillItem).
+    public static final DeferredItem<DrillItem> LAVA_DRILL =
+            ITEMS.register("lava_infused_drill", () -> new DrillItem(new Item.Properties()
+                    .stacksTo(1)
+                    .setId(ResourceKey.create(Registries.ITEM, id("lava_infused_drill")))));
+
     /** Shared properties for generators and batteries (machine-grade stone/metal body). */
     private static BlockBehaviour.Properties feMachineProperties(final Identifier id) {
         return BlockBehaviour.Properties.of()
@@ -836,6 +849,8 @@ public class LavaInfusedRedux {
                         // then the FE service wrench
                         allToolItems().forEach(tool -> output.accept(new ItemStack(tool)));
                         output.accept(LAVA_WRENCH.get());
+                        // test content: the FE-powered drill, still without a recipe
+                        output.accept(LAVA_DRILL.get());
                     })
                     .build());
 
@@ -859,6 +874,10 @@ public class LavaInfusedRedux {
         // serverbound "wrench hit" payload (mod bus) — see WrenchInteractions
         WrenchInteractions.registerEventHooks(NeoForge.EVENT_BUS);
         modEventBus.addListener(WrenchInteractions::registerPayloads);
+
+        // The drill's uncharged-mining gate: zero break speed while its FE tank can't
+        // cover the block's cost (game bus, both sides) — see DrillInteractions
+        NeoForge.EVENT_BUS.addListener(DrillInteractions::onBreakSpeed);
 
         // /lavaconfig: every config option addressable from chat (game bus), plus the
         // payload that pushes live changes to clients (mod bus) — see ModCommands

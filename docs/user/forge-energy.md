@@ -180,6 +180,33 @@ The wrench is the service tool for every FE machine and cable — one item, thre
 **Crafting:** four Lava-Infused Iron Ingots laid out in a Y — the wrench's own
 silhouette. It never wears out: it is a configuration key, not a mining tool.
 
+## The Lava-Infused Drill (test content)
+
+The drill is the first **FE-powered tool**: instead of durability it carries a
+**10,000 FE tank on the item itself**, spent per block broken. It's deliberately
+still in testing — **no crafting recipe yet**; it's in the creative tab for now.
+
+- **Mining:** a single tool that mines everything a diamond **pickaxe, shovel and axe**
+  may mine, at our diamond tier's speed (10.0) and mining level. As a weapon it is
+  worthless by design: exactly **1 attack damage**.
+- **Energy cost per block:** `100 FE` base, plus enchantment surcharges — **Efficiency
+  +50 per level**, **Fortune +100 per level**, **Silk Touch +200 flat** (any level).
+  **Unbreaking discounts 10% per level, hard-capped at 40%** — so Efficiency V +
+  Fortune III + Silk Touch + Unbreaking V costs `(100+250+300+200) × 60% = 750 FE`.
+  The tooltip shows the live charge and the per-block cost for the stack you're
+  holding.
+- **Uncharged = unusable:** with too little FE for the next block the drill simply
+  refuses to mine (blocks read as unbreakable, and the server refuses the break too).
+  Creative players mine for free.
+- **Charging:** the tank is NeoForge's standard item energy capability, so the drill
+  is chargeable in any FE source — most conveniently the **battery GUI's charge slot**
+  (any tier, up to its transfer rate). Enchanting works like the tiered tools
+  (it's registered as a pickaxe/shovel/axe in vanilla's tool tags).
+- **Look:** a hand-built 3D drill model — Lava-Infused animated veins flowing across
+  the rear housing, diamond-tipped bit, and the bit **spins while you swing** (a
+  conditional item model keyed to the mining swing). Sprites come from
+  [`make_drill.py`](../dev/texture-tools.md).
+
 ---
 
 All FE values above are defaults — see the

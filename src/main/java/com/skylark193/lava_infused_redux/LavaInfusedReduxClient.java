@@ -3,6 +3,7 @@ package com.skylark193.lava_infused_redux;
 import com.skylark193.lava_infused_redux.client.BatteryScreen;
 import com.skylark193.lava_infused_redux.client.CrusherScreen;
 import com.skylark193.lava_infused_redux.client.GeneratorScreen;
+import com.skylark193.lava_infused_redux.client.IsDrillMining;
 import com.skylark193.lava_infused_redux.client.LavaFurnaceScreen;
 import com.skylark193.lava_infused_redux.client.LavaInfuserScreen;
 import com.skylark193.lava_infused_redux.crusher.CrusherTier;
@@ -15,6 +16,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -46,5 +48,10 @@ public class LavaInfusedReduxClient {
                 event.register(LavaInfusedRedux.batteryMenuTypeFor(tier), BatteryScreen::new);
             }
         });
+
+        // The "mining" condition of the drill's spin-while-mining item model (the name
+        // items/lava_infused_drill.json's condition wrapper refers to) — see IsDrillMining
+        modEventBus.addListener((RegisterConditionalItemModelPropertyEvent event) ->
+                event.register(LavaInfusedRedux.id("mining"), IsDrillMining.MAP_CODEC));
     }
 }

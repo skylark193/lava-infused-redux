@@ -39,6 +39,19 @@ public final class FeDataComponents {
                     .persistent(Codec.intRange(0, 0x0FFF))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /**
+     * The Lava-Infused Drill's FE tank: energy carried by the item itself, in FE
+     * (0..DrillItem.CAPACITY_FE). The drill's own {@code mineBlock} drains it and the
+     * standard item energy capability (see FeCapabilities) refills it — the battery GUI's
+     * charge slot included — so the value rides drops, the player inventory, the crafting
+     * grid and the GUI for free.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> DRILL_ENERGY =
+            DATA_COMPONENTS.registerComponentType("drill_energy", builder -> builder
+                    .persistent(Codec.intRange(0,
+                            com.skylark193.lava_infused_redux.drill.DrillItem.CAPACITY_FE))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
+
     private FeDataComponents() {
     }
 }

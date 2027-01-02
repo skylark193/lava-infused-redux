@@ -3,6 +3,7 @@
     "lava_infused_redux:lava_infused_stone_shovel",
     "lava_infused_redux:lava_infused_iron_shovel",
     "lava_infused_redux:lava_infused_gold_shovel",
-    "lava_infused_redux:lava_infused_diamond_shovel"
+    "lava_infused_redux:lava_infused_diamond_shovel",
+    "lava_infused_redux:lava_infused_drill"
   ]
 }

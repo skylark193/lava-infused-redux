@@ -3,6 +3,7 @@
     "lava_infused_redux:lava_infused_stone_axe",
     "lava_infused_redux:lava_infused_iron_axe",
     "lava_infused_redux:lava_infused_gold_axe",
-    "lava_infused_redux:lava_infused_diamond_axe"
+    "lava_infused_redux:lava_infused_diamond_axe",
+    "lava_infused_redux:lava_infused_drill"
   ]
 }
