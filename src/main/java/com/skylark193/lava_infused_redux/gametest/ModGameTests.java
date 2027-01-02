@@ -36,6 +36,8 @@ import com.skylark193.lava_infused_redux.material.ToolKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.TestData;
@@ -43,6 +45,9 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -113,6 +118,8 @@ public final class ModGameTests {
                 new InfuserBonusKitTest(testData(batch, 900)));
         event.registerTest(LavaInfusedRedux.id("cable_mode_inheritance"),
                 new CableModeInheritanceTest(testData(batch, 40)));
+        event.registerTest(LavaInfusedRedux.id("tool_enchantability"),
+                new ToolEnchantabilityTest(testData(batch, 40)));
         event.registerTest(LavaInfusedRedux.id("fe_wrench_service"),
                 new FeWrenchServiceTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("config_command_roundtrip"),
@@ -1314,6 +1321,74 @@ public final class ModGameTests {
                     net.minecraft.world.item.crafting.RecipeType.SMELTING, level.fuelValues());
             helper.assertTrue(vanillaCoal > 0, "vanilla coal should still burn (sanity)");
             helper.succeed();
+        }
+    }
+
+    /**
+     * Lava-Infused tools must accept enchantments exactly like their vanilla counterparts.
+     * Enchantment applicability in 26.1 is purely tag-driven: {@code Enchantment#canEnchant}
+     * — the gate used by /enchant, the enchanting table, anvils and JEI's compatible-
+     * enchantment list — tests the stack against {@code #minecraft:enchantable/*}, and every
+     * one of those pulls in vanilla's tool-type tags. Our tools were in none of them, so they
+     * rejected every enchantment; this pins the fix (datagen membership) and the interop
+     * contract other mods' tool/enchantment addons rely on.
+     */
+    private static final class ToolEnchantabilityTest extends BaseCodeTest {
+        ToolEnchantabilityTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final HolderLookup.RegistryLookup<Enchantment> enchantments = helper.getLevel()
+                    .registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+
+            final ItemStack pickaxe = toolStack(LavaInfusedToolTier.DIAMOND, ToolKind.PICKAXE);
+            final ItemStack sword = toolStack(LavaInfusedToolTier.STONE, ToolKind.SWORD);
+            final ItemStack axe = toolStack(LavaInfusedToolTier.IRON, ToolKind.AXE);
+
+            helper.assertTrue(pickaxe.is(ItemTags.PICKAXES) && sword.is(ItemTags.SWORDS)
+                            && axe.is(ItemTags.AXES),
+                    "our tools must sit in the vanilla tool-type tags (mod/enchant interop)");
+
+            helper.assertTrue(canEnchant(enchantments, "efficiency", pickaxe),
+                    "a Lava-Infused pickaxe must accept Efficiency");
+            helper.assertTrue(canEnchant(enchantments, "fortune", pickaxe),
+                    "a Lava-Infused pickaxe must accept Fortune");
+            helper.assertTrue(canEnchant(enchantments, "unbreaking", pickaxe),
+                    "a Lava-Infused pickaxe must accept Unbreaking");
+            helper.assertTrue(canEnchant(enchantments, "mending", pickaxe),
+                    "a Lava-Infused pickaxe must accept Mending");
+            helper.assertTrue(canEnchant(enchantments, "sharpness", sword),
+                    "a Lava-Infused sword must accept Sharpness");
+            helper.assertTrue(canEnchant(enchantments, "looting", sword),
+                    "a Lava-Infused sword must accept Looting");
+            helper.assertTrue(canEnchant(enchantments, "fire_aspect", sword),
+                    "a Lava-Infused sword must accept Fire Aspect");
+            helper.assertTrue(canEnchant(enchantments, "sharpness", axe)
+                            && canEnchant(enchantments, "efficiency", axe),
+                    "a Lava-Infused axe must accept both weapon and mining enchantments");
+            // vanilla-parity exclusions: a sword is not a mining tool
+            helper.assertTrue(!canEnchant(enchantments, "efficiency", sword),
+                    "a Lava-Infused sword must not accept Efficiency (vanilla behaviour)");
+            helper.succeed();
+        }
+
+        private static ItemStack toolStack(final LavaInfusedToolTier tier, final ToolKind kind) {
+            return new ItemStack(LavaInfusedRedux.toolItemFor(tier, kind).get());
+        }
+
+        // canEnchant is the exact gate /enchant, the anvil and JEI consult (vanilla calls
+        // it itself); marked deprecated upstream in favour of the definition component,
+        // but it stays the truest reproduction of "does the game accept this enchant".
+        @SuppressWarnings("deprecation")
+        private static boolean canEnchant(final HolderLookup.RegistryLookup<Enchantment> enchantments,
+                                          final String name, final ItemStack stack) {
+            final ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT,
+                    Identifier.withDefaultNamespace(name));
+            return enchantments.get(key)
+                    .map(holder -> holder.value().canEnchant(stack))
+                    .orElseThrow(() -> new IllegalStateException("missing enchantment " + name));
         }
     }
 

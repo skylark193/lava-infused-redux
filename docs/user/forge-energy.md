@@ -18,8 +18,9 @@ out of the block, and push it out through the faces you configure.
 | Golden Lava-Infused Generator | 512 FE/t | 1024 FE/t | 10,240 FE |
 | Diamond Lava-Infused Generator | 1024 FE/t | 2048 FE/t | 20,480 FE |
 
-- **GUI:** right-click opens the generator GUI — a fuel slot, a vertical energy bar that
-  fills with the internal buffer, an "i"-style live stats fly-out like the other machines
+- **GUI:** right-click opens the generator GUI — a fuel slot (the burn flame sits above
+  it while lit, with the remaining burn time in seconds printed just under the slot), a
+  vertical energy bar that fills with the internal buffer, an "i"-style live stats fly-out like the other machines
   (stored FE, generation and transfer rates, burn time, side summary), and an "s" button
   opening the **side configuration fly-out**: all six faces listed with their mode, a
   mode-coloured chip and a preview icon of the block sitting on each face (hover a row to
@@ -57,12 +58,14 @@ Four tiers of Lava-Infused Battery store FE and hand it out to adjacent devices.
 | Golden Lava-Infused Battery | 1,024,000 FE | 1024 FE/t |
 | Diamond Lava-Infused Battery | 2,048,000 FE | 2048 FE/t |
 
-- **GUI:** right-click opens the battery GUI — a vertical energy bar that fills with the
-  stored charge, a **charge slot** that accepts any energy-bearing item and tops it up at
-  up to the tier's transfer rate (sharing the per-tick budget with the battery's output
-  faces), the "i"-style live stats fly-out like the other machines, and an "s" button
-  opening the **side configuration fly-out** (six faces with mode chips and a preview
-  icon of the block on each face).
+- **GUI:** right-click opens the battery GUI — a wide horizontal gauge across the top of
+  the panel that fills left → right with the stored charge, with the exact
+  **stored / total FE** read-out printed centred beneath it and the **charge slot**
+  directly under the read-out (it glows gold while charging). Any energy-bearing item
+  placed there tops up at up to the tier's transfer rate (sharing the per-tick budget
+  with the battery's output faces). The panel also has the "i"-style live stats fly-out
+  like the other machines, and an "s" button opening the **side configuration fly-out**
+  (six faces with mode chips and a preview icon of the block on each face).
 - **Per-face I/O:** every face starts as **In/Out** — cables deliver energy to batteries
   and a fully configured battery is ready to relay. Click a face row in the side
   configuration fly-out — or hit the face in-world with the

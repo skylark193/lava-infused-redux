@@ -90,6 +90,13 @@ tab).
 - **Stats:** exactly vanilla's mining level (the same blocks do or don't drop), **+50%
   durability**, **+25% mining speed**, and **gold-tool enchantability (22) for every
   tier**; attack damage matches the vanilla counterpart tier.
+- **Enchanting & interop:** every Lava-Infused tool is registered in vanilla's tool-type
+  tags (`#minecraft:pickaxes`, `#minecraft:swords`, `#minecraft:axes`,
+  `#minecraft:shovels`, `#minecraft:hoes`) — the tags enchantment applicability is driven
+  from — so enchanting tables, anvils and `/enchant` accept exactly the enchantments the
+  vanilla counterpart accepts (Efficiency, Sharpness, Unbreaking, Mending, Fortune,
+  Looting…), JEI lists the same compatibility, and other mods' tool/enchantment addons
+  see our tools as the tool they are (the matching `#c:` tags are registered too).
 - **Recipes:** vanilla 26.1's exact patterns with sticks — the Lava-Infused material
   simply replaces vanilla's material tag. Stone tools accept either Lava-Infused cobble
   variant.

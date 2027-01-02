@@ -24,8 +24,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * GUI for all four battery tiers, on the same vanilla-grey machine panel as
- * {@link GeneratorScreen}: a charge slot (glows gold while an item is being charged),
- * the buffer energy bar, and two top-right buttons — "i" toggling the live-stats
+ * {@link GeneratorScreen}: a wide horizontal buffer gauge across the upper panel that
+ * fills left → right with the charge, the stored/capacity FE read-out centred under it,
+ * the charge slot directly beneath the read-out (glowing gold while an item is being
+ * charged), and two top-right buttons — "i" toggling the live-stats
  * fly-out, "s" toggling the face configuration fly-out (six sides with mode chips,
  * mode names and a preview icon of the block on each face; clicking a row cycles
  * In → Out → In/Out → Off). Fly-outs paint above JEI via {@link LavaReduxFlyoutRenderer}
@@ -56,11 +58,15 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
     private static final int FLYOUT_FILL = 0xF0141012;
     private static final int FLYOUT_BORDER = 0xFF7A5230;
 
-    /** Energy bar rectangle inside the panel (x from left edge, y from top, w, h). */
-    private static final int BAR_X = 80;
+    /**
+     * Buffer gauge rectangle inside the panel (x from left edge, y from top, w, h):
+     * a wide horizontal bar that fills left → right with the charge state, with the
+     * charge slot and the "stored / capacity FE" read-out directly beneath it.
+     */
+    private static final int BAR_X = 20;
     private static final int BAR_Y = 18;
-    private static final int BAR_WIDTH = 12;
-    private static final int BAR_HEIGHT = 52;
+    private static final int BAR_WIDTH = 136;
+    private static final int BAR_HEIGHT = 12;
 
     /** Row order in the faces fly-out. */
     private static final Direction[] FACE_ORDER = {
@@ -150,15 +156,21 @@ public final class BatteryScreen extends AbstractContainerScreen<BatteryMenu> {
             graphics.fill(sx + 16, sy - 1, sx + 17, sy + 17, CHARGE_GLOW);
         }
 
-        // energy bar: capacity frame, dark well, fill grows from the bottom
+        // buffer gauge: capacity frame, dark well, fill grows left -> right with the charge
         graphics.fill(x + BAR_X - 1, y + BAR_Y - 1,
                 x + BAR_X + BAR_WIDTH + 1, y + BAR_Y + BAR_HEIGHT + 1, PANEL_BORDER);
         graphics.fill(x + BAR_X, y + BAR_Y, x + BAR_X + BAR_WIDTH, y + BAR_Y + BAR_HEIGHT, BAR_BG);
-        final int fillHeight = Mth.floor(this.menu.getEnergyFill() * (BAR_HEIGHT - 2));
-        if (fillHeight > 0) {
-            graphics.fill(x + BAR_X + 1, y + BAR_Y + BAR_HEIGHT - 1 - fillHeight,
-                    x + BAR_X + BAR_WIDTH - 1, y + BAR_Y + BAR_HEIGHT - 1, BAR_FILL);
+        final int fillWidth = Mth.floor(this.menu.getEnergyFill() * (BAR_WIDTH - 2));
+        if (fillWidth > 0) {
+            graphics.fill(x + BAR_X + 1, y + BAR_Y + 1,
+                    x + BAR_X + 1 + fillWidth, y + BAR_Y + BAR_HEIGHT - 1, BAR_FILL);
         }
+        // stored / capacity read-out, centred between the gauge and the charge slot
+        final Component charge = Component.translatable("lava_infused_redux.jade.fe.stored",
+                this.menu.getEnergyStored(), this.menu.getCapacity());
+        graphics.text(this.font, charge,
+                x + (this.imageWidth - this.font.width(charge)) / 2,
+                y + BAR_Y + BAR_HEIGHT + 4, 0xFF3A3A3A);
     }
 
     // ------------------------------------------------------------------ mouse -> face rows
