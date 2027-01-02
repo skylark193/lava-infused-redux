@@ -59,6 +59,8 @@ public final class JeiDescriptions {
         TEXT.put("desc.crusher.body",
                 "Turns 1 raw ore into 2 dust at %s%% speed — configurable, and it keeps pace with the "
                 + "same-tier furnace.\n\n"
+                + "Fueled with Lava-Infused Coal it runs %s%% faster while that fuel burns and rolls a "
+                + "%s%% chance of a second output in the bonus slot beside the normal one.\n\n"
                 + "Raw ores and dusts from every mod are detected automatically, including 1:1 dust "
                 + "conversions between this mod's dusts and another mod's. Lava-Infused ore blocks "
                 + "crush for a bonus yield: 3 of their material (3 dust for iron/gold).\n\n"
@@ -80,13 +82,14 @@ public final class JeiDescriptions {
         TEXT.put("desc.fuel.body",
                 "Lava-Infused Coal is this mod's bonus fuel. In vanilla furnaces it burns like normal "
                 + "coal, for 12 items.\n\n"
-                + "In Lava-Infused furnaces and crushers it:\n"
+                + "In this mod's machines it (values shown are the furnace family's):\n"
                 + "— burns for %s items,\n"
                 + "— runs the machine %s%% faster while that fuel burns,\n"
                 + "— rolls a %s%% chance of a second output into the bonus slot for every finished "
                 + "recipe.\n\n"
-                + "Recipes only start while both output slots have room, so bonus results are never "
-                + "voided.");
+                + "Furnaces, crushers and infusers each have their own burn-time, speed and chance "
+                + "config options (see /lavaconfig). Recipes only start while both output slots have "
+                + "room, so bonus results are never voided.");
         TEXT.put("desc.tools", "Lava-Infused Tools");
         TEXT.put("desc.tools.body",
                 "Every Lava-Infused tool keeps its vanilla tier's mining level and attack damage, but "

@@ -51,8 +51,8 @@ summary — keep `Unreleased` current and fold it into a version section when co
   wrench tags), so other mods' wrenches configure these machines and this one works with
   mods that read the same tags. Veined, animated icon drawn by a new pipeline script.
 
-- **`/lavaconfig` — every config option from chat.** Browse, inspect and change all 38
-  options without opening the config screen or touching the TOML:
+- **`/lavaconfig` — every config option from chat.** Browse, inspect and change every
+  option without opening the config screen or touching the TOML:
   `/lavaconfig list [section]`, `get <option>`, `set <option> <value>` and
   `reset <option>`, addressed by the dotted config path (e.g.
   `batteries.baseBatteryCapacityFe`) with tab-completion throughout. `list` lines are
@@ -63,6 +63,15 @@ summary — keep `Unreleased` current and fold it into a version section when co
   OP-level permissions, like `/gamerule`. A gametest (`config_command_roundtrip`) pins
   that the command registry covers exactly the spec's options, so every future option
   becomes a command for free — or fails the build.
+- **Bonus fuel is now configurable, per machine family.** The Lava-Infused Coal perks
+  inside furnaces, crushers and infusers were hardcoded while the generators' coal
+  bonus already had options — now they all do: `*CoalBonusBurnTicks` (burn time inside
+  the family, 3200 default, 0 = normal burn), `*CoalBonusSpeedPercent` (extra speed
+  while the coal's fuel cycle runs, default 25) and `*CoalBonusOutputChancePercent`
+  (double-output roll, default 10) for `furnaces.`, `crushers.` and `infusers.`
+  sections. All live like the rest: the machine fly-outs, Jade and JEI show the current
+  values, and `/lavaconfig set furnaces.furnaceCoalBonusOutputChancePercent 25` works
+  mid-game. JEI's crusher page also gained its (missing) bonus-fuel description.
 
 ### Changed
 - **All battery faces default to In/Out** (was In) — a freshly placed battery receives
@@ -87,6 +96,14 @@ summary — keep `Unreleased` current and fold it into a version section when co
   and plain right-clicks keep opening GUIs. `fe_wrench_service` pins the wrench itself.
 
 ### Fixed
+- **The `fe_power_line_scale` gametest was intermittently failing on a phantom cable
+  fault.** The framework spaces test structures only `template width + 5` apart, and
+  vanilla's `empty` template is 1×1×1 — so neighbouring tests landed 6 blocks apart
+  while our code-planned layouts reach +7 from the origin: another test's generator
+  materialised on a power-line cable, isolating the end battery, and the test blamed
+  the cable network. Every test now registers with 10 blocks of padding, which
+  inflates its bounds (and the cleared space around it) so layouts can't overlap.
+  A latent collision since the batch grew — it had only been losing the coin flip.
 - **The crusher, infuser, generator, battery and cable config sections were silently
   nested under `furnaces`** in the TOML (a missing section-close in the builder chain).
   Everything loaded and applied, but the file and the config screen showed the wrong

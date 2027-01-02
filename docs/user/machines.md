@@ -122,6 +122,11 @@ and infusers):
   speed (e.g. a 150% crusher runs at 175%).
 - Each finished recipe has a **10% chance** of producing its output a second time into
   the machine's **bonus output slot** — the fourth slot beside the normal output.
+- All three bonus values — burn time, speed bonus and double-output chance — are
+  **configurable per machine family** (`furnaceCoalBonus*`, `crusherCoalBonus*`,
+  `infuserCoalBonus*` options; see the
+  [configuration reference](configuration-reference.md)), and can be changed on the
+  fly in chat: `/lavaconfig set furnaces.furnaceCoalBonusOutputChancePercent 25`.
 - A recipe (or fuel cycle) only starts when **both** output slots have room, so bonus
   results are never voided. Hoppers pull the bonus slot before the normal one.
 - The bonus applies per fuel cycle: it turns on when Lava-Infused Coal ignites and off

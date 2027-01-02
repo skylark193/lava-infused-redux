@@ -29,7 +29,8 @@ whose result actually fits into the output slots. Nothing is wasted.
 
 **Why are my machines faster than the tier table says?**
 If [Lava-Infused Coal](machines.md#bonus-fuel) is burning, machines run +25% faster
-for that fuel cycle; Jade and the "i" fly-out show a bonus line while it's active.
+for that fuel cycle (the default bonus; configurable per machine family); Jade and the
+"i" fly-out show a bonus line while it's active.
 
 **The Crusher won't accept my ore.**
 Crushers only run `lava_infused_redux:crushing` recipes: raw ores (→ 2 dust), ore blocks
@@ -40,6 +41,13 @@ JEI's Crushing category to see if a recipe exists, and check the game logs
 **Changing machine speed in config — do I need to restart?**
 No; speeds and FE rates are re-read live. Do run `/jei reload` so JEI's fuel lists and
 FE pages recompute.
+
+**Can I change config options without opening the config screen?**
+Yes — every option is also a chat command. `/lavaconfig list` shows the sections,
+`/lavaconfig set batteries.baseBatteryCapacityFe 200000` applies (and saves) the
+change for everyone immediately, and `/lavaconfig reset <option>` restores the
+default. You need OP-level permissions. Full details in
+[Configuration Reference](configuration-reference.md#chat-commands-lavaconfig).
 
 ## Forge Energy
 

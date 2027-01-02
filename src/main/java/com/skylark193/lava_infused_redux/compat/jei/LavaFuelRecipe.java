@@ -11,5 +11,5 @@ import net.minecraft.world.item.ItemStack;
  * machine speeds or the fuel-adjustment toggles.
  */
 public record LavaFuelRecipe(ItemStack fuel, int baseBurnTicks, int adjustedBurnTicks,
-                             double itemsPerFuel, boolean bonusFuel) {
+                             double itemsPerFuel, boolean bonusFuel, int bonusSpeedPercent) {
 }

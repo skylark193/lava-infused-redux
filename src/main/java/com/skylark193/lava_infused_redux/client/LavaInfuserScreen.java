@@ -4,7 +4,6 @@ import java.util.List;
 
 import com.skylark193.lava_infused_redux.Config;
 import com.skylark193.lava_infused_redux.infuser.LavaInfuserMenu;
-import com.skylark193.lava_infused_redux.machine.MachineBonus;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -128,7 +127,7 @@ public final class LavaInfuserScreen extends AbstractFurnaceScreen<LavaInfuserMe
             textY += 12;
             LavaFurnaceScreen.drawFlyoutLine(graphics, this.font,
                     Component.translatable("lava_infused_redux.gui.fuel_bonus",
-                            MachineBonus.SPEED_BONUS_PERCENT),
+                            Config.infuserCoalBonusSpeedPercent()),
                     textX, textY, 0xFFFFB84C, textWidth);
         }
     }

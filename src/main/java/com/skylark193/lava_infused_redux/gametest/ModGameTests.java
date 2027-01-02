@@ -68,75 +68,53 @@ public final class ModGameTests {
         final Holder<TestEnvironmentDefinition<?>> batch = event.registerEnvironment(
                 LavaInfusedRedux.id("empty_batch"), new TestEnvironmentDefinition.AllOf(List.of()));
         event.registerTest(LavaInfusedRedux.id("furnace_bonus_slot"),
-                new FurnaceBonusSlotTest(new TestData<>(batch,
-                        // vanilla's bundled empty template: a plain 3x3 air platform
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FurnaceBonusSlotTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("crusher_placement"),
-                new CrusherPlacementTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new CrusherPlacementTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("dust_crushing_recipes"),
-                new DustCrushingRecipesTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new DustCrushingRecipesTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("iron_gold_content"),
-                new IronGoldContentTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new IronGoldContentTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("infuser_content"),
-                new InfuserContentTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        // the run() below ticks the machine through a real 800-tick infusion
-                        1000, 0, true)));
+                new InfuserContentTest(testData(batch, 1000)));
         event.registerTest(LavaInfusedRedux.id("fe_chain"),
-                new FeChainTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeChainTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_battery_battery_charge"),
-                new FeBatteryBatteryChargeTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeBatteryBatteryChargeTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_cable_buffer"),
-                new FeCableBufferTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeCableBufferTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_generator_faces"),
-                new FeGeneratorFacesTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeGeneratorFacesTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_menus_persistence"),
-                new FeMenusPersistenceTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeMenusPersistenceTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_in_out_faces"),
-                new FeInOutFacesTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeInOutFacesTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_cable_network"),
-                new FeCableNetworkTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeCableNetworkTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_cable_connections"),
-                new FeCableConnectionsTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeCableConnectionsTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_generator_tier_rate"),
-                new FeGeneratorTierRateTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeGeneratorTierRateTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_power_line_scale"),
-                new FePowerLineScaleTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FePowerLineScaleTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_wrench_service"),
-                new FeWrenchServiceTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new FeWrenchServiceTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("config_command_roundtrip"),
-                new ConfigCommandTest(new TestData<>(batch,
-                        Identifier.withDefaultNamespace("empty"),
-                        100, 0, true)));
+                new ConfigCommandTest(testData(batch, 100)));
+    }
+
+    /**
+     * Roomy test data for every code-planned layout here. The framework's grid spawner
+     * spaces tests only <template width> + 5 apart, and vanilla's "empty" template is
+     * 1x1x1 — so tests landed 6 blocks apart while their code-placed blocks reach +7:
+     * a neighbour's generator materialised on a power-line cable and the test blamed
+     * the cable network. Padding inflates each test's bounds (and the space cleared
+     * around it), keeping neighbouring layouts apart.
+     */
+    private static TestData<Holder<TestEnvironmentDefinition<?>>> testData(
+            final Holder<TestEnvironmentDefinition<?>> batch, final int maxTicks) {
+        return new TestData<>(batch, Identifier.withDefaultNamespace("empty"), maxTicks, 0, true,
+                net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 10);
     }
 
     private static final class FurnaceBonusSlotTest extends BaseCodeTest {
@@ -702,6 +680,7 @@ public final class ModGameTests {
                 }
             });
         }
+
     }
 
     /**
@@ -738,6 +717,23 @@ public final class ModGameTests {
                     "out-of-range values must be refused (got " + Config.BASE_BATTERY_CAPACITY.get() + ")");
             server.getCommands().performPrefixedCommand(source, "lavaconfig set retroactiveGeneration true");
             helper.assertTrue(Config.RETROGEN_ENABLED.get(), "boolean options must be settable");
+
+            // per-family bonus-fuel options must set, clamp-check and reset too
+            server.getCommands().performPrefixedCommand(source,
+                    "lavaconfig set furnaces.furnaceCoalBonusOutputChancePercent 100");
+            helper.assertTrue(Config.FURNACE_COAL_BONUS_OUTPUT_CHANCE.get() == 100,
+                    "family bonus options must be settable (got "
+                            + Config.FURNACE_COAL_BONUS_OUTPUT_CHANCE.get() + ")");
+            server.getCommands().performPrefixedCommand(source,
+                    "lavaconfig set furnaces.furnaceCoalBonusOutputChancePercent 101");
+            helper.assertTrue(Config.FURNACE_COAL_BONUS_OUTPUT_CHANCE.get() == 100,
+                    "family bonus out-of-range values must be refused (got "
+                            + Config.FURNACE_COAL_BONUS_OUTPUT_CHANCE.get() + ")");
+            server.getCommands().performPrefixedCommand(source,
+                    "lavaconfig reset furnaces.furnaceCoalBonusOutputChancePercent");
+            helper.assertTrue(Config.FURNACE_COAL_BONUS_OUTPUT_CHANCE.get() == 10,
+                    "reset must restore the family bonus default (got "
+                            + Config.FURNACE_COAL_BONUS_OUTPUT_CHANCE.get() + ")");
 
             server.getCommands().performPrefixedCommand(source,
                     "lavaconfig reset batteries.baseBatteryCapacityFe");

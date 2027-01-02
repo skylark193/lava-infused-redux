@@ -6,6 +6,7 @@ import com.skylark193.lava_infused_redux.fe.CableTier;
 import com.skylark193.lava_infused_redux.fe.GeneratorTier;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceTier;
 import com.skylark193.lava_infused_redux.infuser.LavaInfuserTier;
+import com.skylark193.lava_infused_redux.machine.MachineBonus;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -57,6 +58,26 @@ public class Config {
                     "more items per fuel.")
             .define("adjustFurnaceFuelToSpeed", true);
 
+    // Lava-Infused Coal bonus kit, per machine family (MachineBonus holds the defaults):
+    // how long the coal burns inside these machines, the extra speed percent while its
+    // fuel cycle runs, and the percent chance a finished recipe also fills the bonus
+    // output slot. Read live like every other number here.
+    public static final ModConfigSpec.IntValue FURNACE_COAL_BONUS_BURN_TICKS = BUILDER
+            .comment("Lava-Infused Coal burn time inside furnaces, in ticks (3200 = 16 items).",
+                    "0 skips the extended burn and uses the fuel's normal burn time instead.")
+            .defineInRange("furnaceCoalBonusBurnTicks", MachineBonus.DEFAULT_BONUS_BURN_TICKS, 0, 20000);
+
+    public static final ModConfigSpec.IntValue FURNACE_COAL_BONUS_SPEED = BUILDER
+            .comment("Extra furnace speed percent while the current fuel cycle burns",
+                    "Lava-Infused Coal (25 = +25% on top of the tier speed).")
+            .defineInRange("furnaceCoalBonusSpeedPercent", MachineBonus.DEFAULT_SPEED_BONUS_PERCENT, 0, 400);
+
+    public static final ModConfigSpec.IntValue FURNACE_COAL_BONUS_OUTPUT_CHANCE = BUILDER
+            .comment("Percent chance a finished furnace recipe also fills the bonus output",
+                    "slot while Lava-Infused Coal is burning (0 = never double).")
+            .defineInRange("furnaceCoalBonusOutputChancePercent",
+                    (int) (MachineBonus.DEFAULT_DOUBLE_OUTPUT_CHANCE * 100), 0, 100);
+
     // Crusher speeds. Percentages of the base crushing rate (100% = 200 ticks per raw ore
     // — the per-item pace of a vanilla furnace, so each crusher matches its same-tier
     // furnace), allowed range 100-400, read live like the furnace speeds and shown in the
@@ -86,6 +107,22 @@ public class Config {
                     "more items per fuel.")
             .define("adjustCrusherFuelToSpeed", true);
 
+    public static final ModConfigSpec.IntValue CRUSHER_COAL_BONUS_BURN_TICKS = BUILDER
+            .comment("Lava-Infused Coal burn time inside crushers, in ticks (3200 = 16 items).",
+                    "0 skips the extended burn and uses the fuel's normal burn time instead.")
+            .defineInRange("crusherCoalBonusBurnTicks", MachineBonus.DEFAULT_BONUS_BURN_TICKS, 0, 20000);
+
+    public static final ModConfigSpec.IntValue CRUSHER_COAL_BONUS_SPEED = BUILDER
+            .comment("Extra crusher speed percent while the current fuel cycle burns",
+                    "Lava-Infused Coal (25 = +25% on top of the tier speed).")
+            .defineInRange("crusherCoalBonusSpeedPercent", MachineBonus.DEFAULT_SPEED_BONUS_PERCENT, 0, 400);
+
+    public static final ModConfigSpec.IntValue CRUSHER_COAL_BONUS_OUTPUT_CHANCE = BUILDER
+            .comment("Percent chance a finished crusher recipe also fills the bonus output",
+                    "slot while Lava-Infused Coal is burning (0 = never double).")
+            .defineInRange("crusherCoalBonusOutputChancePercent",
+                    (int) (MachineBonus.DEFAULT_DOUBLE_OUTPUT_CHANCE * 100), 0, 100);
+
     // Infuser speeds. Percentages of the base infusing rate (100% = 800 ticks per item:
     // infusing is deliberately slow, and one Lava-Infused Coal finishes 2 items in the base
     // tier), allowed range 100-400, read live like the furnace/crusher speeds and shown in
@@ -114,6 +151,22 @@ public class Config {
                     "When false, fuel burns at its normal rate and faster tiers infuse proportionally",
                     "more items per fuel.")
             .define("adjustInfuserFuelToSpeed", true);
+
+    public static final ModConfigSpec.IntValue INFUSER_COAL_BONUS_BURN_TICKS = BUILDER
+            .comment("Lava-Infused Coal burn time inside infusers, in ticks (3200 = 16 items).",
+                    "0 skips the extended burn and uses the fuel's normal burn time instead.")
+            .defineInRange("infuserCoalBonusBurnTicks", MachineBonus.DEFAULT_BONUS_BURN_TICKS, 0, 20000);
+
+    public static final ModConfigSpec.IntValue INFUSER_COAL_BONUS_SPEED = BUILDER
+            .comment("Extra infuser speed percent while the current fuel cycle burns",
+                    "Lava-Infused Coal (25 = +25% on top of the tier speed).")
+            .defineInRange("infuserCoalBonusSpeedPercent", MachineBonus.DEFAULT_SPEED_BONUS_PERCENT, 0, 400);
+
+    public static final ModConfigSpec.IntValue INFUSER_COAL_BONUS_OUTPUT_CHANCE = BUILDER
+            .comment("Percent chance a finished infusing recipe also fills the bonus output",
+                    "slot while Lava-Infused Coal is burning (0 = never double).")
+            .defineInRange("infuserCoalBonusOutputChancePercent",
+                    (int) (MachineBonus.DEFAULT_DOUBLE_OUTPUT_CHANCE * 100), 0, 100);
 
     // Forge Energy blocks. Generators: FE/t produced while burning fuel (fuel burn time
     // itself is unchanged, so higher tiers convert the same fuel faster), the FE/t the
@@ -260,18 +313,27 @@ public class Config {
             integer("furnaces.goldFurnaceSpeedPercent", GOLD_FURNACE_SPEED, 100, 400),
             integer("furnaces.diamondFurnaceSpeedPercent", DIAMOND_FURNACE_SPEED, 100, 400),
             bool("furnaces.adjustFurnaceFuelToSpeed", ADJUST_FURNACE_FUEL_TO_SPEED),
+            integer("furnaces.furnaceCoalBonusBurnTicks", FURNACE_COAL_BONUS_BURN_TICKS, 0, 20000),
+            integer("furnaces.furnaceCoalBonusSpeedPercent", FURNACE_COAL_BONUS_SPEED, 0, 400),
+            integer("furnaces.furnaceCoalBonusOutputChancePercent", FURNACE_COAL_BONUS_OUTPUT_CHANCE, 0, 100),
 
             integer("crushers.baseCrusherSpeedPercent", BASE_CRUSHER_SPEED, 100, 400),
             integer("crushers.ironCrusherSpeedPercent", IRON_CRUSHER_SPEED, 100, 400),
             integer("crushers.goldCrusherSpeedPercent", GOLD_CRUSHER_SPEED, 100, 400),
             integer("crushers.diamondCrusherSpeedPercent", DIAMOND_CRUSHER_SPEED, 100, 400),
             bool("crushers.adjustCrusherFuelToSpeed", ADJUST_CRUSHER_FUEL_TO_SPEED),
+            integer("crushers.crusherCoalBonusBurnTicks", CRUSHER_COAL_BONUS_BURN_TICKS, 0, 20000),
+            integer("crushers.crusherCoalBonusSpeedPercent", CRUSHER_COAL_BONUS_SPEED, 0, 400),
+            integer("crushers.crusherCoalBonusOutputChancePercent", CRUSHER_COAL_BONUS_OUTPUT_CHANCE, 0, 100),
 
             integer("infusers.baseInfuserSpeedPercent", BASE_INFUSER_SPEED, 100, 400),
             integer("infusers.ironInfuserSpeedPercent", IRON_INFUSER_SPEED, 100, 400),
             integer("infusers.goldInfuserSpeedPercent", GOLD_INFUSER_SPEED, 100, 400),
             integer("infusers.diamondInfuserSpeedPercent", DIAMOND_INFUSER_SPEED, 100, 400),
             bool("infusers.adjustInfuserFuelToSpeed", ADJUST_INFUSER_FUEL_TO_SPEED),
+            integer("infusers.infuserCoalBonusBurnTicks", INFUSER_COAL_BONUS_BURN_TICKS, 0, 20000),
+            integer("infusers.infuserCoalBonusSpeedPercent", INFUSER_COAL_BONUS_SPEED, 0, 400),
+            integer("infusers.infuserCoalBonusOutputChancePercent", INFUSER_COAL_BONUS_OUTPUT_CHANCE, 0, 100),
 
             integer("generators.baseGeneratorFePerTick", BASE_GENERATOR_GENERATION, 1, 100000),
             integer("generators.ironGeneratorFePerTick", IRON_GENERATOR_GENERATION, 1, 100000),
@@ -320,6 +382,21 @@ public class Config {
         };
     }
 
+    /** Configured Lava-Infused Coal burn time (ticks) inside furnaces (0 = normal burn). */
+    public static int furnaceCoalBonusBurnTicks() {
+        return FURNACE_COAL_BONUS_BURN_TICKS.get();
+    }
+
+    /** Configured extra speed percent while furnaces burn Lava-Infused Coal. */
+    public static int furnaceCoalBonusSpeedPercent() {
+        return FURNACE_COAL_BONUS_SPEED.get();
+    }
+
+    /** Configured furnace bonus-slot double-output chance, as a fraction 0..1. */
+    public static double furnaceCoalBonusOutputChance() {
+        return FURNACE_COAL_BONUS_OUTPUT_CHANCE.get() / 100.0;
+    }
+
     /** The configured crushing speed percentage (100-400) for a crusher tier. */
     public static int crusherSpeed(final CrusherTier tier) {
         return switch (tier) {
@@ -330,6 +407,21 @@ public class Config {
         };
     }
 
+    /** Configured Lava-Infused Coal burn time (ticks) inside crushers (0 = normal burn). */
+    public static int crusherCoalBonusBurnTicks() {
+        return CRUSHER_COAL_BONUS_BURN_TICKS.get();
+    }
+
+    /** Configured extra speed percent while crushers burn Lava-Infused Coal. */
+    public static int crusherCoalBonusSpeedPercent() {
+        return CRUSHER_COAL_BONUS_SPEED.get();
+    }
+
+    /** Configured crusher bonus-slot double-output chance, as a fraction 0..1. */
+    public static double crusherCoalBonusOutputChance() {
+        return CRUSHER_COAL_BONUS_OUTPUT_CHANCE.get() / 100.0;
+    }
+
     /** The configured infusing speed percentage (100-400) for an infuser tier. */
     public static int infuserSpeed(final LavaInfuserTier tier) {
         return switch (tier) {
@@ -338,6 +430,21 @@ public class Config {
             case GOLD -> GOLD_INFUSER_SPEED.get();
             case DIAMOND -> DIAMOND_INFUSER_SPEED.get();
         };
+    }
+
+    /** Configured Lava-Infused Coal burn time (ticks) inside infusers (0 = normal burn). */
+    public static int infuserCoalBonusBurnTicks() {
+        return INFUSER_COAL_BONUS_BURN_TICKS.get();
+    }
+
+    /** Configured extra speed percent while infusers burn Lava-Infused Coal. */
+    public static int infuserCoalBonusSpeedPercent() {
+        return INFUSER_COAL_BONUS_SPEED.get();
+    }
+
+    /** Configured infuser bonus-slot double-output chance, as a fraction 0..1. */
+    public static double infuserCoalBonusOutputChance() {
+        return INFUSER_COAL_BONUS_OUTPUT_CHANCE.get() / 100.0;
     }
 
     /** Configured FE/t produced while burning fuel by a generator tier. */
