@@ -206,7 +206,7 @@ public class Config {
             .defineInRange("diamondBatteryTransferFePerTick", BatteryTier.DIAMOND.defaultTransferFePerTick(), 1, 1000000);
 
     // Cables: FE/t carried past per insert. The transfer mode (First Found / Round-Robin
-    // / Random Fill) is set in-world per cable with a sneak right-click, not in config.
+    // / Random Fill) is set in-world per cable with a wrench right-click, not in config.
     public static final ModConfigSpec.IntValue BASE_CABLE_TRANSFER = BUILDER
             .pop() // leave "batteries" and open the sibling "cables" section
             .push("cables")

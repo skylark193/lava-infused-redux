@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,13 +29,14 @@ import org.jspecify.annotations.Nullable;
 /**
  * A tiered Lava-Infused Generator block. Not directional: every face is symmetric, and
  * each face's energy role (Out / Off — generators never accept energy) is configured from the GUI's
- * face buttons or in-world by sneak right-clicking a face (any item, or empty-handed) to
- * cycle it; the new mode shows in the action bar and in Jade. Plain right-click opens the
+ * face buttons or in-world with a wrench: right-click a face (or left-click it — one hit,
+ * never mining) to cycle it, sneak right-click to break the block instantly; the new mode
+ * shows in the action bar and in Jade. Plain right-click opens the
  * GUI, which holds the fuel slot, the buffer bar and the face buttons; hoppers can feed
  * fuel from any side too. While burning, the block's {@link #ACTIVE} property drives the
  * pulsing lightning-bolt top texture.
  */
-public class GeneratorBlock extends Block implements EntityBlock {
+public class GeneratorBlock extends Block implements EntityBlock, WrenchServiceable {
     /** True while fuel is burning; swaps the top to the animated, charged bolt. */
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
@@ -83,7 +85,7 @@ public class GeneratorBlock extends Block implements EntityBlock {
         };
     }
 
-    /** Sneak right-click (with an item) cycles the clicked face; otherwise opens the GUI. */
+    /** Wrench right-click configures/breaks; other items open the GUI (no sneak cycling). */
     @Override
     protected InteractionResult useItemOn(final ItemStack itemStack, final BlockState state,
                                           final Level level, final BlockPos pos, final Player player,
@@ -91,14 +93,16 @@ public class GeneratorBlock extends Block implements EntityBlock {
         if (!(level.getBlockEntity(pos) instanceof GeneratorBlockEntity generator)) {
             return InteractionResult.PASS;
         }
+        if (Wrenches.isWrench(itemStack)) {
+            return WrenchInteractions.wrenchRightClick(this, level, pos, player, hitResult);
+        }
         if (player.isSecondaryUseActive()) {
-            cycleFace(generator, level, pos, player, hitResult);
-            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+            return InteractionResult.PASS; // sneak + non-wrench: no config, vanilla placement rules apply
         }
         return openMenu(generator, level, pos, player);
     }
 
-    /** Empty-handed sneak right-click cycles the clicked face; otherwise opens the GUI. */
+    /** Plain right-click opens the GUI; sneak right-click no longer configures faces. */
     @Override
     protected InteractionResult useWithoutItem(final BlockState state, final Level level,
                                                final BlockPos pos, final Player player,
@@ -107,8 +111,7 @@ public class GeneratorBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (player.isSecondaryUseActive()) {
-            cycleFace(generator, level, pos, player, hitResult);
-            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+            return InteractionResult.PASS;
         }
         return openMenu(generator, level, pos, player);
     }
@@ -123,13 +126,15 @@ public class GeneratorBlock extends Block implements EntityBlock {
         return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
-    private static void cycleFace(final GeneratorBlockEntity generator, final Level level,
-                                  final BlockPos pos, final Player player,
-                                  final BlockHitResult hitResult) {
-        if (level.isClientSide()) {
+    /** Wrench configure action (right-click, or left-click via {@link WrenchInteractions}). */
+    @Override
+    public void wrenchConfigure(final Level level, final BlockPos pos, final Direction face,
+                                final Player player) {
+        if (level.isClientSide()
+                || !(level.getBlockEntity(pos) instanceof GeneratorBlockEntity generator)) {
             return;
         }
-        final EnergyIoMode mode = generator.cycleIoMode(hitResult.getDirection());
+        final EnergyIoMode mode = generator.cycleIoMode(face);
         player.sendOverlayMessage(
                 Component.translatable("lava_infused_redux.fe.io_set", mode.displayName()));
     }

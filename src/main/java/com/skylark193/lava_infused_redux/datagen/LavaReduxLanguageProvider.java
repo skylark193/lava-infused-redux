@@ -100,6 +100,9 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
             }
         }
 
+        // the FE service wrench
+        add(LavaInfusedRedux.LAVA_WRENCH.get(), "Lava-Infused Wrench");
+
         // dust items registered for auto-detected raw ores — including legacy dusts kept
         // alive for old saves (reused cross-mod dusts carry their own translations);
         // "<Material> Dust" from the detected material name. The ingot materials' lava
@@ -205,7 +208,7 @@ public final class LavaReduxLanguageProvider extends LanguageProvider {
         add("lava_infused_redux.jade.fe.battery.sides", "Sides: %s in, %s out, %s in/out, %s off");
         add("lava_infused_redux.jade.fe.cable.mode", "Transfer mode: %s");
 
-        // In-world feedback for the sneak-click mode cycling
+        // In-world feedback for the wrench mode cycling
         add("lava_infused_redux.fe.io.input", "In");
         add("lava_infused_redux.fe.io.output", "Out");
         add("lava_infused_redux.fe.io.off", "Off");

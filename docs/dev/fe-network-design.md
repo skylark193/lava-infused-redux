@@ -31,8 +31,8 @@ Key conventions:
 ## Per-face I/O (`EnergyIoMode`)
 
 `INPUT / OUTPUT / OFF / IN_OUT`, persisted as **two bits per face** (`pack`/`unpack`) in
-one int — ordinals are load-bearing (saved blocks must keep decoding). GUI face buttons
-and in-world sneak-clicks cycle via `clickMenuButton`/`cycleIoMode`; the packed value
+one int — ordinals are load-bearing (saved blocks must keep decoding). GUI face rows
+and in-world wrench hits cycle via `clickMenuButton`/`cycleIoMode`; the packed value
 rides to the client in the menu's synced data.
 
 - **Generators** only ever offer `OUTPUT ⇄ OFF` and their face handler refuses *every*
@@ -59,9 +59,12 @@ A connected cable run is one `CableNetwork`:
   (capacity = `Σ 2 × transfer` over members, recomputed on demand). Insert through any
   face lands in the pool. A distribution pass is scheduled with
   `level.scheduleTick(leaderPos, block, 1)` **only while the pool holds energy**; each
-  pass gives every cable its tier transfer budget toward non-cable neighbours (mode
-  ordering from `CableTransferMode`, `BlockCapabilityCache` lookups), and reschedules
-  itself until empty. Idle runs cost nothing.
+  pass gives every cable its **fair share of the pool, capped by its tier transfer
+  rate**, toward non-cable neighbours (mode ordering from `CableTransferMode`,
+  `BlockCapabilityCache` lookups), and reschedules itself until empty. The share split
+  matters: giving each cable the whole pool as its budget in member order starved every
+  consumer past the first one whenever generation ran below consumer demand (fixed
+  2027-01; pinned by gametest `fe_power_line_scale`). Idle runs cost nothing.
 - **Never face-to-face inside the run** — internal cable faces are skipped, so the pool
   is the only routing path; rings/meshes cannot loop.
 - **Topology** changes (place/remove/split/merge) rebuild through a BFS

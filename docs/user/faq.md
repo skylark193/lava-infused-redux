@@ -66,8 +66,8 @@ even drain generator Out faces.
 **Which face do I set where?**
 Quick reference: generators — all **Out** by default (only Out/Off exist); batteries —
 all **In/Out** by default, set the *facing* side to **Out** to make a relay; cables —
-faces don't matter (the whole run shares one pool), but sneak-clicking cycles the run's
-transfer mode. Full behaviour: [Forge Energy](forge-energy.md).
+faces don't matter (the whole run shares one pool), but a wrench right-click cycles the
+run's transfer mode. Full behaviour: [Forge Energy](forge-energy.md).
 
 ## Items & saves
 

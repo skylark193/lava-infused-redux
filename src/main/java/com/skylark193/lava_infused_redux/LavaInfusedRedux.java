@@ -30,6 +30,8 @@ import com.skylark193.lava_infused_redux.fe.GeneratorBlock;
 import com.skylark193.lava_infused_redux.fe.GeneratorBlockEntity;
 import com.skylark193.lava_infused_redux.fe.GeneratorMenu;
 import com.skylark193.lava_infused_redux.fe.GeneratorTier;
+import com.skylark193.lava_infused_redux.fe.WrenchInteractions;
+import com.skylark193.lava_infused_redux.fe.WrenchItem;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlock;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceBlockEntity;
 import com.skylark193.lava_infused_redux.furnace.LavaFurnaceMenu;
@@ -490,8 +492,9 @@ public class LavaInfusedRedux {
     // Tiered Lava-Infused Generators: burn any furnace fuel (right-click in, or hopper it
     // in) and emit Forge Energy at 128/256/512/1024 FE/t (doubled per tier, all per-tier
     // config), transferring at 2x that. Lava-Infused Coal gives +50% output and burns 50%
-    // longer (both per-tier config). Sneak right-click cycles each face's energy role
-    // (OUTPUT/OFF only — a generator is source-only); the bolt top pulses while burning.
+    // longer (both per-tier config). A wrench right-click (or left-click) on a face
+    // cycles its energy role (OUTPUT/OFF only — a generator is source-only); the bolt top
+    // pulses while burning.
     public static final DeferredBlock<GeneratorBlock> LAVA_GENERATOR =
             BLOCKS.register(GeneratorTier.BASE.blockName(),
                     id -> new GeneratorBlock(GeneratorTier.BASE, feMachineProperties(id)));
@@ -546,7 +549,7 @@ public class LavaInfusedRedux {
     // per cable and spends it toward consumers once per tick while charged. They
     // connect visually and physically to other
     // cables and to any block exposing the FE capability, and cycle a transfer mode
-    // (First Found / Round-Robin / Random Fill) with a sneak right-click.
+    // (First Found / Round-Robin / Random Fill) with a wrench right-click.
     public static final DeferredBlock<EnergyCableBlock> LAVA_CABLE =
             BLOCKS.register(CableTier.BASE.blockName(),
                     id -> new EnergyCableBlock(CableTier.BASE, cableProperties(id)));
@@ -698,6 +701,15 @@ public class LavaInfusedRedux {
         return CABLE_BE_TYPES.get(tier).get();
     }
 
+    // The Lava-Infused Wrench: crafted from Lava-Infused Iron Ingots in a Y, it configures
+    // FE machine faces and cable routing (right-click or left-click a face), and sneak
+    // right-clicks instantly break any FE machine or cable. Registered in the wrench tags
+    // (datagen) so other mods' wrenches drive our machines and ours drives theirs.
+    public static final DeferredItem<WrenchItem> LAVA_WRENCH =
+            ITEMS.register("lava_wrench", () -> new WrenchItem(new Item.Properties()
+                    .stacksTo(1)
+                    .setId(ResourceKey.create(Registries.ITEM, id("lava_wrench")))));
+
     /** Shared properties for generators and batteries (machine-grade stone/metal body). */
     private static BlockBehaviour.Properties feMachineProperties(final Identifier id) {
         return BlockBehaviour.Properties.of()
@@ -819,8 +831,10 @@ public class LavaInfusedRedux {
                         // dusts this mod registered itself (auto-detected materials); reused
                         // cross-mod dusts stay in their own mods' tabs
                         DustItems.ourDustItems().forEach(dust -> output.accept(new ItemStack(dust)));
-                        // Lava-Infused tools, tier by tier (all five kinds per tier)
+                        // Lava-Infused tools, tier by tier (all five kinds per tier),
+                        // then the FE service wrench
                         allToolItems().forEach(tool -> output.accept(new ItemStack(tool)));
+                        output.accept(LAVA_WRENCH.get());
                     })
                     .build());
 
@@ -839,6 +853,11 @@ public class LavaInfusedRedux {
 
         // Forge Energy capability registrations for the generators/batteries/cables
         FeCapabilities.registerOn(modEventBus);
+
+        // Wrench interactions with FE machinery: the left-click handler (game bus) and the
+        // serverbound "wrench hit" payload (mod bus) — see WrenchInteractions
+        WrenchInteractions.registerEventHooks(NeoForge.EVENT_BUS);
+        modEventBus.addListener(WrenchInteractions::registerPayloads);
 
         // Auto raw-ore dust support: dust items get registered once every mod's item
         // registrations are in (see DustItems), and their crushing/smelting recipe JSONs are

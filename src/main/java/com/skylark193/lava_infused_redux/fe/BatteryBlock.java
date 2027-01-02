@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,12 +28,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A tiered Lava-Infused Battery block. Plain right-click opens the GUI (charge slot,
- * buffer bar, face buttons); sneak right-click a face cycles its energy role
- * (In / Out / In-Out / Off) like the generators. The 16-step {@link #CHARGE} property
+ * buffer bar, face buttons); a wrench in hand configures faces instead: right-click a
+ * face (or left-click it — one hit, never mining) to cycle its energy role
+ * (In / Out / In-Out / Off) like the generators, sneak right-click to break it instantly.
+ * The 16-step {@link #CHARGE} property
  * carries the buffer fill so the lightning bolt on every side fills up bottom-to-top as
  * stored FE grows — a purely visual mirror of the block entity's buffer.
  */
-public class BatteryBlock extends Block implements EntityBlock {
+public class BatteryBlock extends Block implements EntityBlock, WrenchServiceable {
     /** Fill stage of the internal FE buffer, 0 (empty) .. 15 (full). */
     public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 15);
 
@@ -88,9 +91,11 @@ public class BatteryBlock extends Block implements EntityBlock {
         if (!(level.getBlockEntity(pos) instanceof BatteryBlockEntity battery)) {
             return InteractionResult.PASS;
         }
+        if (Wrenches.isWrench(itemStack)) {
+            return WrenchInteractions.wrenchRightClick(this, level, pos, player, hitResult);
+        }
         if (player.isSecondaryUseActive()) {
-            cycleFace(battery, level, pos, player, hitResult);
-            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+            return InteractionResult.PASS; // sneak + non-wrench: no config, vanilla placement rules apply
         }
         return openMenu(battery, level, pos, player);
     }
@@ -103,8 +108,7 @@ public class BatteryBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (player.isSecondaryUseActive()) {
-            cycleFace(battery, level, pos, player, hitResult);
-            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+            return InteractionResult.PASS;
         }
         return openMenu(battery, level, pos, player);
     }
@@ -119,13 +123,15 @@ public class BatteryBlock extends Block implements EntityBlock {
         return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
-    private static void cycleFace(final BatteryBlockEntity battery, final Level level,
-                                  final BlockPos pos, final Player player,
-                                  final BlockHitResult hitResult) {
-        if (level.isClientSide()) {
+    /** Wrench configure action (right-click, or left-click via {@link WrenchInteractions}). */
+    @Override
+    public void wrenchConfigure(final Level level, final BlockPos pos, final Direction face,
+                                final Player player) {
+        if (level.isClientSide()
+                || !(level.getBlockEntity(pos) instanceof BatteryBlockEntity battery)) {
             return;
         }
-        final EnergyIoMode mode = battery.cycleIoMode(hitResult.getDirection());
+        final EnergyIoMode mode = battery.cycleIoMode(face);
         player.sendOverlayMessage(
                 Component.translatable("lava_infused_redux.fe.io_set", mode.displayName()));
     }

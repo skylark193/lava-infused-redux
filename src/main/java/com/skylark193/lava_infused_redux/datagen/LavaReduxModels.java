@@ -265,6 +265,10 @@ public final class LavaReduxModels extends ModelProvider {
             final JsonObject model = new JsonObject();
             final JsonObject textures = new JsonObject();
             textures.addProperty("cable", texture.sprite().toString());
+            // vanilla raw-element models declare a "particle" texture slot (fence_post's
+            // "particle": "#texture"): block-break particles sample it, and without it
+            // every cable fragment renders the missing-texture checkerboard
+            textures.addProperty("particle", "#cable");
             model.add("textures", textures);
             final JsonArray elements = new JsonArray();
             for (final int[] box : boxes) {
@@ -351,6 +355,15 @@ public final class LavaReduxModels extends ModelProvider {
                         ItemModelUtils.plainModel(model));
             }
         }
+        // the Lava-Infused Wrench: same flat-icon treatment over its own veined Y-wrench
+        // sprite (tools/lavavein/make_wrench.py)
+        final Identifier wrenchModel = ModelTemplates.FLAT_ITEM.create(
+                LavaInfusedRedux.id("item/lava_wrench"),
+                new TextureMapping().put(TextureSlot.LAYER0,
+                        new Material(LavaInfusedRedux.id("item/lava_wrench"))),
+                itemModels.modelOutput);
+        itemModels.itemModelOutput.accept(LavaInfusedRedux.LAVA_WRENCH.get(),
+                ItemModelUtils.plainModel(wrenchModel));
     }
 
     private static void generateDustItemModels(final ItemModelGenerators itemModels) {

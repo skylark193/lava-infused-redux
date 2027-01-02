@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.dust.DustItems;
+import com.skylark193.lava_infused_redux.fe.Wrenches;
 import com.skylark193.lava_infused_redux.material.LavaInfusedToolTier;
 
 import net.minecraft.core.Holder;
@@ -54,6 +55,12 @@ public final class LavaReduxItemTags extends IntrinsicHolderTagsProvider<Item> {
             final var tagBuilder = this.tag(tier.repairTag());
             LavaInfusedRedux.toolTierRepairItems(tier).forEach(tagBuilder::add);
         }
+
+        // the wrench, into every tag Wrenches.isWrench reads: our own (packs may extend
+        // it) and the shared c: convention tag, so other mods find our wrench and we find
+        // theirs (see fe/Wrenches for the full interop contract)
+        this.tag(Wrenches.WRENCHES).add(LavaInfusedRedux.LAVA_WRENCH.get());
+        this.tag(conventionTag("wrenches")).add(LavaInfusedRedux.LAVA_WRENCH.get());
     }
 
     private static TagKey<Item> conventionTag(final String path) {

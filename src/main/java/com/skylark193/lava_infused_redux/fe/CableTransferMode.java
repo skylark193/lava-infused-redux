@@ -11,7 +11,7 @@ import net.minecraft.util.RandomSource;
 
 /**
  * How a cable splits its per-insert budget between the handlers connected to its other
- * faces. Cycled in-world by sneak-right-clicking any cable; persisted with the block
+ * faces. Cycled in-world by wrench-clicking any cable; persisted with the block
  * entity and shown by Jade.
  *
  * <ul>
@@ -28,7 +28,7 @@ public enum CableTransferMode {
     ROUND_ROBIN,
     RANDOM_FILL;
 
-    /** The next mode in the sneak-click cycle. */
+    /** The next mode in the wrench cycle. */
     public CableTransferMode next() {
         return values()[(ordinal() + 1) % values().length];
     }
