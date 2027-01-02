@@ -1214,8 +1214,8 @@ enforces that face's <code>EnergyIoMode</code>.</p>
 </ul>
 <h2 id="per-face-io-energyiomode">Per-face I/O (<code>EnergyIoMode</code>)<a class="headerlink" href="#per-face-io-energyiomode" title="Permanent link">&para;</a></h2>
 <p><code>INPUT / OUTPUT / OFF / IN_OUT</code>, persisted as <strong>two bits per face</strong> (<code>pack</code>/<code>unpack</code>) in
-one int — ordinals are load-bearing (saved blocks must keep decoding). GUI face buttons
-and in-world sneak-clicks cycle via <code>clickMenuButton</code>/<code>cycleIoMode</code>; the packed value
+one int — ordinals are load-bearing (saved blocks must keep decoding). GUI face rows
+and in-world wrench hits cycle via <code>clickMenuButton</code>/<code>cycleIoMode</code>; the packed value
 rides to the client in the menu's synced data.</p>
 <ul>
 <li><strong>Generators</strong> only ever offer <code>OUTPUT ⇄ OFF</code> and their face handler refuses <em>every</em>
@@ -1239,9 +1239,12 @@ tick from the live config.</p>
   (capacity = <code>Σ 2 × transfer</code> over members, recomputed on demand). Insert through any
   face lands in the pool. A distribution pass is scheduled with
   <code>level.scheduleTick(leaderPos, block, 1)</code> <strong>only while the pool holds energy</strong>; each
-  pass gives every cable its tier transfer budget toward non-cable neighbours (mode
-  ordering from <code>CableTransferMode</code>, <code>BlockCapabilityCache</code> lookups), and reschedules
-  itself until empty. Idle runs cost nothing.</li>
+  pass gives every cable its <strong>fair share of the pool, capped by its tier transfer
+  rate</strong>, toward non-cable neighbours (mode ordering from <code>CableTransferMode</code>,
+  <code>BlockCapabilityCache</code> lookups), and reschedules itself until empty. The share split
+  matters: giving each cable the whole pool as its budget in member order starved every
+  consumer past the first one whenever generation ran below consumer demand (fixed
+  2027-01; pinned by gametest <code>fe_power_line_scale</code>). Idle runs cost nothing.</li>
 <li><strong>Never face-to-face inside the run</strong> — internal cable faces are skipped, so the pool
   is the only routing path; rings/meshes cannot loop.</li>
 <li><strong>Topology</strong> changes (place/remove/split/merge) rebuild through a BFS

@@ -565,6 +565,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-lava-infused-wrench" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Lava-Infused Wrench
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1022,6 +1033,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-lava-infused-wrench" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Lava-Infused Wrench
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1099,8 +1121,8 @@ out of the block, and push it out through the faces you configure.</p>
   <strong>+50%</strong> longer in generators. Feed it through the GUI's fuel slot (hoppers work too;
   the fuel slot is reachable from any face).</li>
 <li><strong>Per-face I/O:</strong> a generator is a <strong>source only</strong> — every face starts as <strong>Out</strong> and
-  cycling (in the side configuration fly-out or by sneak-right-clicking the face in
-  world) offers just <strong>Out ⇄ Off</strong>. Every face refuses incoming energy no matter how
+  cycling (in the side configuration fly-out, or by right-clicking — or left-clicking —
+  the face in world with the <a href="#the-lava-infused-wrench">wrench</a>) offers just <strong>Out ⇄ Off</strong>. Every face refuses incoming energy no matter how
   it's configured, so a generator can never be back-fed, and two generators can never
   feed each other. The mode persists with the block.</li>
 <li><strong>Buffer and pause:</strong> the internal buffer holds <strong>10× the tier's transfer rate</strong>; when
@@ -1158,7 +1180,8 @@ out of the block, and push it out through the faces you configure.</p>
   icon of the block on each face).</li>
 <li><strong>Per-face I/O:</strong> every face starts as <strong>In/Out</strong> — cables deliver energy to batteries
   and a fully configured battery is ready to relay. Click a face row in the side
-  configuration fly-out — or sneak-right-click the face in-world — to cycle
+  configuration fly-out — or hit the face in-world with the
+  <a href="#the-lava-infused-wrench">wrench</a> (right- or left-click) — to cycle
   <strong>In/Out → Off → In → Out → In/Out</strong>. A battery only ever <em>actively pushes</em> out of
   pure <strong>Out</strong> faces; In/Out faces receive and answer extraction without pushing.</li>
 <li><strong>Battery → battery charging:</strong> batteries can charge each other, both <strong>directly</strong>
@@ -1212,11 +1235,12 @@ running through the centre, and small lava veins flowing through the sheath.</p>
 </tbody>
 </table>
 <ul>
-<li><strong>Transfer modes:</strong> sneak-right-click a cable to cycle <strong>First Found</strong> (fill the first
-  accepting neighbour first), <strong>Round-Robin</strong> (take turns between neighbours) and <strong>Random
-  Fill</strong> (shuffle each tick) — <strong>for the whole connected run at once</strong>, mixed tiers
-  included, and a cable placed against an existing run starts with that run's mode. The
-  mode persists and shows in Jade tooltips.</li>
+<li><strong>Transfer modes:</strong> right-click a cable with the
+  <a href="#the-lava-infused-wrench">wrench</a> to cycle <strong>First Found</strong> (fill the first accepting
+  neighbour first), <strong>Round-Robin</strong> (take turns between neighbours) and <strong>Random Fill</strong>
+  (shuffle each tick) — <strong>for the whole connected run at once</strong>, mixed tiers included,
+  and a cable placed against an existing run starts with that run's mode. The mode
+  persists and shows in Jade tooltips.</li>
 <li><strong>Network buffer:</strong> a connected run of cables acts as <strong>one shared FE pool</strong> — each
   cable adds 2× its transfer rate to the run's capacity (the buffer column above; the
   mixed-tier total just sums per cable). Generators and other producers deposit into the
@@ -1234,8 +1258,26 @@ running through the centre, and small lava veins flowing through the sheath.</p>
 <li><strong>Crafting:</strong> a row of Lava-Infused Smooth Stone + Lava-Infused Redstone + Smooth Stone
   makes <strong>6</strong> cables; stacking a tier block over the previous cable makes <strong>4</strong> of the
   next tier.</li>
-<li><strong>Mining:</strong> a pickaxe (any tier); always drops itself.</li>
+<li><strong>Mining:</strong> a pickaxe (any tier); always drops itself — or break it instantly with a
+  sneak right-click from the <a href="#the-lava-infused-wrench">wrench</a>.</li>
 </ul>
+<h2 id="the-lava-infused-wrench">The Lava-Infused Wrench<a class="headerlink" href="#the-lava-infused-wrench" title="Permanent link">&para;</a></h2>
+<p>The wrench is the service tool for every FE machine and cable — one item, three jobs:</p>
+<ul>
+<li><strong>Configure:</strong> right-click a generator or battery <strong>face</strong> to cycle that face's energy
+  mode (a plain right-click still opens the GUI). Right-click a <strong>cable</strong> to cycle the
+  whole run's transfer mode. Left-clicking a machine face with the wrench cycles that
+  face too — one hit, and the wrench never mines the block it services.</li>
+<li><strong>Break:</strong> sneak right-click any FE machine or cable with the wrench to break it
+  <strong>instantly</strong> — stored FE and face setups ride the drop as usual, and a broken cable
+  re-forms the rest of its run around the gap.</li>
+<li><strong>Interop:</strong> the wrench is registered in the shared <code>#c:wrenches</code> tag (and this mod's
+  own <code>#lava_infused_redux:wrenches</code>), and the machines accept <strong>any</strong> item from those
+  tags as a wrench — so other mods' wrenches configure these machines, and this wrench
+  works with mods that read the same tags.</li>
+</ul>
+<p><strong>Crafting:</strong> four Lava-Infused Iron Ingots laid out in a Y — the wrench's own
+silhouette. It never wears out: it is a configuration key, not a mining tool.</p>
 <hr />
 <p>All FE values above are defaults — see the
 <a href="../configuration-reference/">Configuration Reference</a> — and every machine re-reads them

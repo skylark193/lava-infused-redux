@@ -819,6 +819,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#wrench-texture-recipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wrench texture recipe
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1044,6 +1055,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#wrench-texture-recipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wrench texture recipe
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1152,11 +1174,25 @@ inspect the PNGs after regenerating.</p>
   the vein pattern has period 8 and the loop shifts 16 px, so it is seamless. The
   multipart blockstate composes a <code>_core</code> cube plus one <code>_arm_&lt;dir&gt;</code> per connected face —
   all raw element models cropping every face to that same 6×6 window, so the cross-section
-  reads on every facing; the item shows the core stub.</li>
+  reads on every facing; the item shows the core stub. The raw element models carry a
+  <code>"particle": "#cable"</code> texture slot (datagen's <code>writeElementModel</code>): vanilla takes
+  break-particle textures from it, and without it every cable fragment renders the
+  missing-texture checkerboard.</li>
 </ul>
 <p><code>--verify</code> checks vein coverage, bolt fill monotonicity, cable alpha/animation (constant
 alpha mask, frame-to-frame motion, frame-at-loop-end identical to frame 0, non-flat wire
 core); visually inspect the PNGs after regenerating.</p>
+<h2 id="wrench-texture-recipe">Wrench texture recipe<a class="headerlink" href="#wrench-texture-recipe" title="Permanent link">&para;</a></h2>
+<p>The Lava-Infused Wrench is the only icon with no vanilla base to vein over, so
+<code>make_wrench.py</code> draws the silhouette itself and pipes it through the same pipeline:</p>
+<div class="highlight"><pre><span></span><code>.venv-tools/Scripts/python<span class="w"> </span>-I<span class="w"> </span>tools/lavavein/make_wrench.py<span class="w"> </span>--verify
+</code></pre></div>
+<p>The base is a 16×16 ASCII map (an open-ended wrench shaped like a Y — two forked jaws,
+one shaft — matching its crafting shape) shaded like an iron tool (dark outline, gradient
+body, lit top edges). The vein pass is tool-tuned (thin master pinned vertical so it
+threads the shaft, few branches) and masked by the wrench's own alpha, on the standard
+48-frame / 12-tick animated strip. <code>--verify</code> asserts no vein pixel leaks outside the
+silhouette, frame-invariant alpha and real frame-to-frame motion.</p>
 
 
 
