@@ -10,7 +10,12 @@ used in its development.
   refactoring code, authoring documentation and CI/CD automation, running builds and tests, and
   managing the Git/GitHub workflow.
 - **MCP servers** connected to Claude Code for reference lookups during development:
-  `mcmodding`, `minecraft-dev`, and `neoforge-devdoc` (NeoForge API/mapping/documentation lookups).
+  `mcmodding`, `minecraft-dev`, and `neoforge-devdoc` (NeoForge API/mapping/documentation lookups),
+  plus `context7` for general library/tool documentation.
+- **Claude Code plugins/skills** shaping the workflow: `superpowers` (structured debugging and
+  planning discipline), `minecraft-mod-dev` (NeoForge conventions), and the `gh` CLI for PR
+  automation. Verification is headless: Gradle builds, `runData`, and the in-world gametest
+  server (`runGameTestServer`).
 
 ## What AI generated
 
@@ -19,7 +24,8 @@ used in its development.
 - The MkDocs documentation site, README, CHANGELOG, and AI disclosure text are AI-written.
 - GitHub Actions workflows (build, release, docs deployment) are AI-authored.
 - Feature code written during development is predominantly AI-generated under the maintainer's
-  direction.
+  direction — including the in-world gametest suite, benchmark/audit instrumentation, and the
+  measurement reports in `docs/`.
 
 ## Human oversight
 
@@ -34,4 +40,4 @@ and fixed like any other bug, regardless of how the code was written.
 
 This file is kept up to date as the AI tooling used in this project changes.
 
-*Last updated: 2026-12-30*
+*Last updated: 2027-01-04*

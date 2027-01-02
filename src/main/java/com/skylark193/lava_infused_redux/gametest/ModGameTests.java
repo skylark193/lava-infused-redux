@@ -97,6 +97,8 @@ public final class ModGameTests {
                 new FeGeneratorTierRateTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_power_line_scale"),
                 new FePowerLineScaleTest(testData(batch, 100)));
+        event.registerTest(LavaInfusedRedux.id("fe_power_line_grow"),
+                new FePowerLineGrowTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("fe_wrench_service"),
                 new FeWrenchServiceTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("config_command_roundtrip"),
@@ -681,6 +683,74 @@ public final class ModGameTests {
             });
         }
 
+    }
+
+    /**
+     * Extending a <b>live</b> power line must not kill it. The generator's cached
+     * handler for the first cable is pinned in its BlockCapabilityCache before the
+     * extension; placing the new cable rebuilds the run and swaps the CableNetwork
+     * under every member. A face handler bound to the old network object silently
+     * fed a dead pool — the generator's buffer filled, generation paused, and both
+     * batteries froze (found by the 2027-01 performance audit; fixed by resolving
+     * the network live per call in {@code NetworkFaceHandler}).
+     */
+    private static final class FePowerLineGrowTest extends BaseCodeTest {
+        private long battery1AtExtend = -1;
+
+        FePowerLineGrowTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final var cableState = LavaInfusedRedux.cableBlockFor(CableTier.BASE).get().defaultBlockState();
+            final var batteryState = LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE).get().defaultBlockState();
+            final var generatorState =
+                    LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE).get().defaultBlockState();
+
+            helper.setBlock(new BlockPos(0, 1, 0), generatorState);
+            for (int x = 1; x <= 4; x++) {
+                helper.setBlock(new BlockPos(x, 1, 0), cableState);
+            }
+            helper.setBlock(new BlockPos(5, 1, 0), batteryState);
+            if (!(level.getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)))
+                    instanceof GeneratorBlockEntity generator)) {
+                helper.fail("placing the generator should create its block entity", new BlockPos(0, 1, 0));
+                return;
+            }
+            if (!(level.getBlockEntity(helper.absolutePos(new BlockPos(5, 1, 0)))
+                    instanceof BatteryBlockEntity battery1)) {
+                helper.fail("placing the battery should create its block entity", new BlockPos(5, 1, 0));
+                return;
+            }
+            generator.setFuelForTesting(new ItemStack(Items.COAL));
+
+            // let the supply path run (this is what pins the generator's cached cable
+            // handler), then extend the run off a middle cable and attach battery 2
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(battery1.getEnergyStored() > 0,
+                        "battery 1 should already be charging before the extension "
+                                + "(holds " + battery1.getEnergyStored() + " FE)");
+                battery1AtExtend = battery1.getEnergyStored();
+                helper.setBlock(new BlockPos(2, 1, 1), cableState);
+                helper.setBlock(new BlockPos(2, 1, 2), batteryState);
+                generator.setFuelForTesting(new ItemStack(Items.COAL));
+            });
+
+            helper.succeedWhen(() -> {
+                final var battery2 = level.getBlockEntity(helper.absolutePos(new BlockPos(2, 1, 2)));
+                helper.assertTrue(battery2 instanceof BatteryBlockEntity b2 && b2.getEnergyStored() > 0,
+                        "battery 2 on the extension must charge (holds "
+                                + (battery2 instanceof BatteryBlockEntity b2 ? b2.getEnergyStored() : -1)
+                                + " FE; battery 1 holds " + battery1.getEnergyStored()
+                                + " FE; generator holds " + generator.getEnergyStored() + " FE)");
+                helper.assertTrue(battery1.getEnergyStored() > battery1AtExtend + 100,
+                        "battery 1 must keep charging after the extension; it froze at "
+                                + battery1AtExtend + " FE and holds " + battery1.getEnergyStored()
+                                + " FE now (generator holds " + generator.getEnergyStored() + " FE)");
+            });
+        }
     }
 
     /**

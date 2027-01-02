@@ -50,13 +50,30 @@ First builds may download/patch Minecraft artifacts; that's expected, don't `--r
     event bus — register new content on them. The common config (`Config.SPEC`) is registered there too.
   - `LavaInfusedReduxClient` — client-only (`@Mod(value = MODID, dist = Dist.CLIENT)`); registers the
     NeoForge config screen. All rendering/screen/client-event code belongs client-side.
-  - `Config` — a single `ModConfigSpec`; add typed entries here and their translations under
-    `lava_infused_redux.configuration.*` in `en_us.json`.
+  - `Config` — a single `ModConfigSpec`; add typed entries here, and **always also a
+    `Config.COMMAND_OPTIONS` entry** — the `/lavaconfig` command tree is generated from that
+    registry, and gametest `config_command_roundtrip` fails the build when a spec option
+    lacks a command entry. Translations come from datagen
+    (`datagen/LavaReduxLanguageProvider`, keys `lava_infused_redux.configuration.*`), not
+    from hand-editing the generated `en_us.json`.
+  - `command/ModCommands` — `/lavaconfig`, registered on the **game event bus**
+    (`RegisterCommandsEvent`); `command/ConfigChangedPayload` syncs live config changes to
+    clients. Game-bus listeners are added in the mod constructor via `NeoForge.EVENT_BUS`.
 - Mixins go in package `com.skylark193.lava_infused_redux.mixin` (config file already wired, list
   currently empty). Use MixinExtras, not coremods.
 - Prefer **datagen** (`runData`) over hand-written JSON for models/recipes/tags/loot; generated
   resources in `src/generated/resources/` are checked in and merged into the JAR.
 - Prefer **convention tags** (`#c:...`) for cross-mod compatibility.
+- **Gametests** are the primary regression net: all live in ONE class,
+  `src/main/java/.../gametest/ModGameTests.java` (main source set — there is no game-test
+  source set). Register with `event.registerTest(...)` using the private `testData(batch,
+  maxTicks)` helper — its padding is load-bearing (the framework spaces tests only
+  template-width + 5 apart and the `empty` template is 1×1×1, so unpadded code-placed
+  layouts collide with the neighbouring test). Run headless with `runGameTestServer`.
+- **FE/cable invariant:** a cable's capability handler must resolve its `CableNetwork`
+  **live, per call** — neighbour machines cache the handler object, and every topology
+  rebuild swaps the network under the members without a block change (pinned by
+  `fe_power_line_grow`; background in `docs/dev/fe-network-design.md`).
 
 ## Git & release workflow (automated — follow it)
 
