@@ -6,7 +6,7 @@ package com.skylark193.lava_infused_redux.fe;
  * transfer rate per cable. The base tier moves 1,024 FE/t and every tier upgrade doubles
  * it (1024/2048/4096/8192 FE/t) — a per-tier config option. Cables also cycle
  * {@link CableTransferMode}s (First Found / Round-Robin / Random Fill) with a
- * sneak right-click.
+ * wrench right-click.
  */
 public enum CableTier {
     BASE("lava_cable", 1024),

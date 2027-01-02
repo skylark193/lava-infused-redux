@@ -154,11 +154,25 @@ public final class CableNetwork {
             return;
         }
         final NetworkSource source = new NetworkSource();
+        // Fair share across the run: each cable may export up to its tier rate, but on a
+        // supply-limited run (generation below what the attached consumers want) the pool
+        // would otherwise drain on the FIRST cable in member order with a consumer —
+        // every consumer beyond it saw exactly 0 FE, forever. Split each pass so every
+        // cable gets its proportionate slice while the pool lasts; unused slices simply
+        // stay in the pool for the cables after it.
+        long rateRemaining = 0;
         for (final EnergyCableBlockEntity cable : members) {
-            if (buffer.getAmountAsInt() <= 0) {
+            rateRemaining += cable.transferFePerTick();
+        }
+        for (final EnergyCableBlockEntity cable : members) {
+            final int stored = buffer.getAmountAsInt();
+            if (stored <= 0) {
                 break;
             }
-            int budget = cable.transferFePerTick();
+            final int rate = cable.transferFePerTick();
+            int budget = (int) Math.min((long) rate,
+                    Math.max(1L, (long) stored * rate / Math.max(1L, rateRemaining)));
+            rateRemaining -= rate;
             final List<Direction> faces = new ArrayList<>();
             for (final Direction dir : Direction.values()) {
                 // cables inside the same run are served from the pool, never face-to-face

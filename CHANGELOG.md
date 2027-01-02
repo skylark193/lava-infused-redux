@@ -38,9 +38,18 @@ summary — keep `Unreleased` current and fold it into a version section when co
   the "i" stats button opens a fly-out listing all six faces with their mode, a
   mode-coloured chip and — when something is connected — a **preview icon of the block on
   that face** (hovering a row names the connected block; empty faces show a dash).
-  Clicking a row cycles that face's mode on the real block, exactly like the in-world
-  sneak-click. The fly-out paints above JEI and its screen area is registered as a JEI
+  Clicking a row cycles that face's mode on the real block, exactly like a wrench hit
+  in-world. The fly-out paints above JEI and its screen area is registered as a JEI
   exclusion, so the JEI panel can never cover it.
+- **Lava-Infused Wrench**: the service tool for the whole FE family, crafted from four
+  Lava-Infused Iron Ingots laid out in a Y (its own silhouette). Right-click a machine
+  face to cycle its energy mode, right-click a cable to cycle its run's transfer mode,
+  and sneak right-click any FE machine or cable to break it **instantly** (stored FE and
+  face setups ride the drop as usual). Left-clicking a machine face with the wrench also
+  cycles that face — a wrench never mines the blocks it services. Registered in the
+  shared `c:wrenches` tag and recognised through it (plus `neoforge:`/legacy `forge:`
+  wrench tags), so other mods' wrenches configure these machines and this one works with
+  mods that read the same tags. Veined, animated icon drawn by a new pipeline script.
 
 ### Changed
 - **All battery faces default to In/Out** (was In) — a freshly placed battery receives
@@ -57,8 +66,33 @@ summary — keep `Unreleased` current and fold it into a version section when co
   Iron, mustard for Gold, teal for Diamond) with the tier's metal as a wire running
   through the centre, and small lava veins flowing through the sheath, animated like
   every other block in the mod.
+- **In-world side configuration moved from sneak right-click to the wrench.** Sneak
+  right-clicking a generator/battery face or a cable with any item (or an empty hand)
+  used to cycle modes — easy to trip by accident while building crouched, silently
+  switching a face to Off. That gesture is gone: configure with a wrench right-click
+  (or left-click on machine faces), break instantly with a wrench sneak right-click,
+  and plain right-clicks keep opening GUIs. `fe_wrench_service` pins the wrench itself.
 
 ### Fixed
+- **Batteries past the first one on a long cable run never charged** — the reported
+  "generator lit, cable buffer empty, dead batteries" line was real, not a setup
+  mistake. Each distribution pass let every cable try to export the run's **whole
+  pool**, in member order: while the generator's per-tick output is smaller than what
+  the first attached battery happily accepts, the first cable with a consumer drained
+  the pool dry, and every consumer further along the run saw exactly 0 FE — forever.
+  (The buffer still read nearly empty in Jade, because it emptied every pass.) The
+  pass now splits the pool fairly: each cable exports up to its own tier rate, but
+  only its proportionate share of what the run currently holds, so every attached
+  device charges and they share a limited supply instead of being starved by cable
+  order. A new gametest (`fe_power_line_scale`) pins the exact shape — a generator
+  feeding a six-cable run with three batteries at the top, side and far end — and
+  all three must be charging.
+- **Mining a cable sprayed purple-and-black missing-texture fragments.** The generated
+  cable block models are raw JSON element models, and unlike the templated models they
+  never declared a `particle` texture slot — block-break particles sample that slot, and
+  without it every fragment resolved to the missing-texture checkerboard. Every cable
+  model now declares `"particle": "#cable"` (the same slot vanilla's own element models
+  declare), so mining shows fragments of the real jacket texture.
 - **The generator and battery GUIs were near-black.** They now use the vanilla GUI grey panel
   with a dark bevel like every other machine screen (the stats fly-out keeps the mod's dark
   style, as everywhere else).

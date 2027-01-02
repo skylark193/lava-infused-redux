@@ -52,6 +52,7 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
         buildGeneratorRecipes();
         buildBatteryRecipes();
         buildCableRecipes();
+        buildWrenchRecipe();
 
         SimpleCookingRecipeBuilder.smelting(
                         Ingredient.of(LavaInfusedRedux.LAVA_INFUSED_COBBLESTONE.get()),
@@ -458,6 +459,22 @@ public final class LavaReduxRecipeProvider extends RecipeProvider {
                         .save(this.output);
             }
         }
+    }
+
+    /**
+     * Wrench crafting: Lava-Infused Iron Ingots laid out in a Y — two open jaws on top,
+     * the shaft below — mirroring the wrench's own silhouette. Iron, not the tool ladder:
+     * this is the FE service tool, built from the same ingots its machines are made of.
+     */
+    private void buildWrenchRecipe() {
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.TOOLS, LavaInfusedRedux.LAVA_WRENCH.get())
+                .pattern("i i")
+                .pattern(" i ")
+                .pattern(" i ")
+                .define('i', LavaInfusedRedux.itemFor(LavaInfusedMaterial.IRON).get())
+                .unlockedBy("has_lava_infused_iron_ingot",
+                        this.has(LavaInfusedRedux.itemFor(LavaInfusedMaterial.IRON).get()))
+                .save(this.output);
     }
 
     /** The tier a non-base tier upgrades from; null for the base tier. */

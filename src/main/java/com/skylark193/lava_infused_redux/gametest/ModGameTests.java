@@ -15,6 +15,9 @@ import com.skylark193.lava_infused_redux.fe.CableTier;
 import com.skylark193.lava_infused_redux.fe.CableTransferMode;
 import com.skylark193.lava_infused_redux.fe.EnergyCableBlock;
 import com.skylark193.lava_infused_redux.fe.EnergyCableBlockEntity;
+import com.skylark193.lava_infused_redux.fe.WrenchInteractions;
+import com.skylark193.lava_infused_redux.fe.WrenchServiceable;
+import com.skylark193.lava_infused_redux.fe.Wrenches;
 import com.skylark193.lava_infused_redux.fe.EnergyIoMode;
 import com.skylark193.lava_infused_redux.fe.FeDataComponents;
 import com.skylark193.lava_infused_redux.fe.GeneratorBlockEntity;
@@ -40,6 +43,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -118,6 +122,14 @@ public final class ModGameTests {
                         100, 0, true)));
         event.registerTest(LavaInfusedRedux.id("fe_generator_tier_rate"),
                 new FeGeneratorTierRateTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("fe_power_line_scale"),
+                new FePowerLineScaleTest(new TestData<>(batch,
+                        Identifier.withDefaultNamespace("empty"),
+                        100, 0, true)));
+        event.registerTest(LavaInfusedRedux.id("fe_wrench_service"),
+                new FeWrenchServiceTest(new TestData<>(batch,
                         Identifier.withDefaultNamespace("empty"),
                         100, 0, true)));
     }
@@ -622,10 +634,168 @@ public final class ModGameTests {
     }
 
     /**
-     * Generator faces are source-only: every face defaults to OUTPUT, cycling offers
-     * only Out ⇄ Off, drops carrying legacy INPUT faces normalise to OUTPUT, no face
-     * accepts an insert, and OFF faces expose no handler at all.
+     * Power line at player scale (mirrors a reported live build): a base generator feeds a
+     * six-cable run carrying three base batteries — one perched on top of the run, one
+     * hanging off the side, one at the far end. All default face modes. Every battery must
+     * be charging within the tick budget: on a supply-limited run the distribution pass
+     * must give every cable its share, not let the first cable with a consumer drain the
+     * pool so everything beyond it starves (the reported empty-buffer dead-battery line).
      */
+    private static final class FePowerLineScaleTest extends BaseCodeTest {
+        FePowerLineScaleTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final var cableState = LavaInfusedRedux.cableBlockFor(CableTier.BASE).get().defaultBlockState();
+            final var batteryState = LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE).get().defaultBlockState();
+            final var generatorState =
+                    LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE).get().defaultBlockState();
+
+            final BlockPos generatorPos = new BlockPos(0, 1, 0);
+            helper.setBlock(generatorPos, generatorState);
+            for (int x = 1; x <= 6; x++) {
+                helper.setBlock(new BlockPos(x, 1, 0), cableState);
+            }
+            // batteries along the run: on top of a middle cable, off the side, at the end
+            final var batteryPos = new BlockPos(3, 2, 0);
+            final var sideBatteryPos = new BlockPos(5, 1, 1);
+            final var endBatteryPos = new BlockPos(7, 1, 0);
+            helper.setBlock(batteryPos, batteryState);
+            helper.setBlock(sideBatteryPos, batteryState);
+            helper.setBlock(endBatteryPos, batteryState);
+
+            if (!(level.getBlockEntity(helper.absolutePos(generatorPos))
+                    instanceof GeneratorBlockEntity generator)) {
+                helper.fail("placing the generator should create its block entity", generatorPos);
+                return;
+            }
+            final BatteryBlockEntity[] batteries = new BatteryBlockEntity[3];
+            for (int i = 0; i < 3; i++) {
+                final BlockPos p = new BlockPos[]{batteryPos, sideBatteryPos, endBatteryPos}[i];
+                if (!(level.getBlockEntity(helper.absolutePos(p)) instanceof BatteryBlockEntity battery)) {
+                    helper.fail("placing a battery should create its block entity", p);
+                    return;
+                }
+                batteries[i] = battery;
+            }
+            generator.setFuelForTesting(new ItemStack(Items.COAL));
+
+            final EnergyCableBlockEntity leaderCable = (EnergyCableBlockEntity)
+                    level.getBlockEntity(helper.absolutePos(new BlockPos(1, 1, 0)));
+
+            helper.succeedWhen(() -> {
+                for (int i = 0; i < 3; i++) {
+                    helper.assertTrue(batteries[i].getEnergyStored() > 0,
+                            "every battery on the power line must be charging (battery "
+                                    + i + " holds " + batteries[i].getEnergyStored() + " FE; generator holds "
+                                    + generator.getEnergyStored() + " FE; cable network holds "
+                                    + leaderCable.networkStoredFe() + " FE)");
+                }
+            });
+        }
+    }
+
+    /**
+     * Wrench service round: the wrench is recognised (own + shared tags), its configure
+     * action cycles machine face modes and the whole cable run's routing mode, and the
+     * sneak-break path instantly removes the block. (The left-click cancel itself is a
+     * client+event concern; the server-visible effect is the same wrenchConfigure call.)
+     */
+    private static final class FeWrenchServiceTest extends BaseCodeTest {
+        FeWrenchServiceTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final BlockPos generatorPos = new BlockPos(0, 1, 0);
+            final BlockPos batteryPos = new BlockPos(1, 1, 0);
+            final BlockPos cablePos = new BlockPos(2, 1, 0);
+            final BlockPos cableNeighbourPos = new BlockPos(3, 1, 0);
+            helper.setBlock(generatorPos, LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(batteryPos, LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(cablePos, LavaInfusedRedux.cableBlockFor(CableTier.BASE)
+                    .get().defaultBlockState());
+            helper.setBlock(cableNeighbourPos, LavaInfusedRedux.cableBlockFor(CableTier.BASE)
+                    .get().defaultBlockState());
+
+            // recognition: our wrench is a wrench in every tag the mod reads; a rock is not
+            final var wrench = new ItemStack(LavaInfusedRedux.LAVA_WRENCH.get());
+            helper.assertTrue(Wrenches.isWrench(wrench),
+                    "the Lava-Infused Wrench must be recognised as a wrench");
+            helper.assertTrue(wrench.is(Wrenches.WRENCHES) && wrench.is(WRENCH_CONVENTION_TAG),
+                    "the wrench must sit in our tag and the c: convention tag");
+            helper.assertTrue(!Wrenches.isWrench(new ItemStack(Items.COBBLESTONE)),
+                    "an ordinary item must not count as a wrench");
+
+            // configure: generator face Out -> Off -> Out
+            final var generatorBlock = LavaInfusedRedux.generatorBlockFor(GeneratorTier.BASE).get();
+            if (!(level.getBlockEntity(helper.absolutePos(generatorPos))
+                    instanceof GeneratorBlockEntity generator)) {
+                helper.fail("placing a generator should create its block entity", generatorPos);
+                return;
+            }
+            helper.assertTrue(generator.ioMode(Direction.NORTH) == EnergyIoMode.OUTPUT,
+                    "generator faces default to OUTPUT");
+            generatorBlock.wrenchConfigure(level, helper.absolutePos(generatorPos), Direction.NORTH,
+                    helper.makeMockPlayer(GameType.SURVIVAL));
+            helper.assertTrue(generator.ioMode(Direction.NORTH) == EnergyIoMode.OFF,
+                    "a wrench hit on a face must cycle it Out -> Off");
+            generatorBlock.wrenchConfigure(level, helper.absolutePos(generatorPos), Direction.NORTH,
+                    helper.makeMockPlayer(GameType.SURVIVAL));
+            helper.assertTrue(generator.ioMode(Direction.NORTH) == EnergyIoMode.OUTPUT,
+                    "a second wrench hit must cycle Off -> Out");
+
+            // configure: battery face follows the documented cycle In/Out -> Off
+            if (!(level.getBlockEntity(helper.absolutePos(batteryPos))
+                    instanceof BatteryBlockEntity battery)) {
+                helper.fail("placing a battery should create its block entity", batteryPos);
+                return;
+            }
+            ((WrenchServiceable) LavaInfusedRedux.batteryBlockFor(BatteryTier.BASE).get())
+                    .wrenchConfigure(level, helper.absolutePos(batteryPos), Direction.EAST,
+                            helper.makeMockPlayer(GameType.SURVIVAL));
+            helper.assertTrue(battery.ioMode(Direction.EAST) == EnergyIoMode.OFF,
+                    "a wrench hit must cycle the battery face In/Out -> Off");
+
+            // configure: one cable wrench hit switches the whole run's routing mode
+            final var cable = (EnergyCableBlockEntity) level.getBlockEntity(helper.absolutePos(cablePos));
+            final var cableNeighbour =
+                    (EnergyCableBlockEntity) level.getBlockEntity(helper.absolutePos(cableNeighbourPos));
+            helper.assertTrue(cable.getTransferMode() == CableTransferMode.FIRST_FOUND
+                            && cableNeighbour.getTransferMode() == CableTransferMode.FIRST_FOUND,
+                    "cables default to First Found");
+            ((WrenchServiceable) LavaInfusedRedux.cableBlockFor(CableTier.BASE).get())
+                    .wrenchConfigure(level, helper.absolutePos(cablePos), Direction.EAST,
+                            helper.makeMockPlayer(GameType.SURVIVAL));
+            helper.assertTrue(cable.getTransferMode() == CableTransferMode.ROUND_ROBIN
+                            && cableNeighbour.getTransferMode() == CableTransferMode.ROUND_ROBIN,
+                    "a wrench hit must switch every cable in the run together");
+
+            // instant break: sneak + wrench right-click removes the cable in one go
+            final var player = helper.makeMockPlayer(GameType.SURVIVAL);
+            player.setShiftKeyDown(true);
+            // hit coords stay test-relative (only the face is read; the pos arg is absolute)
+            final var hit = new net.minecraft.world.phys.BlockHitResult(
+                    Vec3.atCenterOf(cablePos), Direction.EAST, cablePos, false);
+            WrenchInteractions.wrenchRightClick(
+                    (WrenchServiceable) LavaInfusedRedux.cableBlockFor(CableTier.BASE).get(),
+                    level, helper.absolutePos(cablePos), player, hit);
+            helper.assertTrue(level.isEmptyBlock(helper.absolutePos(cablePos)),
+                    "sneak right-click with a wrench must instantly break the cable");
+            helper.succeed();
+        }
+
+        private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> WRENCH_CONVENTION_TAG =
+                net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath("c", "wrenches"));
+    }
     private static final class FeGeneratorFacesTest extends BaseCodeTest {
         FeGeneratorFacesTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
             super(info);

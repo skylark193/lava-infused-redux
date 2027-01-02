@@ -6,8 +6,8 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Per-face Forge Energy role for generators and batteries, cycled in-world by
- * sneak-right-clicking a face or clicking the face row in the GUI's side configuration
- * fly-out. One value per side, persisted with the block entity.
+ * right- or left-clicking a face with a wrench or clicking the face row in the GUI's
+ * side configuration fly-out. One value per side, persisted with the block entity.
  *
  * <ul>
  *   <li>{@link #INPUT}: the face accepts energy pushed into it (up to the tier's

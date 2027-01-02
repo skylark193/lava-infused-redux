@@ -259,6 +259,8 @@ public final class LavaInfusedReduxJEIPlugin implements IModPlugin {
             registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.cableItemFor(tier).get()),
                     page("desc.cable", Config.cableTransfer(tier)));
         }
+        registration.addItemStackInfo(new ItemStack(LavaInfusedRedux.LAVA_WRENCH.get()),
+                page("desc.wrench"));
 
         registration.addIngredientInfo(LavaInfusedRedux.itemFor(
                         com.skylark193.lava_infused_redux.material.LavaInfusedMaterial.COAL).get(),

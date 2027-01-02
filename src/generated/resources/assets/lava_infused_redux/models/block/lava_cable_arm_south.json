@@ -70,6 +70,7 @@
     }
   ],
   "textures": {
-    "cable": "lava_infused_redux:block/lava_cable"
+    "cable": "lava_infused_redux:block/lava_cable",
+    "particle": "#cable"
   }
 }

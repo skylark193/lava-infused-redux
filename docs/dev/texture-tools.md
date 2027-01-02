@@ -107,8 +107,27 @@ The FE block textures come from a third companion script:
   the vein pattern has period 8 and the loop shifts 16 px, so it is seamless. The
   multipart blockstate composes a `_core` cube plus one `_arm_<dir>` per connected face —
   all raw element models cropping every face to that same 6×6 window, so the cross-section
-  reads on every facing; the item shows the core stub.
+  reads on every facing; the item shows the core stub. The raw element models carry a
+  `"particle": "#cable"` texture slot (datagen's `writeElementModel`): vanilla takes
+  break-particle textures from it, and without it every cable fragment renders the
+  missing-texture checkerboard.
 
 `--verify` checks vein coverage, bolt fill monotonicity, cable alpha/animation (constant
 alpha mask, frame-to-frame motion, frame-at-loop-end identical to frame 0, non-flat wire
 core); visually inspect the PNGs after regenerating.
+
+## Wrench texture recipe
+
+The Lava-Infused Wrench is the only icon with no vanilla base to vein over, so
+`make_wrench.py` draws the silhouette itself and pipes it through the same pipeline:
+
+```bash
+.venv-tools/Scripts/python -I tools/lavavein/make_wrench.py --verify
+```
+
+The base is a 16×16 ASCII map (an open-ended wrench shaped like a Y — two forked jaws,
+one shaft — matching its crafting shape) shaded like an iron tool (dark outline, gradient
+body, lit top edges). The vein pass is tool-tuned (thin master pinned vertical so it
+threads the shaft, few branches) and masked by the wrench's own alpha, on the standard
+48-frame / 12-tick animated strip. `--verify` asserts no vein pixel leaks outside the
+silhouette, frame-invariant alpha and real frame-to-frame motion.

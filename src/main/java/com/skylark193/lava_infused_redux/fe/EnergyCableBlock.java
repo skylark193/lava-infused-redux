@@ -39,12 +39,13 @@ import net.neoforged.neoforge.capabilities.Capabilities;
  * mod's machine exposing the FE capability. Connection states are visual + shape only;
  * energy flow itself is decided by the handlers.
  *
- * <p>Sneak right-click cycles the {@link CableTransferMode} (First Found / Round-Robin /
- * Random Fill) of the whole connected cable run at once — every cable touching this one
+ * <p>A wrench right-click cycles the {@link CableTransferMode} (First Found / Round-Robin
+ * / Random Fill) of the whole connected cable run at once — every cable touching this one
  * (any tier) gets the same mode, and a newly placed cable inherits its run's mode, so one
- * network always routes the same way. The mode shows in the action bar and in Jade.</p>
+ * network always routes the same way. The mode shows in the action bar and in Jade.
+ * Sneak right-click with a wrench breaks the cable instantly.</p>
  */
-public class EnergyCableBlock extends Block implements EntityBlock {
+public class EnergyCableBlock extends Block implements EntityBlock, WrenchServiceable {
     public static final BooleanProperty NORTH = BooleanProperty.create("north");
     public static final BooleanProperty EAST = BooleanProperty.create("east");
     public static final BooleanProperty SOUTH = BooleanProperty.create("south");
@@ -207,35 +208,29 @@ public class EnergyCableBlock extends Block implements EntityBlock {
                 && capableLevel.getCapability(Capabilities.Energy.BLOCK, neighbourPos, faceFromNeighbour) != null;
     }
 
+    /** Only the wrench interacts with a cable: right-click configures, sneak-breaks. */
     @Override
     protected InteractionResult useItemOn(final ItemStack itemStack, final BlockState state,
                                           final Level level, final BlockPos pos, final Player player,
                                           final InteractionHand hand, final BlockHitResult hitResult) {
-        return cycleMode(state, level, pos, player);
+        if (Wrenches.isWrench(itemStack)) {
+            return WrenchInteractions.wrenchRightClick(this, level, pos, player, hitResult);
+        }
+        return InteractionResult.PASS;
     }
 
+    /** Wrench configure action: switch the whole run's routing mode. */
     @Override
-    protected InteractionResult useWithoutItem(final BlockState state, final Level level,
-                                               final BlockPos pos, final Player player,
-                                               final BlockHitResult hitResult) {
-        return cycleMode(state, level, pos, player);
-    }
-
-    private static InteractionResult cycleMode(final BlockState state, final Level level,
-                                               final BlockPos pos, final Player player) {
-        if (!(level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable)) {
-            return InteractionResult.PASS;
+    public void wrenchConfigure(final Level level, final BlockPos pos, final Direction face,
+                                final Player player) {
+        if (level.isClientSide()
+                || !(level.getBlockEntity(pos) instanceof EnergyCableBlockEntity cable)) {
+            return;
         }
-        if (!player.isSecondaryUseActive()) {
-            return InteractionResult.PASS;
-        }
-        if (!level.isClientSide()) {
-            // the whole connected run switches together: one network, one routing mode
-            final CableTransferMode mode = cable.getTransferMode().next();
-            EnergyCableBlockEntity.applyModeToNetwork(level, pos, mode);
-            player.sendOverlayMessage(
-                    Component.translatable("lava_infused_redux.fe.cable_mode_set", mode.displayName()));
-        }
-        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+        // the whole connected run switches together: one network, one routing mode
+        final CableTransferMode mode = cable.getTransferMode().next();
+        EnergyCableBlockEntity.applyModeToNetwork(level, pos, mode);
+        player.sendOverlayMessage(
+                Component.translatable("lava_infused_redux.fe.cable_mode_set", mode.displayName()));
     }
 }
