@@ -1087,7 +1087,8 @@ By design (it's vanilla's rule): fuel is only consumed when there is a valid rec
 whose result actually fits into the output slots. Nothing is wasted.</p>
 <p><strong>Why are my machines faster than the tier table says?</strong>
 If <a href="../machines/#bonus-fuel">Lava-Infused Coal</a> is burning, machines run +25% faster
-for that fuel cycle; Jade and the "i" fly-out show a bonus line while it's active.</p>
+for that fuel cycle (the default bonus; configurable per machine family); Jade and the
+"i" fly-out show a bonus line while it's active.</p>
 <p><strong>The Crusher won't accept my ore.</strong>
 Crushers only run <code>lava_infused_redux:crushing</code> recipes: raw ores (→ 2 dust), ore blocks
 (→ 3 materials), and dust conversions. Smelting-only items never fit; look the item up in
@@ -1096,6 +1097,12 @@ JEI's Crushing category to see if a recipe exists, and check the game logs
 <p><strong>Changing machine speed in config — do I need to restart?</strong>
 No; speeds and FE rates are re-read live. Do run <code>/jei reload</code> so JEI's fuel lists and
 FE pages recompute.</p>
+<p><strong>Can I change config options without opening the config screen?</strong>
+Yes — every option is also a chat command. <code>/lavaconfig list</code> shows the sections,
+<code>/lavaconfig set batteries.baseBatteryCapacityFe 200000</code> applies (and saves) the
+change for everyone immediately, and <code>/lavaconfig reset &lt;option&gt;</code> restores the
+default. You need OP-level permissions. Full details in
+<a href="../configuration-reference/#chat-commands-lavaconfig">Configuration Reference</a>.</p>
 <h2 id="forge-energy">Forge Energy<a class="headerlink" href="#forge-energy" title="Permanent link">&para;</a></h2>
 <p><strong>Why can't I push energy into a generator?</strong>
 Generators are sources only — every face refuses incoming inserts, whatever its

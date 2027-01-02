@@ -572,10 +572,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#machine-speeds" class="md-nav__link">
+  <a href="#furnaces" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Machine speeds
+        Furnaces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crushers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Crushers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#infusers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Infusers
       
     </span>
   </a>
@@ -1034,10 +1056,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#machine-speeds" class="md-nav__link">
+  <a href="#furnaces" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Machine speeds
+        Furnaces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crushers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Crushers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#infusers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Infusers
       
     </span>
   </a>
@@ -1126,9 +1170,9 @@ are pushed to every connected player. You need OP-level permissions (the same ti
 /lavaconfig reset crushers.baseCrusherSpeedPercent
 </code></pre></div>
 <ul>
-<li>Options are named by their dotted config path (the names in the tables below); the
-  root-level retrogen toggles have no prefix. Tab-completion offers sections and
-  option names as you type.</li>
+<li>Options are named by their dotted config path — section dot name, exactly as listed
+  in the tables below; the root-level retrogen toggles have no prefix. Tab-completion
+  offers sections and option names as you type.</li>
 <li><code>list</code> lines are clickable (opens <code>get</code>), and hovering one shows the option's help
   text, default and allowed range; <code>get</code> prints the same.</li>
 <li>Integer values are range-checked against the option's allowed range — out-of-range
@@ -1138,7 +1182,7 @@ are pushed to every connected player. You need OP-level permissions (the same ti
 <li>The mod's config screen menu still works too; the commands and the menu edit the
   same values.</li>
 </ul>
-<h2 id="machine-speeds">Machine speeds<a class="headerlink" href="#machine-speeds" title="Permanent link">&para;</a></h2>
+<h2 id="furnaces">Furnaces<a class="headerlink" href="#furnaces" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -1149,79 +1193,148 @@ are pushed to every connected player. You need OP-level permissions (the same ti
 </thead>
 <tbody>
 <tr>
-<td><code>baseFurnaceSpeedPercent</code></td>
+<td><code>furnaces.baseFurnaceSpeedPercent</code></td>
 <td>100–400 / 150</td>
 <td>Base furnace smelting speed</td>
 </tr>
 <tr>
-<td><code>ironFurnaceSpeedPercent</code></td>
+<td><code>furnaces.ironFurnaceSpeedPercent</code></td>
 <td>100–400 / 175</td>
 <td>Iron furnace speed</td>
 </tr>
 <tr>
-<td><code>goldFurnaceSpeedPercent</code></td>
+<td><code>furnaces.goldFurnaceSpeedPercent</code></td>
 <td>100–400 / 200</td>
 <td>Golden furnace speed</td>
 </tr>
 <tr>
-<td><code>diamondFurnaceSpeedPercent</code></td>
+<td><code>furnaces.diamondFurnaceSpeedPercent</code></td>
 <td>100–400 / 225</td>
 <td>Diamond furnace speed</td>
 </tr>
 <tr>
-<td><code>adjustFurnaceFuelToSpeed</code></td>
+<td><code>furnaces.adjustFurnaceFuelToSpeed</code></td>
 <td><code>true</code></td>
 <td>Divide burn time by the speed factor so items-per-fuel stays constant</td>
 </tr>
 <tr>
-<td><code>baseCrusherSpeedPercent</code></td>
+<td><code>furnaces.furnaceCoalBonusBurnTicks</code></td>
+<td>0–20000 / 3200</td>
+<td>Lava-Infused Coal burn time in furnaces (3200 = 16 items; 0 = use the normal burn time)</td>
+</tr>
+<tr>
+<td><code>furnaces.furnaceCoalBonusSpeedPercent</code></td>
+<td>0–400 / 25</td>
+<td>Extra furnace speed % while Lava-Infused Coal burns</td>
+</tr>
+<tr>
+<td><code>furnaces.furnaceCoalBonusOutputChancePercent</code></td>
+<td>0–100 / 10</td>
+<td>% chance each finished smelt also doubles into the bonus slot (0 = never)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="crushers">Crushers<a class="headerlink" href="#crushers" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Range / default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crushers.baseCrusherSpeedPercent</code></td>
 <td>100–400 / 150</td>
 <td>Base crusher crushing speed</td>
 </tr>
 <tr>
-<td><code>ironCrusherSpeedPercent</code></td>
+<td><code>crushers.ironCrusherSpeedPercent</code></td>
 <td>100–400 / 175</td>
 <td>Iron crusher speed</td>
 </tr>
 <tr>
-<td><code>goldCrusherSpeedPercent</code></td>
+<td><code>crushers.goldCrusherSpeedPercent</code></td>
 <td>100–400 / 200</td>
 <td>Golden crusher speed</td>
 </tr>
 <tr>
-<td><code>diamondCrusherSpeedPercent</code></td>
+<td><code>crushers.diamondCrusherSpeedPercent</code></td>
 <td>100–400 / 225</td>
 <td>Diamond crusher speed</td>
 </tr>
 <tr>
-<td><code>adjustCrusherFuelToSpeed</code></td>
+<td><code>crushers.adjustCrusherFuelToSpeed</code></td>
 <td><code>true</code></td>
 <td>Divide crusher burn time by the speed factor so items-per-fuel stays constant</td>
 </tr>
 <tr>
-<td><code>baseInfuserSpeedPercent</code></td>
+<td><code>crushers.crusherCoalBonusBurnTicks</code></td>
+<td>0–20000 / 3200</td>
+<td>Lava-Infused Coal burn time in crushers (0 = normal burn time)</td>
+</tr>
+<tr>
+<td><code>crushers.crusherCoalBonusSpeedPercent</code></td>
+<td>0–400 / 25</td>
+<td>Extra crusher speed % while Lava-Infused Coal burns</td>
+</tr>
+<tr>
+<td><code>crushers.crusherCoalBonusOutputChancePercent</code></td>
+<td>0–100 / 10</td>
+<td>% chance each finished crush also doubles into the bonus slot</td>
+</tr>
+</tbody>
+</table>
+<h2 id="infusers">Infusers<a class="headerlink" href="#infusers" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Range / default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>infusers.baseInfuserSpeedPercent</code></td>
 <td>100–400 / 100</td>
 <td>Base infuser infusing speed (100% = 800 ticks per item)</td>
 </tr>
 <tr>
-<td><code>ironInfuserSpeedPercent</code></td>
+<td><code>infusers.ironInfuserSpeedPercent</code></td>
 <td>100–400 / 125</td>
 <td>Iron infuser speed</td>
 </tr>
 <tr>
-<td><code>goldInfuserSpeedPercent</code></td>
+<td><code>infusers.goldInfuserSpeedPercent</code></td>
 <td>100–400 / 150</td>
 <td>Golden infuser speed</td>
 </tr>
 <tr>
-<td><code>diamondInfuserSpeedPercent</code></td>
+<td><code>infusers.diamondInfuserSpeedPercent</code></td>
 <td>100–400 / 175</td>
 <td>Diamond infuser speed</td>
 </tr>
 <tr>
-<td><code>adjustInfuserFuelToSpeed</code></td>
+<td><code>infusers.adjustInfuserFuelToSpeed</code></td>
 <td><code>true</code></td>
 <td>Divide infuser burn time by the speed factor so every tier infuses the same 2 items per coal</td>
+</tr>
+<tr>
+<td><code>infusers.infuserCoalBonusBurnTicks</code></td>
+<td>0–20000 / 3200</td>
+<td>Lava-Infused Coal burn time in infusers (0 = normal burn time)</td>
+</tr>
+<tr>
+<td><code>infusers.infuserCoalBonusSpeedPercent</code></td>
+<td>0–400 / 25</td>
+<td>Extra infuser speed % while Lava-Infused Coal burns</td>
+</tr>
+<tr>
+<td><code>infusers.infuserCoalBonusOutputChancePercent</code></td>
+<td>0–100 / 10</td>
+<td>% chance each finished infusion also doubles into the bonus slot</td>
 </tr>
 </tbody>
 </table>
@@ -1236,62 +1349,62 @@ are pushed to every connected player. You need OP-level permissions (the same ti
 </thead>
 <tbody>
 <tr>
-<td><code>baseGeneratorFePerTick</code></td>
+<td><code>generators.baseGeneratorFePerTick</code></td>
 <td>1–100000 / 128</td>
 <td>Base generator FE produced per tick while burning</td>
 </tr>
 <tr>
-<td><code>ironGeneratorFePerTick</code></td>
+<td><code>generators.ironGeneratorFePerTick</code></td>
 <td>1–100000 / 256</td>
 <td>Iron generator FE/t</td>
 </tr>
 <tr>
-<td><code>goldGeneratorFePerTick</code></td>
+<td><code>generators.goldGeneratorFePerTick</code></td>
 <td>1–100000 / 512</td>
 <td>Golden generator FE/t</td>
 </tr>
 <tr>
-<td><code>diamondGeneratorFePerTick</code></td>
+<td><code>generators.diamondGeneratorFePerTick</code></td>
 <td>1–100000 / 1024</td>
 <td>Diamond generator FE/t</td>
 </tr>
 <tr>
-<td><code>baseGeneratorTransferFePerTick</code></td>
+<td><code>generators.baseGeneratorTransferFePerTick</code></td>
 <td>1–100000 / 256</td>
 <td>Base generator FE/t pushed across its faces (generators never accept)</td>
 </tr>
 <tr>
-<td><code>ironGeneratorTransferFePerTick</code></td>
+<td><code>generators.ironGeneratorTransferFePerTick</code></td>
 <td>1–100000 / 512</td>
 <td>Iron generator transfer FE/t</td>
 </tr>
 <tr>
-<td><code>goldGeneratorTransferFePerTick</code></td>
+<td><code>generators.goldGeneratorTransferFePerTick</code></td>
 <td>1–100000 / 1024</td>
 <td>Golden generator transfer FE/t</td>
 </tr>
 <tr>
-<td><code>diamondGeneratorTransferFePerTick</code></td>
+<td><code>generators.diamondGeneratorTransferFePerTick</code></td>
 <td>1–100000 / 2048</td>
 <td>Diamond generator transfer FE/t</td>
 </tr>
 <tr>
-<td><code>baseGeneratorCoalBonusPercent</code></td>
+<td><code>generators.baseGeneratorCoalBonusPercent</code></td>
 <td>0–1000 / 50</td>
 <td>Lava-Infused Coal output + burn-time bonus in the base generator</td>
 </tr>
 <tr>
-<td><code>ironGeneratorCoalBonusPercent</code></td>
+<td><code>generators.ironGeneratorCoalBonusPercent</code></td>
 <td>0–1000 / 50</td>
 <td>…in the Iron generator</td>
 </tr>
 <tr>
-<td><code>goldGeneratorCoalBonusPercent</code></td>
+<td><code>generators.goldGeneratorCoalBonusPercent</code></td>
 <td>0–1000 / 50</td>
 <td>…in the Golden generator</td>
 </tr>
 <tr>
-<td><code>diamondGeneratorCoalBonusPercent</code></td>
+<td><code>generators.diamondGeneratorCoalBonusPercent</code></td>
 <td>0–1000 / 50</td>
 <td>…in the Diamond generator</td>
 </tr>
@@ -1310,42 +1423,42 @@ they follow these numbers, no separate option.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>baseBatteryCapacityFe</code></td>
+<td><code>batteries.baseBatteryCapacityFe</code></td>
 <td>1000–100000000 / 256000</td>
 <td>Base battery FE capacity (shrinking it keeps any leftover charge)</td>
 </tr>
 <tr>
-<td><code>ironBatteryCapacityFe</code></td>
+<td><code>batteries.ironBatteryCapacityFe</code></td>
 <td>1000–100000000 / 512000</td>
 <td>Iron battery capacity</td>
 </tr>
 <tr>
-<td><code>goldBatteryCapacityFe</code></td>
+<td><code>batteries.goldBatteryCapacityFe</code></td>
 <td>1000–100000000 / 1024000</td>
 <td>Golden battery capacity</td>
 </tr>
 <tr>
-<td><code>diamondBatteryCapacityFe</code></td>
+<td><code>batteries.diamondBatteryCapacityFe</code></td>
 <td>1000–100000000 / 2048000</td>
 <td>Diamond battery capacity</td>
 </tr>
 <tr>
-<td><code>baseBatteryTransferFePerTick</code></td>
+<td><code>batteries.baseBatteryTransferFePerTick</code></td>
 <td>1–1000000 / 256</td>
 <td>Base battery FE/t accepted and pushed</td>
 </tr>
 <tr>
-<td><code>ironBatteryTransferFePerTick</code></td>
+<td><code>batteries.ironBatteryTransferFePerTick</code></td>
 <td>1–1000000 / 512</td>
 <td>Iron battery transfer FE/t</td>
 </tr>
 <tr>
-<td><code>goldBatteryTransferFePerTick</code></td>
+<td><code>batteries.goldBatteryTransferFePerTick</code></td>
 <td>1–1000000 / 1024</td>
 <td>Golden battery transfer FE/t</td>
 </tr>
 <tr>
-<td><code>diamondBatteryTransferFePerTick</code></td>
+<td><code>batteries.diamondBatteryTransferFePerTick</code></td>
 <td>1–1000000 / 2048</td>
 <td>Diamond battery transfer FE/t</td>
 </tr>
@@ -1362,22 +1475,22 @@ they follow these numbers, no separate option.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>baseCableTransferFePerTick</code></td>
+<td><code>cables.baseCableTransferFePerTick</code></td>
 <td>1–1000000 / 1024</td>
 <td>Base cable FE/t carried past</td>
 </tr>
 <tr>
-<td><code>ironCableTransferFePerTick</code></td>
+<td><code>cables.ironCableTransferFePerTick</code></td>
 <td>1–1000000 / 2048</td>
 <td>Iron cable FE/t</td>
 </tr>
 <tr>
-<td><code>goldCableTransferFePerTick</code></td>
+<td><code>cables.goldCableTransferFePerTick</code></td>
 <td>1–1000000 / 4096</td>
 <td>Golden cable FE/t</td>
 </tr>
 <tr>
-<td><code>diamondCableTransferFePerTick</code></td>
+<td><code>cables.diamondCableTransferFePerTick</code></td>
 <td>1–1000000 / 8192</td>
 <td>Diamond cable FE/t</td>
 </tr>
