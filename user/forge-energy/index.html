@@ -587,6 +587,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-lava-infused-drill-test-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Lava-Infused Drill (test content)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1066,6 +1077,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-lava-infused-drill-test-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Lava-Infused Drill (test content)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1353,6 +1375,32 @@ driving real networks (one game tick = 50 ms):</p>
 </ul>
 <p><strong>Crafting:</strong> four Lava-Infused Iron Ingots laid out in a Y — the wrench's own
 silhouette. It never wears out: it is a configuration key, not a mining tool.</p>
+<h2 id="the-lava-infused-drill-test-content">The Lava-Infused Drill (test content)<a class="headerlink" href="#the-lava-infused-drill-test-content" title="Permanent link">&para;</a></h2>
+<p>The drill is the first <strong>FE-powered tool</strong>: instead of durability it carries a
+<strong>10,000 FE tank on the item itself</strong>, spent per block broken. It's deliberately
+still in testing — <strong>no crafting recipe yet</strong>; it's in the creative tab for now.</p>
+<ul>
+<li><strong>Mining:</strong> a single tool that mines everything a diamond <strong>pickaxe, shovel and axe</strong>
+  may mine, at our diamond tier's speed (10.0) and mining level. As a weapon it is
+  worthless by design: exactly <strong>1 attack damage</strong>.</li>
+<li><strong>Energy cost per block:</strong> <code>100 FE</code> base, plus enchantment surcharges — <strong>Efficiency
+  +50 per level</strong>, <strong>Fortune +100 per level</strong>, <strong>Silk Touch +200 flat</strong> (any level).
+  <strong>Unbreaking discounts 10% per level, hard-capped at 40%</strong> — so Efficiency V +
+  Fortune III + Silk Touch + Unbreaking V costs <code>(100+250+300+200) × 60% = 750 FE</code>.
+  The tooltip shows the live charge and the per-block cost for the stack you're
+  holding.</li>
+<li><strong>Uncharged = unusable:</strong> with too little FE for the next block the drill simply
+  refuses to mine (blocks read as unbreakable, and the server refuses the break too).
+  Creative players mine for free.</li>
+<li><strong>Charging:</strong> the tank is NeoForge's standard item energy capability, so the drill
+  is chargeable in any FE source — most conveniently the <strong>battery GUI's charge slot</strong>
+  (any tier, up to its transfer rate). Enchanting works like the tiered tools
+  (it's registered as a pickaxe/shovel/axe in vanilla's tool tags).</li>
+<li><strong>Look:</strong> a hand-built 3D drill model — Lava-Infused animated veins flowing across
+  the rear housing, diamond-tipped bit, and the bit <strong>spins while you swing</strong> (a
+  conditional item model keyed to the mining swing). Sprites come from
+  <a href="../../dev/texture-tools/"><code>make_drill.py</code></a>.</li>
+</ul>
 <hr />
 <p>All FE values above are defaults — see the
 <a href="../configuration-reference/">Configuration Reference</a> — and every machine re-reads them
