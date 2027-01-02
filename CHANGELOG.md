@@ -89,7 +89,7 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ### Changed
 - **Dependabot PRs can now auto-merge.** `.github/dependabot.yml` asks for
   `commit-message: style: conventional` (their commits and PR titles come out as
-  `chore(deps): bump ...`), and a new `commitlint.config.js` relaxes exactly the two rules
+  `chore(deps): bump ...`), and a new `commitlint.config.mjs` relaxes exactly the two rules
   those commits trip — capitalised subjects (`subject-case`) and the long dependency-list
   body lines (`body-max-line-length`). Previously every dependency PR failed the required
   `Lint Commits` check and sat blocked waiting for manual intervention.
