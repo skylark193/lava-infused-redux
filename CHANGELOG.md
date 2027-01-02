@@ -87,11 +87,12 @@ summary — keep `Unreleased` current and fold it into a version section when co
   line ≈ 1% of one game tick).
 
 ### Changed
-- **Dependabot PRs now follow Conventional Commits** (`commit-message: style: conventional`
-  in `.github/dependabot.yml`): their commits and PR titles come out as
-  `build(deps): bump ...`, so they pass the `Lint Commits` check and auto-merge like any
-  other PR. Previously Dependabot's default "Bump X from Y to Z" messages failed linting and
-  dependency PRs sat blocked waiting for manual intervention.
+- **Dependabot PRs can now auto-merge.** `.github/dependabot.yml` asks for
+  `commit-message: style: conventional` (their commits and PR titles come out as
+  `chore(deps): bump ...`), and a new `commitlint.config.js` relaxes exactly the two rules
+  those commits trip — capitalised subjects (`subject-case`) and the long dependency-list
+  body lines (`body-max-line-length`). Previously every dependency PR failed the required
+  `Lint Commits` check and sat blocked waiting for manual intervention.
 - **All battery faces default to In/Out** (was In) — a freshly placed battery receives
   and answers extraction on every side out of the box; set the relay side to Out when
   chaining networks. Cycle order from the default is now In/Out → Off → In → Out.
