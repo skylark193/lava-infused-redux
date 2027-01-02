@@ -68,11 +68,11 @@ setting).
 
 Hardening notes: all third-party actions are **SHA-pinned** (Dependabot keeps the pins
 current), every workflow declares least-privilege `permissions`, and `.github/dependabot.yml`
-also tracks Gradle dependency updates. Dependabot PRs are raised with
-`commit-message: style: conventional` (`build(deps): bump ...`) so their commits and PR
-titles pass the `Lint Commits` check — without it Dependabot's default "Bump X from Y to Z"
-messages fail linting and the PRs can never auto-merge. Existing Dependabot PRs pick the
-new style up with a `@dependabot rebase` comment once the config change is on `main`.
+also tracks Gradle dependency updates. Dependabot PRs are raised in Conventional Commits
+form (`commit-message: style: conventional`), and the repo's `commitlint.config.mjs` relaxes
+the two rules their messages trip — capitalised subjects (`subject-case`) and the long
+dependency-list body lines (`body-max-line-length`) — so dependency PRs pass `Lint Commits`
+and auto-merge like any other PR.
 Report security issues privately per
 [SECURITY.md](https://github.com/skylark193/lava-infused-redux/blob/main/SECURITY.md),
 not in public issues.
