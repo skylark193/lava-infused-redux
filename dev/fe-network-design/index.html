@@ -1249,8 +1249,12 @@ tick from the live config.</p>
   is the only routing path; rings/meshes cannot loop.</li>
 <li><strong>Topology</strong> changes (place/remove/split/merge) rebuild through a BFS
   (<code>rebuildAround</code>): affected pools are drained, fresh components seeded
-  proportionally to capacity — energy is conserved. Chunk-edge loads without a block
-  event adopt an adjacent run (<code>adoptNeighbour</code>).</li>
+  proportionally to capacity — energy is conserved. Cable block entities also
+  self-heal: <code>onLoad()</code> schedules a one-shot block tick, and <code>ensureNetwork</code> joins
+  the single adjacent run (<code>adoptSingleNeighbour</code>) or — when the cable bridges two
+  separate runs — falls back to <code>rebuildAround</code> to merge both pools. Nothing in a
+  run ever queries a cable's own capability, so without this a cable that missed
+  formation (chunk-edge load, split aftermath) would strand everything beyond it.</li>
 <li><strong>Scheduled ticks survive chunk reloads:</strong> the cable's <code>tick()</code> hook calls
   <code>onScheduledDistributeTick()</code>, which re-forms a lost network (cheap no-op while live)
   before distributing — a saved block tick must never dead-end on a transient

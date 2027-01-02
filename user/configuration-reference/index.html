@@ -561,6 +561,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#chat-commands-lavaconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chat commands: /lavaconfig
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#machine-speeds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1012,6 +1023,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#chat-commands-lavaconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chat commands: /lavaconfig
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#machine-speeds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1091,6 +1113,31 @@
 and all Forge Energy options apply <strong>live</strong> — no restart needed — and the GUIs, Jade
 tooltips and JEI pages always show the server's current values (FE pages refresh with
 <code>/jei reload</code>).</p>
+<h2 id="chat-commands-lavaconfig">Chat commands: <code>/lavaconfig</code><a class="headerlink" href="#chat-commands-lavaconfig" title="Permanent link">&para;</a></h2>
+<p>Every option below can be read and changed straight from chat — no config screen, no
+file editing, no restart. Changes apply immediately, are saved to the config file, and
+are pushed to every connected player. You need OP-level permissions (the same tier as
+<code>/gamerule</code>).</p>
+<div class="highlight"><pre><span></span><code>/lavaconfig list                         the sections and how many options each holds
+/lavaconfig list generators              every option in a section with its live value
+/lavaconfig get batteries.baseBatteryCapacityFe
+/lavaconfig set batteries.baseBatteryCapacityFe 200000
+/lavaconfig set retroactiveGeneration true
+/lavaconfig reset crushers.baseCrusherSpeedPercent
+</code></pre></div>
+<ul>
+<li>Options are named by their dotted config path (the names in the tables below); the
+  root-level retrogen toggles have no prefix. Tab-completion offers sections and
+  option names as you type.</li>
+<li><code>list</code> lines are clickable (opens <code>get</code>), and hovering one shows the option's help
+  text, default and allowed range; <code>get</code> prints the same.</li>
+<li>Integer values are range-checked against the option's allowed range — out-of-range
+  or unparsable values are refused with a message, never applied.</li>
+<li>Booleans accept <code>true</code>/<code>false</code> (also <code>on</code>/<code>off</code> and <code>1</code>/<code>0</code>).</li>
+<li><code>reset</code> restores the option's built-in default.</li>
+<li>The mod's config screen menu still works too; the commands and the menu edit the
+  same values.</li>
+</ul>
 <h2 id="machine-speeds">Machine speeds<a class="headerlink" href="#machine-speeds" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
