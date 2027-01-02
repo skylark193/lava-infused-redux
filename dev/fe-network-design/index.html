@@ -926,6 +926,89 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#performance-2027-01-audit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance (2027-01 audit)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Performance (2027-01 audit)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-distribution-pass-only-per-tick-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The distribution pass (only per-tick cost)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#network-count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network count
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-off-topology-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One-off (topology) costs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#idle-insert-and-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Idle, insert and memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-audit-found-fixed-2027-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the audit found (fixed 2027-01)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#improvement-candidates-not-yet-done" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Improvement candidates (not yet done)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#game-tests-that-pin-this-behaviour" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1156,6 +1239,89 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#performance-2027-01-audit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance (2027-01 audit)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Performance (2027-01 audit)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-distribution-pass-only-per-tick-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The distribution pass (only per-tick cost)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#network-count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network count
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-off-topology-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One-off (topology) costs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#idle-insert-and-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Idle, insert and memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-audit-found-fixed-2027-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the audit found (fixed 2027-01)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#improvement-candidates-not-yet-done" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Improvement candidates (not yet done)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#game-tests-that-pin-this-behaviour" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1244,7 +1410,11 @@ tick from the live config.</p>
   <code>BlockCapabilityCache</code> lookups), and reschedules itself until empty. The share split
   matters: giving each cable the whole pool as its budget in member order starved every
   consumer past the first one whenever generation ran below consumer demand (fixed
-  2027-01; pinned by gametest <code>fe_power_line_scale</code>). Idle runs cost nothing.</li>
+  2027-01; pinned by gametest <code>fe_power_line_scale</code>). Idle runs cost nothing — and
+  cable faces resolve their network <strong>live, per call</strong>, never capture it: neighbour
+  machines cache the handler <em>object</em>, so a network-bound handler would outlive every
+  rebuild as a stale reference into a dead pool (2027-01 audit; pinned by
+  <code>fe_power_line_grow</code>, details under <a href="#performance-2027-01-audit">Performance</a>).</li>
 <li><strong>Never face-to-face inside the run</strong> — internal cable faces are skipped, so the pool
   is the only routing path; rings/meshes cannot loop.</li>
 <li><strong>Topology</strong> changes (place/remove/split/merge) rebuild through a BFS
@@ -1292,11 +1462,167 @@ tick, so a block entity's transient buffers must already be tier-sized at constr
 slice (energy, burn, packed io), and <code>clickMenuButton</code> ids <code>FACE_BUTTON_BASE + ordinal</code>
 cycling the real block entity server-side; fallback (no-BE) constructors exist for the
 <code>blockEntity == null</code> case with matching counts.</p>
+<h2 id="performance-2027-01-audit">Performance (2027-01 audit)<a class="headerlink" href="#performance-2027-01-audit" title="Permanent link">&para;</a></h2>
+<p><strong>Methodology.</strong> A temporary nanoTime probe wrapped <code>distribute()</code>, <code>insertWith()</code> and
+<code>rebuildAround()</code>, and a temporary gametest drove the <strong>production path</strong> (real
+generators burning coal, real batteries as sinks, real self-scheduled block ticks —
+no synthetic handlers) through layouts of 5→400 cables, 20-sink fan-out, a
+no-consumer full pool, idle runs, cable tiers, and 1/4/16/64 separate networks, in
+100-tick windows on <code>runGameTestServer</code> (dev machine, single sample, JVM warmed by the
+rest of the suite first). Numbers are order-of-magnitude, not benchmarks — JIT/GC
+outliers inflate averages by up to 10× on the biggest windows — but the <em>shape</em> of the
+scaling is consistent. The probe and bench were removed after the run; re-instrument
+the same three methods to re-measure.</p>
+<h3 id="the-distribution-pass-only-per-tick-cost">The distribution pass (only per-tick cost)<a class="headerlink" href="#the-distribution-pass-only-per-tick-cost" title="Permanent link">&para;</a></h3>
+<p>One pass per tick per <strong>live</strong> run (pool non-empty). Per pass, per cable: six
+<code>getBlockState</code> face checks, capability lookups <strong>only for non-cable faces</strong> (cached,
+hit-path is a field read), and at most one transactional move per accepting face.
+So expected cost is <strong>O(members)</strong> per tick per active run, with a cheap constant.</p>
+<p>Single run, base cables (1024 FE/t), one base generator (192 FE/t with the coal
+bonus), battery at the far end — per-network pass stats:</p>
+<table>
+<thead>
+<tr>
+<th>Run (cables)</th>
+<th>Passes / 100 ticks</th>
+<th>Mean µs / pass</th>
+<th>µs / cable·pass</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>103</td>
+<td>38</td>
+<td>7.6 (JIT-cold window)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>105</td>
+<td>45</td>
+<td>4.5</td>
+</tr>
+<tr>
+<td>25</td>
+<td>113</td>
+<td>68</td>
+<td>2.7</td>
+</tr>
+<tr>
+<td>50</td>
+<td>100</td>
+<td>114</td>
+<td>2.3</td>
+</tr>
+<tr>
+<td>100</td>
+<td>100</td>
+<td>186</td>
+<td>1.9</td>
+</tr>
+<tr>
+<td>200</td>
+<td>146</td>
+<td>394</td>
+<td>2.0</td>
+</tr>
+<tr>
+<td>400</td>
+<td>146</td>
+<td>550</td>
+<td>1.4</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Warm steady state is <strong>~1.4–2.3 µs per cable per pass</strong> for runs ≥ 50; the early
+  rows are JIT warmup, not scaling.</li>
+<li>A supply-limited run whose pool drains early in the pass (the <code>stored &lt;= 0</code> break)
+  is far cheaper — 400-cable minimum pass was 9 µs, and 64 separate 25-cable runs
+  (each gen ≤ its battery) totalled <strong>~190 µs/tick for all 1600 cables</strong>.</li>
+<li>A full pool with <strong>no</strong> consumer still passes every tick (nothing drains): 400-cable
+  mean 59 µs/pass — pure face-scan floor ≈ 150 ns/cable.</li>
+<li>Sinks barely move the needle: 20 batteries spread over the 400-cable run raised the
+  mean pass to ~163 µs (move work + a larger circulating pool), still ~1% of a tick.</li>
+</ul>
+<h3 id="network-count">Network count<a class="headerlink" href="#network-count" title="Permanent link">&para;</a></h3>
+<p>Per-network overhead is one scheduled block tick + one object — costs add by <strong>total
+cable count across live runs</strong>, not by network count. 1/4/16/64 networks × 25 cables:
+total distribution cost ~63 / 108 / 160 / 189 µs per tick (includes probe residual
+traffic, so treat as ceilings).</p>
+<h3 id="one-off-topology-costs">One-off (topology) costs<a class="headerlink" href="#one-off-topology-costs" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Place one cable joining a run of n</td>
+<td>~35–65 µs for n ≤ 50; ~170–830 µs mean for n ≈ 100–400 (single-tick worst outlier ~48 ms while JIT-warming)</td>
+</tr>
+<tr>
+<td>Build a 400-cable run inside one tick</td>
+<td>~275 ms total (one tick stalled; hand-placing is per-click invisible)</td>
+</tr>
+<tr>
+<td>Break one cable mid-run (split)</td>
+<td>~0.6–3 ms</td>
+</tr>
+<tr>
+<td>Remove a 400-cable run</td>
+<td>~215 ms total</td>
+</tr>
+<tr>
+<td>Chunk load a run</td>
+<td>one self-heal block tick per cable, ~1–12 µs each, then zero</td>
+</tr>
+</tbody>
+</table>
+<p>The BFS itself is small; the growth comes from pooling/resharing the whole touched
+run — fine at these µs–ms sizes, and it only ever runs on placement/removal ticks.</p>
+<h3 id="idle-insert-and-memory">Idle, insert and memory<a class="headerlink" href="#idle-insert-and-memory" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Idle runs cost zero passes.</strong> The self-scheduling chain idles out at an empty
+  pool; <code>onLoad</code>'s one-shot self-check is the only per-cable event, once per load
+  (measured idle 50-cable run: ~2 ms across its placement window, nothing after).</li>
+<li><strong>Insert path</strong> (neighbour → pool): ~0.5 µs (25-cable runs) → ~2 µs (400-cable) per
+  insert. It scales with run size because <code>insertWith</code> reconfigures the pool from
+  <code>capacity()</code>, which <strong>walks all members on every insert</strong> — see improvement notes.</li>
+<li><strong>Memory</strong>: one <code>CableNetwork</code> + one <code>SimpleEnergyHandler</code> per run; per cable a
+  normal block entity with a lazily-populated 6-slot capability-cache map. No
+  per-tick graph allocations beyond one small <code>ArrayList</code> per cable per pass. Tens of
+  KB per thousand cables.</li>
+</ul>
+<h3 id="what-the-audit-found-fixed-2027-01">What the audit found (fixed 2027-01)<a class="headerlink" href="#what-the-audit-found-fixed-2027-01" title="Permanent link">&para;</a></h3>
+<p><code>getEnergyHandler</code> used to return a face handler <strong>bound to the <code>CableNetwork</code> object</strong>
+current at query time. Neighbouring machines look cables up through a
+<code>BlockCapabilityCache</code>, which pins the returned <strong>handler object</strong> until the cable's
+<em>block</em> changes — and any topology rebuild (extending/splitting/merging a run) swaps
+the <code>CableNetwork</code> under every member <strong>without touching any block</strong>. The pinned
+handler kept writing into the <strong>dead</strong> old pool: the generator's buffer filled,
+generation paused, and the whole run silently stopped delivering the moment any cable
+was added. Pinned by gametest <strong><code>fe_power_line_grow</code></strong>; the fix resolves the network
+<em>live, per call</em> inside <code>NetworkFaceHandler</code> (the cache pinning behaviour itself is
+general NeoForge — remember it for any capability that closes over mutable state).</p>
+<h3 id="improvement-candidates-not-yet-done">Improvement candidates (not yet done)<a class="headerlink" href="#improvement-candidates-not-yet-done" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Cache run capacity and invalidate on membership change, so <code>insertWith</code>/
+  <code>distribute</code> stop walking members just to reconfigure the pool (inserts dominate
+  for networks with many attached generators).</li>
+<li>Hoist/reuse the per-cable <code>ArrayList</code> of faces in the distribution loop (allocation
+  churn proportional to cables × ticks).</li>
+<li>A pool that holds energy with no sink rescans forever at full pool; a cap (or
+  parking producers) would silence that corner entirely.</li>
+</ul>
 <h2 id="game-tests-that-pin-this-behaviour">Game tests that pin this behaviour<a class="headerlink" href="#game-tests-that-pin-this-behaviour" title="Permanent link">&para;</a></h2>
 <p><code>fe_chain</code>, <code>fe_battery_battery_charge</code>, <code>fe_cable_buffer</code>, <code>fe_generator_faces</code>,
 <code>fe_menus_persistence</code>, <code>fe_in_out_faces</code>, <code>fe_cable_network</code>,
-<code>fe_cable_connections</code>, <code>fe_generator_tier_rate</code> — extend them when touching transfer
-logic. Note the chunk-unload share accounting is deliberately <strong>not</strong> gametested (real
+<code>fe_cable_connections</code>, <code>fe_generator_tier_rate</code>, <code>fe_power_line_grow</code> (extending a
+live run must not kill its supply — see the performance audit above) — extend them
+when touching transfer logic. Note the chunk-unload share accounting is deliberately <strong>not</strong> gametested (real
 chunk unload/reload can't be staged inside a gametest instance; vanilla level ops always
 <code>setRemoved</code> a BE, which is the <em>other</em> prune branch) — it is guarded by the invariants
 above; re-derive them before changing <code>pruneMembers</code>/<code>saveAdditional</code>.</p>

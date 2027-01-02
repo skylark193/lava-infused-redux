@@ -566,6 +566,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-cables-cost-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What cables cost (performance)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-lava-infused-wrench" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1034,6 +1045,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-cables-cost-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What cables cost (performance)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-lava-infused-wrench" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1261,6 +1283,56 @@ running through the centre, and small lava veins flowing through the sheath.</p>
 <li><strong>Mining:</strong> a pickaxe (any tier); always drops itself — or break it instantly with a
   sneak right-click from the <a href="#the-lava-infused-wrench">wrench</a>.</li>
 </ul>
+<h2 id="what-cables-cost-performance">What cables cost (performance)<a class="headerlink" href="#what-cables-cost-performance" title="Permanent link">&para;</a></h2>
+<p>A connected cable run is <strong>one shared buffer and one scheduled pass</strong> — there is no
+per-tick graph search, no signal wave through the run, and <strong>a run with nothing to
+deliver costs literally nothing</strong>: the distribution pass exists only while the pool
+holds energy and idles out completely when it empties. Thousands of idle cables add
+no per-tick work at all.</p>
+<p>Measured on a development machine in January 2027 with real generators and batteries
+driving real networks (one game tick = 50 ms):</p>
+<table>
+<thead>
+<tr>
+<th>Setup, actively carrying power every tick</th>
+<th>Cost per tick</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>25-cable run with a battery at the end</td>
+<td>~0.003 ms — <strong>0.01% of a tick</strong></td>
+</tr>
+<tr>
+<td>100-cable run</td>
+<td>~0.2 ms — 0.4% of a tick</td>
+</tr>
+<tr>
+<td>400-cable run</td>
+<td>~0.5 ms — 1% of a tick</td>
+</tr>
+<tr>
+<td>64 separate 25-cable networks, all active</td>
+<td>~0.2 ms — 0.4% of a tick</td>
+</tr>
+</tbody>
+</table>
+<p>Rules of thumb:</p>
+<ul>
+<li><strong>Cable count is nearly free; <em>active runs</em> are what cost.</strong> Cost scales with how many
+  cables are in runs that currently hold energy, at roughly a microsecond per cable per
+  tick — a fully-built 400-cable line is about <strong>1% of one tick</strong>, and the same line
+  once its consumers have taken everything costs nothing.</li>
+<li><strong>Building or removing cable runs is a one-off cost</strong>, not a running one: worst case
+  (placing an entire 400-cable run within one tick) stalls that tick by ~0.3 s; placing
+  cables by hand is unmeasurably cheap, and breaking one cable re-forms the remaining
+  runs in about a millisecond.</li>
+<li>Chunk loads just re-check each cable once (microseconds each) — nothing per tick.</li>
+<li>A run whose consumers are all full keeps rescanning once a tick (still ~µs per cable)
+  — park generators instead of leaving big lines fully loaded for long stretches.</li>
+</ul>
+<p>The measurement method, per-scaling tables and the internals are in
+<a href="../../dev/fe-network-design/#performance-2027-01-audit">FE Network Design</a>.</p>
 <h2 id="the-lava-infused-wrench">The Lava-Infused Wrench<a class="headerlink" href="#the-lava-infused-wrench" title="Permanent link">&para;</a></h2>
 <p>The wrench is the service tool for every FE machine and cable — one item, three jobs:</p>
 <ul>

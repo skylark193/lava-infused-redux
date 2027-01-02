@@ -1185,7 +1185,12 @@ exact bug class that shipped in v0.7.0). They run automatically during
 <code>./gradlew runGameTestServer</code>; register new ones in <code>ModGameTests</code>. Tests live in the
 <code>lava_infused_redux</code> namespace; the suite covers placement/menus, the FE chain
 end-to-end, cable networks, face configs and persistence — extend them when touching
-transfer logic.</p>
+transfer logic. Two conventions matter: the tests live in the <strong>main</strong> source set (the
+gametests package, not a test source set), and every test registers through the file's
+private <code>testData(batch, maxTicks)</code> helper — its padding is required, because the
+framework spaces tests only <code>template width + 5</code> apart while our code-placed layouts
+reach further than the 1×1×1 <code>empty</code> template implies (a collision that mimicked a
+cable-network bug until fixed).</p>
 </div>
 <h2 id="standard-verification-loop">Standard verification loop<a class="headerlink" href="#standard-verification-loop" title="Permanent link">&para;</a></h2>
 <p>For any change, the established verification ladder is:</p>
