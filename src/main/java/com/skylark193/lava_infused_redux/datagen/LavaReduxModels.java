@@ -1,12 +1,14 @@
 package com.skylark193.lava_infused_redux.datagen;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
+import com.skylark193.lava_infused_redux.client.IsDrillMining;
 import com.skylark193.lava_infused_redux.crusher.CrusherBlock;
 import com.skylark193.lava_infused_redux.dust.DustItems;
 import com.skylark193.lava_infused_redux.fe.BatteryBlock;
@@ -26,6 +28,7 @@ import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TexturedModel;
+import net.minecraft.client.renderer.item.ConditionalItemModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -117,6 +120,7 @@ public final class LavaReduxModels extends ModelProvider {
         generateDustItemModels(itemModels);
         generateMaterialItemModels(itemModels);
         generateToolItemModels(itemModels);
+        generateDrillItemModel(itemModels);
         // no explicit item models for any block item: like vanilla's furnace, each item
         // resolves to its block model and renders as a 3D cube in inventories
         // deliberately not calling super: the default implementation runs vanilla's own
@@ -364,6 +368,19 @@ public final class LavaReduxModels extends ModelProvider {
                 itemModels.modelOutput);
         itemModels.itemModelOutput.accept(LavaInfusedRedux.LAVA_WRENCH.get(),
                 ItemModelUtils.plainModel(wrenchModel));
+    }
+
+    private static void generateDrillItemModel(final ItemModelGenerators itemModels) {
+        // The drill's client item definition: a condition wrapper that swaps to the
+        // spin-textured model while the holder is mid-swing (the "mining" property
+        // registered client-side in LavaInfusedReduxClient). The two 3D element models
+        // it references (models/item/lava_infused_drill{,_active}.json) are hand-written
+        // assets — element cubes with display transforms are beyond ModelTemplates'
+        // reach — and their sprites come from tools/lavavein/make_drill.py.
+        itemModels.itemModelOutput.accept(LavaInfusedRedux.LAVA_DRILL.get(),
+                new ConditionalItemModel.Unbaked(Optional.empty(), new IsDrillMining(),
+                        ItemModelUtils.plainModel(LavaInfusedRedux.id("item/lava_infused_drill_active")),
+                        ItemModelUtils.plainModel(LavaInfusedRedux.id("item/lava_infused_drill"))));
     }
 
     private static void generateDustItemModels(final ItemModelGenerators itemModels) {

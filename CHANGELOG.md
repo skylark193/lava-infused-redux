@@ -10,6 +10,16 @@ summary — keep `Unreleased` current and fold it into a version section when co
 ## [Unreleased]
 
 ### Added
+- **The Lava-Infused Drill (test content — no crafting recipe yet)** — a 3D
+  mining-drill tool that mines everything a diamond pickaxe, shovel **and** axe can
+  mine (diamond speed 10.0) for exactly 1 attack damage. No durability: it spends
+  **100 FE per block broken** from a 10,000 FE tank on the item, plus enchantment
+  surcharges (+50 per Efficiency level, +100 per Fortune level, +200 Silk Touch) with
+  Unbreaking discounting 10% per level up to a hard 40% cap. Uncharged means it won't
+  mine at all; recharge it in any battery's charge slot (standard item energy
+  capability, interop-ready). Animated lava veins on the housing, diamond tip, and a
+  bit that spins while mining. Pinned by the new `drill_mining` gametest (tags, cost
+  ladder incl. the cap, exact per-break billing, uncharged gate).
 - **Gametest coverage sweep** — six new behaviour tests close the gaps left by early
   development: Lava-Infused Coal really burns as furnace fuel (`fuel_registration`), the
   generator's bonus-fuel output multiplier (`generator_coal_bonus`), full bonus-fuel kits

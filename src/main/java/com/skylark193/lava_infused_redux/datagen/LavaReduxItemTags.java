@@ -78,6 +78,17 @@ public final class LavaReduxItemTags extends IntrinsicHolderTagsProvider<Item> {
                 this.tag(conventionTag(kind.path() + "s")).add(tool);
             }
         }
+
+        // The drill is a pickaxe, a shovel AND an axe at once (its Tool component carries
+        // mine-and-drop rules for all three vanilla mineable tags), so it joins all three
+        // tag families — the same membership that buys it Efficiency/Fortune/Silk Touch/
+        // Unbreaking/Mending and makes other mods' tools and enchantment addons see it
+        // as the mining tools it is.
+        final Item drill = LavaInfusedRedux.LAVA_DRILL.get();
+        for (final ToolKind kind : new ToolKind[]{ToolKind.PICKAXE, ToolKind.SHOVEL, ToolKind.AXE}) {
+            this.tag(vanillaToolTag(kind)).add(drill);
+            this.tag(conventionTag(kind.path() + "s")).add(drill);
+        }
     }
 
     private static TagKey<Item> vanillaToolTag(final ToolKind kind) {

@@ -8,6 +8,8 @@ import com.skylark193.lava_infused_redux.Config;
 import com.skylark193.lava_infused_redux.LavaInfusedRedux;
 import com.skylark193.lava_infused_redux.crusher.CrusherBlockEntity;
 import com.skylark193.lava_infused_redux.crusher.CrusherMenu;
+import com.skylark193.lava_infused_redux.drill.DrillInteractions;
+import com.skylark193.lava_infused_redux.drill.DrillItem;
 import com.skylark193.lava_infused_redux.fe.BatteryBlockEntity;
 import com.skylark193.lava_infused_redux.fe.BatteryMenu;
 import com.skylark193.lava_infused_redux.fe.BatteryTier;
@@ -48,6 +50,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -56,6 +59,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * In-world game tests for machine placement and menu wiring — the class of bug that
@@ -120,6 +124,8 @@ public final class ModGameTests {
                 new CableModeInheritanceTest(testData(batch, 40)));
         event.registerTest(LavaInfusedRedux.id("tool_enchantability"),
                 new ToolEnchantabilityTest(testData(batch, 40)));
+        event.registerTest(LavaInfusedRedux.id("drill_mining"),
+                new DrillTest(testData(batch, 40)));
         event.registerTest(LavaInfusedRedux.id("fe_wrench_service"),
                 new FeWrenchServiceTest(testData(batch, 100)));
         event.registerTest(LavaInfusedRedux.id("config_command_roundtrip"),
@@ -138,6 +144,19 @@ public final class ModGameTests {
             final Holder<TestEnvironmentDefinition<?>> batch, final int maxTicks) {
         return new TestData<>(batch, Identifier.withDefaultNamespace("empty"), maxTicks, 0, true,
                 net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, 10);
+    }
+
+    // canEnchant is the exact gate /enchant, the anvil and JEI consult (vanilla calls
+    // it itself); marked deprecated upstream in favour of the definition component,
+    // but it stays the truest reproduction of "does the game accept this enchant".
+    @SuppressWarnings("deprecation")
+    private static boolean canEnchant(final HolderLookup.RegistryLookup<Enchantment> enchantments,
+                                      final String name, final ItemStack stack) {
+        final ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT,
+                Identifier.withDefaultNamespace(name));
+        return enchantments.get(key)
+                .map(holder -> holder.value().canEnchant(stack))
+                .orElseThrow(() -> new IllegalStateException("missing enchantment " + name));
     }
 
     private static final class FurnaceBonusSlotTest extends BaseCodeTest {
@@ -1377,18 +1396,102 @@ public final class ModGameTests {
         private static ItemStack toolStack(final LavaInfusedToolTier tier, final ToolKind kind) {
             return new ItemStack(LavaInfusedRedux.toolItemFor(tier, kind).get());
         }
+    }
 
-        // canEnchant is the exact gate /enchant, the anvil and JEI consult (vanilla calls
-        // it itself); marked deprecated upstream in favour of the definition component,
-        // but it stays the truest reproduction of "does the game accept this enchant".
-        @SuppressWarnings("deprecation")
-        private static boolean canEnchant(final HolderLookup.RegistryLookup<Enchantment> enchantments,
-                                          final String name, final ItemStack stack) {
-            final ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT,
-                    Identifier.withDefaultNamespace(name));
-            return enchantments.get(key)
-                    .map(holder -> holder.value().canEnchant(stack))
-                    .orElseThrow(() -> new IllegalStateException("missing enchantment " + name));
+    /**
+     * The Lava-Infused Drill's FE contract end-to-end: mining-tag membership (which is
+     * also its enchantment/interop contract), the enchantment cost ladder — 100 base,
+     * +50/Efficiency, +100/Fortune, +200 Silk Touch, less 10% per Unbreaking level to a
+     * hard 40% — a charged break draining exactly the cost, and an uncharged drill
+     * refusing the break on both the server gate and the BreakSpeed mining gate.
+     */
+    private static final class DrillTest extends BaseCodeTest {
+        DrillTest(final TestData<Holder<TestEnvironmentDefinition<?>>> info) {
+            super(info);
+        }
+
+        @Override
+        public void run(final GameTestHelper helper) {
+            final var level = helper.getLevel();
+            final var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+
+            // membership: pickaxe + shovel + axe at once (enchant/interop contract)
+            final ItemStack drill = new ItemStack(LavaInfusedRedux.LAVA_DRILL.get());
+            helper.assertTrue(drill.is(ItemTags.PICKAXES) && drill.is(ItemTags.SHOVELS)
+                            && drill.is(ItemTags.AXES),
+                    "the drill must sit in the pickaxe/shovel/axe tags");
+            for (final String enchant : List.of("efficiency", "fortune", "silk_touch",
+                    "unbreaking", "mending")) {
+                helper.assertTrue(canEnchant(enchantments, enchant, drill),
+                        "the drill must accept " + enchant);
+            }
+
+            // cost ladder: 100 base; eff2 (+100) + fort1 (+100) + silk (+200) = 500
+            // surcharged, unb3 discounts 30% -> 350; unb5 stays capped at 4 levels -> 300
+            final int base = DrillItem.energyCostPerBlock(drill, enchantments);
+            helper.assertTrue(base == 100, "the drill's base cost must be 100 FE (got " + base + ")");
+            drill.enchant(enchantments.getOrThrow(Enchantments.EFFICIENCY), 2);
+            drill.enchant(enchantments.getOrThrow(Enchantments.FORTUNE), 1);
+            drill.enchant(enchantments.getOrThrow(Enchantments.SILK_TOUCH), 1);
+            drill.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), 3);
+            final int discounted = DrillItem.energyCostPerBlock(drill, enchantments);
+            helper.assertTrue(discounted == 350,
+                    "surcharges and the unbreaking discount must stack to 350 (got " + discounted + ")");
+            drill.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), 5);
+            final int capped = DrillItem.energyCostPerBlock(drill, enchantments);
+            helper.assertTrue(capped == 300,
+                    "the unbreaking discount must hard-cap at 40% (got cost " + capped + ", expected 300)");
+
+            // The break path, method-for-method as ServerPlayerGameMode#destroyBlock
+            // runs it: canDestroyBlock gates the break, then ItemStack#mineBlock bills
+            // the FE. (26.1's mock player is a plain Player — no ServerPlayer, no
+            // gameMode — but these two hooks are the drill's entire break contract.)
+            final var player = helper.makeMockPlayer(GameType.SURVIVAL);
+            final var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            final var abs = helper.absolutePos(new BlockPos(1, 1, 0));
+            helper.setBlock(new BlockPos(1, 1, 0), stone);
+            final var drillItem = LavaInfusedRedux.LAVA_DRILL.get();
+
+            // uncharged: the exact gate refuses, the block stands, BreakSpeed zeroes
+            final ItemStack empty = new ItemStack(drillItem);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, empty);
+            helper.assertTrue(!drillItem.canDestroyBlock(empty, stone, level, abs, player),
+                    "an uncharged drill must not break blocks");
+            helper.assertTrue(level.getBlockState(abs).is(net.minecraft.world.level.block.Blocks.STONE),
+                    "the refused block must still be in the world");
+            final var breakSpeed = new PlayerEvent.BreakSpeed(player, stone, 1.5F, abs);
+            DrillInteractions.onBreakSpeed(breakSpeed);
+            helper.assertTrue(breakSpeed.getNewSpeed() == 0.0F,
+                    "an uncharged drill must zero the mining speed");
+
+            // charged (the same stack the cost ladder enchanted, capped cost 300):
+            // the gate opens, BreakSpeed stays whole, and mineBlock drains exactly that
+            helper.assertTrue(BatteryBlockEntity.isChargeable(new ItemStack(drillItem)),
+                    "the drill must expose the FE item capability (chargeable in a battery)");
+            drill.set(FeDataComponents.DRILL_ENERGY.get(), 1_000);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, drill);
+            helper.assertTrue(drillItem.canDestroyBlock(drill, stone, level, abs, player),
+                    "a charged drill must break blocks");
+            final var chargedSpeed = new PlayerEvent.BreakSpeed(player, stone, 1.5F, abs);
+            DrillInteractions.onBreakSpeed(chargedSpeed);
+            helper.assertTrue(chargedSpeed.getNewSpeed() == 1.5F,
+                    "a charged drill must mine at full speed");
+            drill.mineBlock(level, stone, abs, player);
+            final int left = DrillItem.storedEnergy(drill);
+            helper.assertTrue(left == 1_000 - capped,
+                    "a break must spend exactly the enchanted cost (tank left " + left
+                            + ", expected " + (1_000 - capped) + ")");
+
+            // plain drill (in hand, like every real mining tool): the unenchanted
+            // 100 FE cost is what its break spends
+            final ItemStack plain = new ItemStack(drillItem);
+            plain.set(FeDataComponents.DRILL_ENERGY.get(), 500);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, plain);
+            plain.mineBlock(level, stone, abs, player);
+            helper.assertTrue(DrillItem.storedEnergy(plain) == 400,
+                    "a plain drill break must spend exactly 100 FE (tank left "
+                            + DrillItem.storedEnergy(plain) + ", expected 400)");
+            helper.succeed();
         }
     }
 

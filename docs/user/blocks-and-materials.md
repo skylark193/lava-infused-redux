@@ -106,3 +106,14 @@ tab).
 - **Textures:** the vanilla tool silhouette with a magma vein threaded along the blade
   (the [texture pipeline](../dev/texture-tools.md#lava-vein-texture-tool) keeps veins
   strictly inside each icon's alpha).
+
+### The Lava-Infused Drill (test content)
+
+Beyond the tiered sets sits one special tool: the **Lava-Infused Drill**, a 3D
+mining-drill model with animated lava veins on its housing, a diamond tip and a bit
+that spins while you mine. It mines everything a diamond pickaxe, shovel **and** axe
+may mine at our diamond speed, hits for exactly 1 damage — and runs on Forge Energy
+instead of durability: it drains FE per block broken and recharges in a battery's
+charge slot. It's deliberately in testing: **no crafting recipe yet** (creative tab
+only). See [Forge Energy — the Lava-Infused Drill](forge-energy.md#the-lava-infused-drill-test-content)
+for the FE costs and enchantment interaction.

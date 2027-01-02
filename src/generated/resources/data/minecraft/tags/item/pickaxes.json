@@ -3,6 +3,7 @@
     "lava_infused_redux:lava_infused_stone_pickaxe",
     "lava_infused_redux:lava_infused_iron_pickaxe",
     "lava_infused_redux:lava_infused_gold_pickaxe",
-    "lava_infused_redux:lava_infused_diamond_pickaxe"
+    "lava_infused_redux:lava_infused_diamond_pickaxe",
+    "lava_infused_redux:lava_infused_drill"
   ]
 }
